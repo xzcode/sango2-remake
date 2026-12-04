@@ -1,0 +1,165 @@
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { Scene } from '@babylonjs/core/scene';
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
+import { Camera } from '@babylonjs/core/Cameras/camera';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
+import '@babylonjs/core/Culling/ray';
+import type {RenderEntity,RenderMode,RenderSnapshot,SceneRenderer} from './contracts.ts';
+import {visualKey} from './snapshot.ts';
+const TEAMS=['#77b6a5','#d78a71'] as const;
+const teamColor=(side:0|1)=>Color3.FromHexString(TEAMS[side]);
+export class BabylonSceneRenderer implements SceneRenderer {
+  private readonly engine:Engine;
+  private scene:Scene|null=null;
+  private camera:ArcRotateCamera|null=null;
+  private mode:RenderMode='hybrid-2.5d';
+  private snapshot:RenderSnapshot|null=null;
+  private key='';
+  private disposed=false;
+  private readonly observer:ResizeObserver;
+  constructor(private readonly canvas:HTMLCanvasElement,private readonly onSelect:(id:string)=>void){
+    this.engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
+    this.observer=new ResizeObserver(()=>this.resize());
+    this.observer.observe(canvas.parentElement??canvas);
+    this.engine.runRenderLoop(()=>{if(this.scene){this.scene.render();if(this.scene.isReady())this.canvas.dataset.ready='true'}});
+  }
+  setMode(mode:RenderMode){
+    if(this.disposed||mode===this.mode)return;
+    this.mode=mode;this.rebuild();
+  }
+  setSnapshot(snapshot:RenderSnapshot){
+    if(this.disposed)return;
+    const next=visualKey(snapshot);
+    this.snapshot=snapshot;
+    if(next===this.key&&this.scene)return;
+    this.key=next;this.rebuild();
+  }
+  resize(){
+    if(this.disposed)return;
+    this.engine.resize();
+    if(this.camera&&this.camera.mode===Camera.ORTHOGRAPHIC_CAMERA){
+      const aspect=Math.max(0.01,this.engine.getRenderWidth()/Math.max(1,this.engine.getRenderHeight()));
+      const h=Math.max(12,19/aspect);
+      this.camera.orthoTop=h;this.camera.orthoBottom=-h;this.camera.orthoLeft=-h*aspect;this.camera.orthoRight=h*aspect;
+    }
+  }
+  dispose(){
+    if(this.disposed)return;this.disposed=true;this.observer.disconnect();
+    this.engine.stopRenderLoop();this.scene?.dispose();this.engine.dispose();
+    this.canvas.dataset.ready='false';
+  }
+  private material(scene:Scene,name:string,color:Color3){
+    const m=new StandardMaterial(name,scene);m.diffuseColor=color;m.specularColor=Color3.Black();return m;
+  }
+  private tag(mesh:Mesh,e:RenderEntity){mesh.metadata={entityId:e.id};mesh.isPickable=true;return mesh}
+  private billboard(scene:Scene,e:RenderEntity,labelOnly=false){
+    const city=e.kind==='city', general=e.kind==='general';
+    const size=labelOnly?3.3:city?4.6:general?3.2:1.8;
+    const texture=new DynamicTexture('sprite:'+e.id,{width:256,height:256},scene,false);
+    texture.hasAlpha=true;
+    const ctx=texture.getContext() as unknown as CanvasRenderingContext2D;
+    ctx.clearRect(0,0,256,256);
+    const color=TEAMS[e.side];
+    if(!labelOnly){
+      ctx.fillStyle='rgba(12,19,15,0.70)';ctx.beginPath();ctx.ellipse(128,190,city?100:60,16,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=color;
+      if(city){
+        ctx.fillRect(42,91,172,86);ctx.fillStyle='#d1bc88';ctx.fillRect(55,71,33,34);ctx.fillRect(168,71,33,34);
+        ctx.fillStyle='#27362c';ctx.fillRect(111,129,34,48);
+        ctx.fillStyle='#b79a65';ctx.beginPath();ctx.moveTo(29,92);ctx.lineTo(128,37);ctx.lineTo(227,92);ctx.closePath();ctx.fill();
+      }else{
+        ctx.beginPath();ctx.arc(128,74,general?29:24,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=general?'#cbb178':color;ctx.fillRect(91,103,74,72);
+        ctx.fillStyle='#e6dbba';ctx.fillRect(161,79,8,97);
+        ctx.beginPath();ctx.moveTo(150,80);ctx.lineTo(165,45);ctx.lineTo(180,80);ctx.closePath();ctx.fill();
+      }
+    }
+    if(city||general||labelOnly){
+      ctx.fillStyle='rgba(15,24,19,.86)';ctx.fillRect(8,203,240,40);
+      ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f0e5cb';ctx.fillText(e.name,128,223,228);
+    }
+    texture.update();
+    const mat=new StandardMaterial('sprite-material:'+e.id,scene);
+    mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.emissiveColor=Color3.Black();mat.disableLighting=true;mat.backFaceCulling=false;
+    const mesh=MeshBuilder.CreatePlane('sprite:'+e.id,{size},scene);
+    mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;mesh.material=mat;
+    mesh.position.set(e.x,labelOnly?3.6:city?2.3:general?1.6:0.9,e.z);
+    return this.tag(mesh,e);
+  }
+  private model(scene:Scene,e:RenderEntity){
+    const team=this.material(scene,'team:'+e.id,teamColor(e.side));
+    const trim=this.material(scene,'trim:'+e.id,new Color3(.65,.54,.34));
+    const block=(name:string,w:number,h:number,d:number,x:number,y:number,z:number,m:StandardMaterial)=>{
+      const mesh=this.tag(MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene),e);
+      mesh.position.set(e.x+x,y,e.z+z);mesh.material=m;return mesh;
+    };
+    if(e.kind==='city'){
+      block('city-body',2.8,1.5,2.3,0,.75,0,team);
+      block('city-roof',3.2,.38,2.7,0,1.68,0,trim);
+      for(const x of [-1.2,1.2])for(const z of [-1,1])block('city-tower',.65,2.0,.65,x,1,z,trim);
+      this.billboard(scene,e,true);
+    }else{
+      const general=e.kind==='general';const h=general?1.4:1.0;
+      block('unit-body',general?.74:.5,h,.48,0,h/2,0,team);
+      const head=this.tag(MeshBuilder.CreateSphere('unit-head',{diameter:general?.55:.38,segments:8},scene),e);
+      head.position.set(e.x,h+.23,e.z);head.material=trim;
+      block('unit-weapon',.08,1.5,.08,.45,.85,0,trim);
+      if(general)this.billboard(scene,e,true);
+    }
+  }
+  private rebuild(){
+    if(this.disposed||!this.snapshot)return;
+    this.canvas.dataset.ready='false';
+    this.scene?.dispose();
+    const s=this.scene=new Scene(this.engine);
+    s.clearColor=new Color4(.07,.11,.085,1);
+    const classic=this.mode==='classic-2d', full=this.mode==='full-3d';
+    this.canvas.dataset.mode=this.mode;this.canvas.dataset.scene=this.snapshot.scene;
+    const camera=this.camera=new ArcRotateCamera('presentation-camera',-Math.PI/2,classic?.001:full?1.0:.67,full?36:32,Vector3.Zero(),s);
+    camera.minZ=.05;camera.maxZ=180;
+    camera.lowerRadiusLimit=15;camera.upperRadiusLimit=55;
+    if(!full)camera.mode=Camera.ORTHOGRAPHIC_CAMERA;
+    if(full){camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.35;camera.wheelPrecision=12;camera.attachControl(this.canvas,true)}
+    const light=new HemisphericLight('ambient',new Vector3(.3,1,.4),s);light.intensity=.94;
+    const strategy=this.snapshot.scene==='strategy';
+    const ground=MeshBuilder.CreateGround('ground',{width:44,height:28},s);ground.isPickable=false;
+    ground.material=this.material(s,'terrain',new Color3(.105,.18,.135));
+    const gridColor=new Color3(.18,.27,.20);
+    for(let x=-20;x<=20;x+=2){
+      const line=MeshBuilder.CreateLines('grid-x',{points:[new Vector3(x,.012,-13),new Vector3(x,.012,13)]},s);line.color=gridColor;line.isPickable=false;
+    }
+    for(let z=-12;z<=12;z+=2){
+      const line=MeshBuilder.CreateLines('grid-z',{points:[new Vector3(-21,.012,z),new Vector3(21,.012,z)]},s);line.color=gridColor;line.isPickable=false;
+    }
+    if(!classic&&strategy){
+      const hillMat=this.material(s,'hill',new Color3(.18,.29,.21));
+      for(const [x,z,h] of [[-15,7,2.5],[-11,8,3.2],[12,-7,2],[15,-5,3.5]]){
+        const hill=MeshBuilder.CreateCylinder('terrain-relief',{diameterTop:0,diameterBottom:5,height:h,tessellation:7},s);
+        hill.position.set(x,h/2,z);hill.material=hillMat;hill.isPickable=false;
+      }
+    }
+    const entities=this.snapshot.entities;
+    for(const route of this.snapshot.routes){
+      const from=entities.find(e=>e.id===route.from),to=entities.find(e=>e.id===route.to);
+      if(!from||!to)continue;
+      const path=MeshBuilder.CreateTube('route',{path:[new Vector3(from.x,.06,from.z),new Vector3(to.x,.06,to.z)],radius:.12,tessellation:6},s);
+      path.material=this.material(s,'road',new Color3(.68,.53,.29));path.isPickable=false;
+    }
+    for(const e of entities){
+      if(full)this.model(s,e);else this.billboard(s,e);
+    }
+    s.onPointerObservable.add(info=>{
+      if(info.type!==PointerEventTypes.POINTERPICK)return;
+      const id=info.pickInfo?.pickedMesh?.metadata?.entityId;
+      if(typeof id==='string'&&entities.some(e=>e.id===id))this.onSelect(id);
+    });
+    this.resize();
+  }
+}

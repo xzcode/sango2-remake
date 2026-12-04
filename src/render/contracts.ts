@@ -1,0 +1,41 @@
+/** Renderer-neutral presentation data. All coordinates are presentation units, not original game logic. */
+export type RenderMode = 'classic-2d' | 'hybrid-2.5d' | 'full-3d';
+export type SceneKind = 'strategy' | 'battle-preview';
+export type VisualKind = 'city' | 'general' | 'soldier';
+export interface RenderEntity {
+  readonly id:string;
+  readonly kind:VisualKind;
+  readonly name:string;
+  readonly x:number;
+  readonly z:number;
+  readonly side:0|1;
+}
+export interface RenderRoute {readonly from:string;readonly to:string}
+export interface RenderSnapshot {
+  readonly worldId:string;
+  readonly revision:number;
+  readonly scene:SceneKind;
+  readonly entities:readonly RenderEntity[];
+  readonly routes:readonly RenderRoute[];
+}
+export interface SceneRenderer {
+  setMode(mode:RenderMode):void;
+  setSnapshot(snapshot:RenderSnapshot):void;
+  resize():void;
+  dispose():void;
+}
+/** Resource keys are independent of renderer and gameplay identities. */
+export interface VisualAsset {
+  readonly key:string;
+  readonly kind:VisualKind;
+  readonly sprite?:{readonly uri:string;readonly frames:number};
+  readonly model?:{readonly uri:string;readonly animationNames:readonly string[]};
+  readonly provenance:'engineering-placeholder'|'original-authorized'|'original-created';
+}
+export const placeholderAssets:Readonly<Record<VisualKind,VisualAsset>>=Object.freeze({
+  city:Object.freeze({key:'demo.city',kind:'city',provenance:'engineering-placeholder'}),
+  general:Object.freeze({key:'demo.general',kind:'general',provenance:'engineering-placeholder'}),
+  soldier:Object.freeze({key:'demo.soldier',kind:'soldier',provenance:'engineering-placeholder'}),
+});
+export const MODES:readonly RenderMode[]=['classic-2d','hybrid-2.5d','full-3d'];
+export const isRenderMode=(value:unknown):value is RenderMode=>MODES.includes(value as RenderMode);
