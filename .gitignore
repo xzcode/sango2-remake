@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env*
+!.env.example
+private-assets/
+private-data/
+*.sav
+*.log
+.DS_Store
