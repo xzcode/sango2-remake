@@ -13,8 +13,8 @@ import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
 import '@babylonjs/core/Culling/ray';
 import type {RenderEntity,RenderMode,RenderSnapshot,SceneRenderer} from './contracts.ts';
 import {visualKey} from './snapshot.ts';
-const TEAMS=['#77b6a5','#d78a71'] as const;
-const teamColor=(side:0|1)=>Color3.FromHexString(TEAMS[side]);
+const TEAMS=['#77b6a5','#d78a71','#b6ad91'] as const;
+const teamColor=(side:0|1|2)=>Color3.FromHexString(TEAMS[side]);
 export class BabylonSceneRenderer implements SceneRenderer {
   private readonly engine:Engine;
   private scene:Scene|null=null;
@@ -61,7 +61,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private tag(mesh:Mesh,e:RenderEntity){mesh.metadata={entityId:e.id};mesh.isPickable=true;return mesh}
   private billboard(scene:Scene,e:RenderEntity,labelOnly=false){
     const city=e.kind==='city', general=e.kind==='general';
-    const size=labelOnly?3.3:city?4.6:general?3.2:1.8;
+    const dense=city&&(this.snapshot?.entities.length??0)>10;
+    const size=labelOnly?(dense?1.65:3.3):city?(dense?1.75:4.6):general?3.2:1.8;
     const texture=new DynamicTexture('sprite:'+e.id,{width:256,height:256},scene,false);
     texture.hasAlpha=true;
     const ctx=texture.getContext() as unknown as CanvasRenderingContext2D;
@@ -90,15 +91,16 @@ export class BabylonSceneRenderer implements SceneRenderer {
     mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.emissiveColor=Color3.Black();mat.disableLighting=true;mat.backFaceCulling=false;
     const mesh=MeshBuilder.CreatePlane('sprite:'+e.id,{size},scene);
     mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;mesh.material=mat;
-    mesh.position.set(e.x,labelOnly?3.6:city?2.3:general?1.6:0.9,e.z);
+    mesh.position.set(e.x,labelOnly?(dense?1.5:3.6):city?(dense?.9:2.3):general?1.6:0.9,e.z);
     return this.tag(mesh,e);
   }
   private model(scene:Scene,e:RenderEntity){
+    const scale=e.kind==='city'&&(this.snapshot?.entities.length??0)>10?.38:1;
     const team=this.material(scene,'team:'+e.id,teamColor(e.side));
     const trim=this.material(scene,'trim:'+e.id,new Color3(.65,.54,.34));
     const block=(name:string,w:number,h:number,d:number,x:number,y:number,z:number,m:StandardMaterial)=>{
-      const mesh=this.tag(MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene),e);
-      mesh.position.set(e.x+x,y,e.z+z);mesh.material=m;return mesh;
+      const mesh=this.tag(MeshBuilder.CreateBox(name,{width:w*scale,height:h*scale,depth:d*scale},scene),e);
+      mesh.position.set(e.x+x*scale,y*scale,e.z+z*scale);mesh.material=m;return mesh;
     };
     if(e.kind==='city'){
       block('city-body',2.8,1.5,2.3,0,.75,0,team);
@@ -149,7 +151,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     for(const route of this.snapshot.routes){
       const from=entities.find(e=>e.id===route.from),to=entities.find(e=>e.id===route.to);
       if(!from||!to)continue;
-      const path=MeshBuilder.CreateTube('route',{path:[new Vector3(from.x,.06,from.z),new Vector3(to.x,.06,to.z)],radius:.12,tessellation:6},s);
+      const path=MeshBuilder.CreateTube('route',{path:route.points&&route.points.length>1?route.points.map(p=>new Vector3(p.x,.06,p.z)):[new Vector3(from.x,.06,from.z),new Vector3(to.x,.06,to.z)],radius:.12,tessellation:6},s);
       path.material=this.material(s,'road',new Color3(.68,.53,.29));path.isPickable=false;
     }
     for(const e of entities){

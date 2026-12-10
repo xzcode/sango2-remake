@@ -8,9 +8,9 @@ export interface RenderEntity {
   readonly name:string;
   readonly x:number;
   readonly z:number;
-  readonly side:0|1;
+  readonly side:0|1|2;
 }
-export interface RenderRoute {readonly from:string;readonly to:string}
+export interface RenderRoute {readonly from:string;readonly to:string;readonly points?:readonly {readonly x:number;readonly z:number}[]}
 export interface RenderSnapshot {
   readonly worldId:string;
   readonly revision:number;
