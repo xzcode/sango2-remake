@@ -1,27 +1,73 @@
+import {buildContent,learningSlot,FORCE_ALIASES,FORMATION_ALIASES} from './domain/general.ts';
 import {loadSource,type SourceBundle} from './data/source.ts';
-import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,CAMPAIGN_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
+import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
 import {campaignSnapshot} from './render/campaignSnapshot.ts';
 import type {RenderSnapshot} from './render/contracts.ts';
 export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|null)=>void,status:(message:string)=>void){
   const panel=document.createElement('div');
   panel.className='source-panel';
-  panel.innerHTML='<h2>历史战役</h2><label for="source-folder">导入本地原版配置目录</label><input type="file" id="source-folder" webkitdirectory multiple><p id="source-info" class="muted">配置只在本地读取，需匹配冻结版来源。</p><label for="scenario-select">剧本</label><select id="scenario-select" disabled></select><label for="ruler-select">势力</label><select id="ruler-select" disabled></select><div class="actions"><button id="campaign-new" disabled>开始新局</button><button id="campaign-load" disabled>读取战役</button><button id="campaign-save" disabled>保存战役</button><button id="campaign-exit" disabled>返回演示</button></div><div id="campaign-info"></div><label id="campaign-search-label" for="campaign-search" hidden>武将搜索</label><input id="campaign-search" type="search" hidden><div id="campaign-roster"></div><div id="campaign-city"></div>';
+  panel.innerHTML='<h2>历史战役</h2><label for="source-folder">导入本地原版配置目录</label><input type="file" id="source-folder" webkitdirectory multiple><p id="source-info" class="muted">配置只在本地读取，需匹配冻结版来源。</p><label for="scenario-select">剧本</label><select id="scenario-select" disabled></select><label for="ruler-select">势力</label><select id="ruler-select" disabled></select><div class="actions"><button id="campaign-new" disabled>开始新局</button><button id="campaign-load" disabled>读取战役</button><button id="campaign-save" disabled>保存战役</button><button id="campaign-exit" disabled>返回演示</button></div><div id="campaign-info"></div><label id="campaign-search-label" for="campaign-search" hidden>武将搜索</label><input id="campaign-search" type="search" hidden><div id="campaign-city"></div><div id="campaign-roster"></div><div id="general-details"></div>';
   parent.prepend(panel);
   const el=<T extends HTMLElement=HTMLElement>(id:string)=>panel.querySelector<T>('#'+id)!;
   const input=el<HTMLInputElement>('source-folder'),scenario=el<HTMLSelectElement>('scenario-select'),ruler=el<HTMLSelectElement>('ruler-select'),search=el<HTMLInputElement>('campaign-search');
   const btn=(id:string)=>el<HTMLButtonElement>(id);
-  let bundle:SourceBundle|null=null,list:readonly ScenarioSource[]=[],world:CampaignWorld|null=null,sequence=0;
+  let bundle:SourceBundle|null=null,list:readonly ScenarioSource[]=[],world:CampaignWorld|null=null,sequence=0,selectedCity:string|null=null,selectedGeneral:string|null=null;
   const active=()=>list.find(s=>s.id===world?.scenarioId);
   const text=(p:HTMLElement,tag:string,value:string)=>{const node=document.createElement(tag);node.textContent=value;p.append(node)};
   function options<T>(select:HTMLSelectElement,items:readonly T[],label:(x:T)=>string,value:(x:T)=>string){
     select.replaceChildren();for(const item of items){const o=document.createElement('option');o.value=value(item);o.textContent=label(item);select.append(o)}select.disabled=!items.length;
   }
   function fillRulers(){const s=list.find(x=>x.id===scenario.value);options(ruler,s?.kings.filter(k=>k.selectable)??[],k=>k.name,k=>k.id);btn('campaign-new').disabled=ruler.disabled}
+  function generalDetails(id:string){
+    const p=el('general-details');p.replaceChildren();
+    const s=active(),w=world;if(!w||!s||!bundle)return;
+    const g=w.generals.find(x=>x.id===id),src=s.generals.find(x=>x.id===g?.sourceId);if(!g||!src)return;
+    selectedGeneral=id;
+    text(p,'strong',src.name+' · '+g.status);
+    if(!g.runtime){text(p,'p','此来源记录尚未进入可用运行名册。');return}
+    const r=g.runtime,catalog=buildContent(bundle);
+    const item=(seq:number)=>catalog.items.find(x=>x.sequence===seq)?.name??String(seq);
+    text(p,'p','等级 '+r.level+' · 经验 '+r.experience+' · 武力 '+r.str+' · 智力 '+r.int);
+    text(p,'p','生命 '+r.hp+'/'+r.maxHP+' · 技力 '+r.mp+'/'+r.maxMP);
+    text(p,'p','武器：'+item(r.weaponId)+' · 坐骑：'+item(r.horseId));
+    text(p,'p','两类兵容量 '+r.firstCapacity+'/'+r.secondCapacity+'；实际初始兵额未定');
+    const canEdit=g.admission==='source-initial'&&g.status==='登'&&g.kingId===w.playerKingId&&w.cities.some(c=>c.id===g.cityId&&c.ownerId===w.playerKingId);
+    const choice=(kind:'force'|'formation',label:string,aliases:readonly string[],allowed:number|null,chosen:number)=>{
+      const line=document.createElement('label');line.className='general-choice';line.append(label+' ');
+      const select=document.createElement('select');const entries=aliases.map((name,i)=>({name,mask:1<<i})).filter(x=>x.mask===chosen||!!(allowed!==null&&(allowed&x.mask)));
+      options(select,entries,x=>x.name+(allowed===null||!(allowed&x.mask)?'（源初选/不可重选）':''),x=>String(x.mask));select.value=String(chosen);
+      for(const o of Array.from(select.options))if(allowed===null||!(allowed&Number(o.value)))o.disabled=true;
+      select.disabled=!canEdit||allowed===null;line.append(select);p.append(line);
+      select.addEventListener('change',()=>{
+        if(!world)return;
+        try{world=selectGeneralConfiguration(world,{worldId:world.worldId,expectedRevision:world.revision,generalId:id,kind,mask:Number(select.value)});render();status('已更新'+label)}catch{select.value=String(chosen);status('不允许修改该配置')}
+      });
+    };
+    choice('force','兵种',FORCE_ALIASES,r.forceAllowed,r.forceSelected);
+    choice('formation','阵型',FORMATION_ALIASES,r.formationAllowed,r.formationSelected);
+    if(src.configuration.formationConflict)text(p,'p','阵型：重制版采用来源初选，C1候选末项不同；非原版等价声明。');
+    const skills=(slots:typeof src.configuration.skills,defs:typeof catalog.magic)=>{
+      const learned:string[]=[];
+      for(let lv=1;lv<=r.level;lv++){
+        const skill=learningSlot(slots,lv);if(skill!==null)learned.push(defs.find(d=>d.sequence===skill)?.name??String(skill));
+      }
+      return learned.join('、')||'无';
+    };
+    text(p,'p','候选学习表 · 武将技：'+skills(src.configuration.skills,catalog.magic));
+    text(p,'p','候选学习表 · 军师技：'+skills(src.configuration.wiseSkills,catalog.wise));
+    text(p,'small','技能仅展示学习表结果，施放与持有资格尚未接入战斗。');
+  }
   function roster(){
-    const p=el('campaign-roster');p.replaceChildren();const s=active();if(!world||!s)return;
-    const q=search.value.trim(),matches=s.generals.filter(g=>!q||g.name.includes(q)||g.status.includes(q));
-    text(p,'p','来源武将 '+matches.length+' / '+s.generals.length+'（显示前40条）');
-    for(const g of matches.slice(0,40))text(p,'div',g.name+' · '+g.status+' · 武 '+g.str+' / 智 '+g.int+(g.flags===null?' · 入场未决':g.flags?' · 来源标志门控':''));
+    const p=el('campaign-roster');p.replaceChildren();const s=active(),w=world;if(!w||!s)return;
+    const q=search.value.trim(),current=selectedCity?cityRoster(w,selectedCity):w.generals;
+    if(selectedCity){
+      const clear=document.createElement('button');clear.textContent='查看全部武将';clear.addEventListener('click',()=>{selectedCity=null;selectedGeneral=null;render()});p.append(clear);
+    }
+    const matches=current.map(g=>({g,src:s.generals.find(x=>x.id===g.sourceId)!})).filter(({g,src})=>!q||src.name.includes(q)||g.status.includes(q));
+    text(p,'p',(selectedCity?'驻城可用名册 ':'武将记录 ')+matches.length+' / '+current.length+'（显示前40条）');
+    for(const {g,src} of matches.slice(0,40)){
+      const b=document.createElement('button');b.className='roster-entry';b.textContent=src.name+' · '+g.status+(g.runtime?' · Lv '+g.runtime.level+' · HP '+g.runtime.hp+'/'+g.runtime.maxHP:' · 未决/门控');b.addEventListener('click',()=>generalDetails(g.id));p.append(b);
+    }
   }
   function render(){
     const s=active();btn('campaign-save').disabled=!world;btn('campaign-exit').disabled=!world;search.hidden=!world;el('campaign-search-label').hidden=!world;
@@ -29,9 +75,11 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     if(world&&s){
       text(info,'strong',s.name+' · '+world.year+'年 · '+(s.kings.find(k=>world!.playerKingId===world!.worldId+'/'+k.id)?.name??''));
       text(info,'p','世界 '+world.worldId.slice(0,8)+' · revision '+world.revision+' · 60城/地点 · 116路线');
-      text(info,'p','当前为来源初始化世界；HP/MP和战斗未实现，未决记录不视为可用武将。');
+      text(info,'p','当前属性按已证候选算术初始化；未决记录不视为可用武将，实际兵额及战斗待实现。');
       change(campaignSnapshot(world,s));
-    }else change(null);
+      if(selectedCity)selectCity(selectedCity,false);
+      if(selectedGeneral)generalDetails(selectedGeneral);else el('general-details').replaceChildren();
+    }else {el('general-details').replaceChildren();change(null)}
   }
   input.addEventListener('change',async()=>{
     const seq=++sequence,files=Array.from(input.files??[]);if(!files.length)return;
@@ -47,21 +95,23 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
   scenario.addEventListener('change',fillRulers);
   btn('campaign-new').addEventListener('click',()=>{
     const s=list.find(x=>x.id===scenario.value);if(!bundle||!s)return;
-    try{world=startCampaign(bundle,s,ruler.value,Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''));search.value='';render();status('已建立历史世界')}catch{status('新局失败')}
+    try{world=startCampaign(bundle,s,ruler.value,Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''));search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已建立历史世界')}catch{status('新局失败')}
   });
   btn('campaign-load').addEventListener('click',()=>{
-    try{const raw=localStorage.getItem(CAMPAIGN_SAVE);if(!bundle||!raw)throw Error('缺少来源或存档');const next=decodeCampaign(raw,bundle,list);world=next;search.value='';render();status('已恢复历史世界')}catch{status('读取失败，当前世界保持')}
+    try{const raw=localStorage.getItem(CAMPAIGN_SAVE);if(!bundle||!raw){if(localStorage.getItem('sango2-remake.campaign.v1'))throw Error('旧v1存档未迁移，需重新新建');throw Error('缺少来源或存档')}const next=decodeCampaign(raw,bundle,list);world=next;search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已恢复历史世界')}catch(e){status('读取失败，当前世界保持：'+(e instanceof Error?e.message:'无效存档'))}
   });
   btn('campaign-save').addEventListener('click',()=>{
     try{const s=active();if(!bundle||!world||!s)return;localStorage.setItem(CAMPAIGN_SAVE,encodeCampaign(world,bundle,s));status('已保存历史世界')}catch{status('保存失败，当前世界保持')}
   });
-  btn('campaign-exit').addEventListener('click',()=>{world=null;render();status('返回工程演示')});
+  btn('campaign-exit').addEventListener('click',()=>{world=null;selectedCity=null;selectedGeneral=null;render();status('返回工程演示')});
   search.addEventListener('input',roster);
-  return {selectCity(id:string){
+  function selectCity(id:string,filter=true){
     const s=active(),c=world?.cities.find(c=>c.id===id),src=s?.cities.find(item=>item.id===c?.sourceId);
     if(!world||!s||!c||!src)return;
     const p=el('campaign-city');p.replaceChildren();text(p,'strong',src.name+' · '+(src.flags===4?'经济城':'辅助地点'));
     const owner=s.kings.find(k=>c.ownerId===world!.worldId+'/'+k.id);text(p,'p','所属：'+(owner?.name??(src.ownerName?'来源名称未匹配：'+src.ownerName:'无所属')));
     if(src.flags===4)text(p,'p','金钱 '+c.money+' · 人口 '+c.population+' · 城防 '+c.defense);
-  }};
+    if(filter){selectedCity=id;selectedGeneral=null;el('general-details').replaceChildren();roster()}
+  }
+  return {selectCity};
 }

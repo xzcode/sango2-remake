@@ -37,3 +37,5 @@ npm run test:browser
 `node --experimental-strip-types scripts/verify-private-source.mjs /path/to/authorized/source`
 
 脚本只输出汇总计数和验证结果；禁止提交真实配置、真实存档和素材。
+
+M1 属性增量：点击城池和武将可查看当前属性、装备、容量与候选学习表；己方已登用驻将可以在已知允许掩码内切换兵种和阵型。以R6.0/A59候选算术初始化属性，采用owner源初选阵型作为重制工程选择，不宣称原Win32同版等价。历史战役存档升级为v2；旧v1保留原键，不自动迁移，需重新建立新局。实际兵额、装备更换事务、军团和技能施放尚未实现。
