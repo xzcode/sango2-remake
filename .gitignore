@@ -8,3 +8,5 @@ private-data/
 *.sav
 *.log
 .DS_Store
+
+.browser-libs/

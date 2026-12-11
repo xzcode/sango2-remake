@@ -12,7 +12,7 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
 import '@babylonjs/core/Culling/ray';
 import type {RenderEntity,RenderMode,RenderSnapshot,SceneRenderer} from './contracts.ts';
-import {visualKey} from './snapshot.ts';
+
 const TEAMS=['#77b6a5','#d78a71','#b6ad91'] as const;
 const teamColor=(side:0|1|2)=>Color3.FromHexString(TEAMS[side]);
 export class BabylonSceneRenderer implements SceneRenderer {
@@ -22,13 +22,14 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private mode:RenderMode='hybrid-2.5d';
   private snapshot:RenderSnapshot|null=null;
   private key='';
+  private motion=new Map<string,{x:number;z:number;tx:number;tz:number;meshes:Mesh[]}>();
   private disposed=false;
   private readonly observer:ResizeObserver;
   constructor(private readonly canvas:HTMLCanvasElement,private readonly onSelect:(id:string)=>void){
     this.engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     this.observer=new ResizeObserver(()=>this.resize());
     this.observer.observe(canvas.parentElement??canvas);
-    this.engine.runRenderLoop(()=>{if(this.scene){this.scene.render();if(this.scene.isReady())this.canvas.dataset.ready='true'}});
+    this.engine.runRenderLoop(()=>{if(this.scene){this.animateArmies();this.scene.render();if(this.scene.isReady())this.canvas.dataset.ready='true'}});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
@@ -36,10 +37,22 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   setSnapshot(snapshot:RenderSnapshot){
     if(this.disposed)return;
-    const next=visualKey(snapshot);
+    const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.entities.map(e=>e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
     this.snapshot=snapshot;
-    if(next===this.key&&this.scene)return;
+    if(next===this.key&&this.scene){
+      for(const e of snapshot.entities){const m=this.motion.get(e.id);if(m){m.tx=e.x;m.tz=e.z}}
+      return;
+    }
     this.key=next;this.rebuild();
+  }
+  private animateArmies(){
+    const fraction=Math.min(1,this.engine.getDeltaTime()/85);
+    for(const m of this.motion.values()){
+      const dx=(m.tx-m.x)*fraction,dz=(m.tz-m.z)*fraction;
+      if(Math.abs(dx)+Math.abs(dz)<0.00001)continue;
+      m.x+=dx;m.z+=dz;
+      for(const mesh of m.meshes){mesh.position.x+=dx;mesh.position.z+=dz}
+    }
   }
   resize(){
     if(this.disposed)return;
@@ -60,9 +73,9 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private tag(mesh:Mesh,e:RenderEntity){mesh.metadata={entityId:e.id};mesh.isPickable=true;return mesh}
   private billboard(scene:Scene,e:RenderEntity,labelOnly=false){
-    const city=e.kind==='city', general=e.kind==='general';
+    const city=e.kind==='city', army=e.kind==='army', general=e.kind==='general';
     const dense=city&&(this.snapshot?.entities.length??0)>10;
-    const size=labelOnly?(dense?1.65:3.3):city?(dense?1.75:4.6):general?3.2:1.8;
+    const size=labelOnly?(dense?1.65:3.3):city?(dense?1.75:4.6):army?2.2:general?3.2:1.8;
     const texture=new DynamicTexture('sprite:'+e.id,{width:256,height:256},scene,false);
     texture.hasAlpha=true;
     const ctx=texture.getContext() as unknown as CanvasRenderingContext2D;
@@ -75,6 +88,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
         ctx.fillRect(42,91,172,86);ctx.fillStyle='#d1bc88';ctx.fillRect(55,71,33,34);ctx.fillRect(168,71,33,34);
         ctx.fillStyle='#27362c';ctx.fillRect(111,129,34,48);
         ctx.fillStyle='#b79a65';ctx.beginPath();ctx.moveTo(29,92);ctx.lineTo(128,37);ctx.lineTo(227,92);ctx.closePath();ctx.fill();
+      }else if(army){
+        ctx.fillStyle='#e2d4a4';ctx.fillRect(73,44,9,148);
+        ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(82,45);ctx.lineTo(217,63);ctx.lineTo(178,120);ctx.lineTo(82,111);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#e2d4a4';ctx.fillRect(116,144,79,36);
       }else{
         ctx.beginPath();ctx.arc(128,74,general?29:24,0,Math.PI*2);ctx.fill();
         ctx.fillStyle=general?'#cbb178':color;ctx.fillRect(91,103,74,72);
@@ -82,7 +99,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
         ctx.beginPath();ctx.moveTo(150,80);ctx.lineTo(165,45);ctx.lineTo(180,80);ctx.closePath();ctx.fill();
       }
     }
-    if(city||general||labelOnly){
+    if(city||general||army||labelOnly){
       ctx.fillStyle='rgba(15,24,19,.86)';ctx.fillRect(8,203,240,40);
       ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f0e5cb';ctx.fillText(e.name,128,223,228);
     }
@@ -91,7 +108,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.emissiveColor=Color3.Black();mat.disableLighting=true;mat.backFaceCulling=false;
     const mesh=MeshBuilder.CreatePlane('sprite:'+e.id,{size},scene);
     mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;mesh.material=mat;
-    mesh.position.set(e.x,labelOnly?(dense?1.5:3.6):city?(dense?.9:2.3):general?1.6:0.9,e.z);
+    mesh.position.set(e.x,labelOnly?(dense?1.5:3.6):city?(dense?.9:2.3):army?1.2:general?1.6:0.9,e.z);
     return this.tag(mesh,e);
   }
   private model(scene:Scene,e:RenderEntity){
@@ -107,6 +124,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
       block('city-roof',3.2,.38,2.7,0,1.68,0,trim);
       for(const x of [-1.2,1.2])for(const z of [-1,1])block('city-tower',.65,2.0,.65,x,1,z,trim);
       this.billboard(scene,e,true);
+    }else if(e.kind==='army'){
+      block('army-base',1.0,.28,.7,0,.14,0,team);
+      block('army-pole',.08,1.6,.08,0,.8,0,trim);
+      block('army-flag',1,.55,.07,.5,1.25,0,team);this.billboard(scene,e,true);
     }else{
       const general=e.kind==='general';const h=general?1.4:1.0;
       block('unit-body',general?.74:.5,h,.48,0,h/2,0,team);
@@ -119,7 +140,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private rebuild(){
     if(this.disposed||!this.snapshot)return;
     this.canvas.dataset.ready='false';
-    this.scene?.dispose();
+    this.scene?.dispose();this.motion.clear();
     const s=this.scene=new Scene(this.engine);
     s.clearColor=new Color4(.07,.11,.085,1);
     const classic=this.mode==='classic-2d', full=this.mode==='full-3d';
@@ -156,6 +177,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     }
     for(const e of entities){
       if(full)this.model(s,e);else this.billboard(s,e);
+      if(e.kind==='army')this.motion.set(e.id,{x:e.x,z:e.z,tx:e.x,tz:e.z,meshes:s.meshes.filter((m):m is Mesh=>m instanceof Mesh&&m.metadata?.entityId===e.id)});
     }
     s.onPointerObservable.add(info=>{
       if(info.type!==PointerEventTypes.POINTERPICK)return;

@@ -1,6 +1,6 @@
 # Sango2 Remake
 
-三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M1 / D1 来源世界接入，非可完整游玩的游戏。
+三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M2 战略系统，非可完整游玩的游戏。
 
 ## 开发
 
@@ -39,3 +39,15 @@ npm run test:browser
 脚本只输出汇总计数和验证结果；禁止提交真实配置、真实存档和素材。
 
 M1 属性增量：点击城池和武将可查看当前属性、装备、容量与候选学习表；己方已登用驻将可以在已知允许掩码内切换兵种和阵型。以R6.0/A59候选算术初始化属性，采用owner源初选阵型作为重制工程选择，不宣称原Win32同版等价。历史战役存档升级为v2；旧v1保留原键，不自动迁移，需重新建立新局。实际兵额、装备更换事务、军团和技能施放尚未实现。
+
+## M2 战略玩法
+
+导入授权来源后选剧本、势力；在战略指挥区选择己方经济城市、目的地、1–5名武将及随军金钱，确认出征。开始时间或单步推进，1×/2×/4×可选。军团沿来源路网移动，点击地图军旗或军团列表可查看进度；友城/无主经济城抵达后按容量归入，满城等待可改道，敌城/敌军接触停在独立战前状态，可在符合条件时从敌城撤回友城。当前时间与位移、初始兵额是明确的重制工程策略；年度、NPC自主行动和战斗结算仍待后续阶段。V3历史存档支持在途军团、遭遇及时间，读取V2自动补齐战略状态，原V2键不删除。
+
+私有来源战略检查：
+
+`node --experimental-strip-types scripts/verify-private-strategy.mjs /path/to/authorized/source`
+
+私有浏览器检查（先构建，正常需WebGL）：
+
+`node --experimental-strip-types scripts/verify-private-strategy-browser.mjs /path/to/authorized/config-directory`

@@ -1,6 +1,8 @@
+import {mountStrategyPanel} from './strategyPanel.ts';
+import {cityCapacity} from './domain/strategy.ts';
 import {buildContent,learningSlot,FORCE_ALIASES,FORMATION_ALIASES} from './domain/general.ts';
 import {loadSource,type SourceBundle} from './data/source.ts';
-import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
+import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,LEGACY_CAMPAIGN_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
 import {campaignSnapshot} from './render/campaignSnapshot.ts';
 import type {RenderSnapshot} from './render/contracts.ts';
 export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|null)=>void,status:(message:string)=>void){
@@ -13,6 +15,11 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
   const btn=(id:string)=>el<HTMLButtonElement>(id);
   let bundle:SourceBundle|null=null,list:readonly ScenarioSource[]=[],world:CampaignWorld|null=null,sequence=0,selectedCity:string|null=null,selectedGeneral:string|null=null;
   const active=()=>list.find(s=>s.id===world?.scenarioId);
+  const strategy=mountStrategyPanel(panel,()=>({world,scenario:active()}),(next,light)=>{
+    world=next;
+    if(light){const s=active();if(s){change(campaignSnapshot(next,s));strategy.render();const rev=el('campaign-revision');if(rev)rev.textContent='世界 '+next.worldId.slice(0,8)+' · revision '+next.revision+' · 60城/地点 · 116路线'}}
+    else render();
+  },status);
   const text=(p:HTMLElement,tag:string,value:string)=>{const node=document.createElement(tag);node.textContent=value;p.append(node)};
   function options<T>(select:HTMLSelectElement,items:readonly T[],label:(x:T)=>string,value:(x:T)=>string){
     select.replaceChildren();for(const item of items){const o=document.createElement('option');o.value=value(item);o.textContent=label(item);select.append(o)}select.disabled=!items.length;
@@ -30,7 +37,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     text(p,'p','等级 '+r.level+' · 经验 '+r.experience+' · 武力 '+r.str+' · 智力 '+r.int);
     text(p,'p','生命 '+r.hp+'/'+r.maxHP+' · 技力 '+r.mp+'/'+r.maxMP);
     text(p,'p','武器：'+item(r.weaponId)+' · 坐骑：'+item(r.horseId));
-    text(p,'p','两类兵容量 '+r.firstCapacity+'/'+r.secondCapacity+'；实际初始兵额未定');
+    text(p,'p','第一类兵 '+(r.firstTroops??'未定')+'/'+r.firstCapacity+' · 第二类兵 '+(r.secondTroops??'未定')+'/'+r.secondCapacity);
     const canEdit=g.admission==='source-initial'&&g.status==='登'&&g.kingId===w.playerKingId&&w.cities.some(c=>c.id===g.cityId&&c.ownerId===w.playerKingId);
     const choice=(kind:'force'|'formation',label:string,aliases:readonly string[],allowed:number|null,chosen:number)=>{
       const line=document.createElement('label');line.className='general-choice';line.append(label+' ');
@@ -74,12 +81,13 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     const info=el('campaign-info');info.replaceChildren();el('campaign-city').replaceChildren();roster();
     if(world&&s){
       text(info,'strong',s.name+' · '+world.year+'年 · '+(s.kings.find(k=>world!.playerKingId===world!.worldId+'/'+k.id)?.name??''));
-      text(info,'p','世界 '+world.worldId.slice(0,8)+' · revision '+world.revision+' · 60城/地点 · 116路线');
-      text(info,'p','当前属性按已证候选算术初始化；未决记录不视为可用武将，实际兵额及战斗待实现。');
+      text(info,'p','世界 '+world.worldId.slice(0,8)+' · revision '+world.revision+' · 60城/地点 · 116路线');info.lastElementChild!.id='campaign-revision';
+      text(info,'p','初始兵额采用重制版满容量策略；战斗、年度和NPC自主行动尚未接入。');
       change(campaignSnapshot(world,s));
       if(selectedCity)selectCity(selectedCity,false);
       if(selectedGeneral)generalDetails(selectedGeneral);else el('general-details').replaceChildren();
     }else {el('general-details').replaceChildren();change(null)}
+    strategy.render();
   }
   input.addEventListener('change',async()=>{
     const seq=++sequence,files=Array.from(input.files??[]);if(!files.length)return;
@@ -94,11 +102,13 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
   });
   scenario.addEventListener('change',fillRulers);
   btn('campaign-new').addEventListener('click',()=>{
+    strategy.pause();
     const s=list.find(x=>x.id===scenario.value);if(!bundle||!s)return;
     try{world=startCampaign(bundle,s,ruler.value,Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''));search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已建立历史世界')}catch{status('新局失败')}
   });
   btn('campaign-load').addEventListener('click',()=>{
-    try{const raw=localStorage.getItem(CAMPAIGN_SAVE);if(!bundle||!raw){if(localStorage.getItem('sango2-remake.campaign.v1'))throw Error('旧v1存档未迁移，需重新新建');throw Error('缺少来源或存档')}const next=decodeCampaign(raw,bundle,list);world=next;search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已恢复历史世界')}catch(e){status('读取失败，当前世界保持：'+(e instanceof Error?e.message:'无效存档'))}
+    strategy.pause();
+    try{const raw=localStorage.getItem(CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_CAMPAIGN_SAVE);if(!bundle||!raw){if(localStorage.getItem('sango2-remake.campaign.v1'))throw Error('旧v1存档未迁移，需重新新建');throw Error('缺少来源或存档')}const next=decodeCampaign(raw,bundle,list);world=next;search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已恢复历史世界')}catch(e){status('读取失败，当前世界保持：'+(e instanceof Error?e.message:'无效存档'))}
   });
   btn('campaign-save').addEventListener('click',()=>{
     try{const s=active();if(!bundle||!world||!s)return;localStorage.setItem(CAMPAIGN_SAVE,encodeCampaign(world,bundle,s));status('已保存历史世界')}catch{status('保存失败，当前世界保持')}
@@ -110,8 +120,8 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     if(!world||!s||!c||!src)return;
     const p=el('campaign-city');p.replaceChildren();text(p,'strong',src.name+' · '+(src.flags===4?'经济城':'辅助地点'));
     const owner=s.kings.find(k=>c.ownerId===world!.worldId+'/'+k.id);text(p,'p','所属：'+(owner?.name??(src.ownerName?'来源名称未匹配：'+src.ownerName:'无所属')));
-    if(src.flags===4)text(p,'p','金钱 '+c.money+' · 人口 '+c.population+' · 城防 '+c.defense);
-    if(filter){selectedCity=id;selectedGeneral=null;el('general-details').replaceChildren();roster()}
+    if(src.flags===4)text(p,'p','金钱 '+c.money+' · 人口 '+c.population+' · 城防 '+c.defense+' · 驻将 '+cityRoster(world,c.id).length+'/'+cityCapacity(c.population));
+    if(filter){strategy.selectCity(id);selectedCity=id;selectedGeneral=null;el('general-details').replaceChildren();roster()}
   }
-  return {selectCity};
+  return {selectCity,selectEntity(id:string){if(world?.strategy.armies.some(a=>a.id===id))strategy.selectArmy(id);else selectCity(id)}};
 }

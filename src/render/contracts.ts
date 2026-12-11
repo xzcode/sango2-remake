@@ -1,7 +1,7 @@
 /** Renderer-neutral presentation data. All coordinates are presentation units, not original game logic. */
 export type RenderMode = 'classic-2d' | 'hybrid-2.5d' | 'full-3d';
 export type SceneKind = 'strategy' | 'battle-preview';
-export type VisualKind = 'city' | 'general' | 'soldier';
+export type VisualKind = 'city' | 'general' | 'soldier' | 'army';
 export interface RenderEntity {
   readonly id:string;
   readonly kind:VisualKind;
@@ -35,6 +35,7 @@ export interface VisualAsset {
 export const placeholderAssets:Readonly<Record<VisualKind,VisualAsset>>=Object.freeze({
   city:Object.freeze({key:'demo.city',kind:'city',provenance:'engineering-placeholder'}),
   general:Object.freeze({key:'demo.general',kind:'general',provenance:'engineering-placeholder'}),
+  army:Object.freeze({key:'demo.army',kind:'army',provenance:'engineering-placeholder'}),
   soldier:Object.freeze({key:'demo.soldier',kind:'soldier',provenance:'engineering-placeholder'}),
 });
 export const MODES:readonly RenderMode[]=['classic-2d','hybrid-2.5d','full-3d'];
