@@ -1,6 +1,6 @@
 # Sango2 Remake
 
-三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M2 战略系统，非可完整游玩的游戏。
+三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M3 内政及战略AI，非可完整游玩的游戏。
 
 ## 开发
 
@@ -51,3 +51,14 @@ M1 属性增量：点击城池和武将可查看当前属性、装备、容量�
 私有浏览器检查（先构建，正常需WebGL）：
 
 `node --experimental-strip-types scripts/verify-private-strategy-browser.mjs /path/to/authorized/config-directory`
+
+
+## M3 内政与战略AI
+
+历史战役右侧内政面板：选择己方经济城与驻城武将，可任命太守/军师、建设、搜索、设置五种自治策略、采购/调拨预备兵、查看势力库存并更换符合等级的普通武器与坐骑。搜索可以获得道具或招募在野武将，满城招募进入待入城队列；每位武将每年度建设/搜索行动一次，每年度自治按钮一次。战略逻辑时间驱动日常募兵、恢复与NPC出征；3600逻辑步到期暂停并等待年度结算。NPC按当前城市及人员执行基础策略，不自动伪造战斗胜负。
+
+V4自有存档持久化内政状态、年度门、随机状态、库存、发现、待入城队列及军团；读取V2/V3补齐新增字段，旧键不删除。原版SAV仍未支持。私有真实数据核验（不随公开仓库提供原版配置）：
+
+`node --experimental-strip-types scripts/verify-private-civic.mjs /path/to/authorized/source`
+
+M3的搜索/年度/AI属于明确范围的候选与重制实现，非保护版等价声明。详细取舍见架构及交接。

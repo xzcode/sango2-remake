@@ -44,13 +44,24 @@ try{
   const value=await page.locator(id+' option').evaluateAll((opts,s)=>opts.find(o=>o.value.endsWith('/'+s))?.value,suffix);
   assert.ok(value,'expected option not found');await page.locator(id).selectOption(value);
  };
+ // Exercise M3 real UI commands before the M2 regression path.
+ await choose('#civic-city',p.from.sourceId);
+ await page.locator('#civic-count').fill('1');await page.locator('#civic-buy').click();
+ assert.match(await page.locator('#status').innerText(),/采购预备兵/);
+ await page.locator('#civic-return').click();assert.match(await page.locator('#status').innerText(),/归还兵员/);
+ await page.locator('#civic-fill').click();assert.match(await page.locator('#status').innerText(),/调拨兵员/);
+ await page.locator('#civic-governor').click();assert.match(await page.locator('#status').innerText(),/官职任命/);
+ await page.locator('#civic-build').click();assert.match(await page.locator('#status').innerText(),/建设完成/);
+ await page.locator('#civic-policy').selectOption('2');await page.locator('#civic-autonomy').click();
+ assert.match(await page.locator('#status').innerText(),/自治结束/);
+ assert.equal(await page.locator('#civic-autonomy').isDisabled(),true);
  await choose('#dispatch-origin',p.from.sourceId);await choose('#dispatch-target',p.to.sourceId);
  await page.locator('#dispatch-members input').first().check();await page.locator('#dispatch-money').fill('1');
  await page.locator('#dispatch-submit').click();
  await page.waitForFunction(()=>document.querySelectorAll('#army-list button').length===1);
  await page.locator('#strategy-step').click();assert.match(await page.locator('#strategy-clock').innerText(),/逻辑时间 1/);
  await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
- const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v3')).world);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v4')).world);
  assert.equal(saved.strategy.armies.length,1);
  await page.locator('#campaign-new').click();await page.locator('#campaign-load').click();
  await page.waitForFunction(()=>document.querySelectorAll('#army-list button').length===1);
@@ -60,13 +71,13 @@ try{
  }
  await page.locator('#render-mode').selectOption('hybrid-2.5d');
  await page.locator('#strategy-speed').selectOption('4');await page.locator('#strategy-run').click();
- await page.waitForFunction(()=>document.querySelectorAll('#army-list button').length===0,undefined,{timeout:60000});
+ await page.waitForFunction(()=>document.querySelector('#army-progress')===null&&document.querySelectorAll('#army-list button').length===0,undefined,{timeout:60000});
  await page.locator('#strategy-run').click();
  await page.locator('#campaign-save').click();
- const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v3')).world);
- assert.equal(after.worldId,saved.worldId);assert.equal(after.strategy.armies.length,0);
+ const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v4')).world);
+ assert.equal(after.worldId,saved.worldId);assert.ok(!after.strategy.armies.some(a=>a.id===saved.strategy.armies[0].id));
  const g=after.generals.find(x=>x.id===saved.strategy.armies[0].memberIds[0]);
  assert.ok(g.cityId.endsWith('/'+p.to.sourceId));assert.equal(g.armyId,null);
  assert.deepEqual(errors,[]);
- console.log('Private browser M2 PASS: local import, dispatch, step, in-transit save/restore, accelerated friendly/neutral arrival; no page errors; '+(webgl?'3 render modes passed':'DOM ONLY, WebGL unavailable'));
+ console.log('Private browser M3/M2 PASS: import, city commands, reserve ledger, appointment, development, autonomy gate, dispatch, save/restore and arrival; no page errors; '+(webgl?'3 render modes passed':'DOM ONLY, WebGL unavailable'));
 }finally{await browser?.close();server.kill()}

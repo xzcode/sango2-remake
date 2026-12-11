@@ -1,3 +1,4 @@
+import {repairCivicRoles,civicCity} from './civic.ts';
 import type {CampaignWorld,ScenarioSource,RouteSource} from './campaign.ts';
 import {single} from '../data/source.ts';
 
@@ -72,9 +73,10 @@ export function armyPosition(s:ScenarioSource,a:Army):readonly [number,number]{
 const resident=(w:CampaignWorld,c:string)=>w.generals.filter(g=>g.cityId===c&&g.armyId===null&&g.status==='登'&&g.admission==='source-initial'&&g.kingId!==null&&g.runtime!==null);
 export function orderedRoster(w:CampaignWorld,s:ScenarioSource,city:string){
   const source=sourceCity(w,s,city),major=source?single(source.record,'MAJOR'):undefined;
+  const governor=civicCity(w,city)?.governorId;
   const name=(key:string)=>s.generals.find(g=>g.id===key)?.name??'';
   // Stable remake ordering: mayor first, then source record order (native CP950 sort deferred).
-  return resident(w,city).sort((a,b)=>Number(name(b.sourceId)===major)-Number(name(a.sourceId)===major)||s.generals.findIndex(g=>g.id===a.sourceId)-s.generals.findIndex(g=>g.id===b.sourceId));
+  return resident(w,city).sort((a,b)=>Number(governor?b.id===governor:name(b.sourceId)===major)-Number(governor?a.id===governor:name(a.sourceId)===major)||s.generals.findIndex(g=>g.id===a.sourceId)-s.generals.findIndex(g=>g.id===b.sourceId));
 }
 type Envelope={worldId:string;expectedRevision:number;issuerKingId:string};
 export type DispatchCommand=Envelope&{fromCityId:string;destinationCityId:string;memberIds:readonly string[];money:number};
@@ -82,9 +84,9 @@ const guard=(w:CampaignWorld,c:Envelope)=>{
   if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||!w.kings.some(k=>k.id===c.issuerKingId))throw Error('stale or unauthorized command');
   if(w.revision>=Number.MAX_SAFE_INTEGER)throw Error('revision exhausted');
 };
-function commit(w:CampaignWorld,next:CampaignWorld):CampaignWorld{return {...next,revision:w.revision+1}}
+function commit(w:CampaignWorld,next:CampaignWorld):CampaignWorld{return repairCivicRoles({...next,revision:w.revision+1})}
 export function dispatchArmy(w:CampaignWorld,s:ScenarioSource,c:DispatchCommand):CampaignWorld{
-  guard(w,c);if(w.scenarioId!==s.id)throw Error('scenario mismatch');
+  guard(w,c);if(w.scenarioId!==s.id)throw Error('scenario mismatch');if(w.civic?.yearDue)throw Error('请先年度结算');
   const from=runtimeCity(w,c.fromCityId),fromSrc=sourceCity(w,s,c.fromCityId),dest=sourceCity(w,s,c.destinationCityId);
   if(!from||!fromSrc||fromSrc.flags!==4||from.ownerId!==c.issuerKingId||!dest||dest.flags!==4)throw Error('invalid origin or target city');
   if(c.memberIds.length<1||c.memberIds.length>5||new Set(c.memberIds).size!==c.memberIds.length||!int(c.money,0,Math.min(from.money,2147483647)))throw Error('invalid expedition members or money');

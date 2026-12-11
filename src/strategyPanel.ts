@@ -1,3 +1,4 @@
+import {advanceCampaign,playerEncounter,YEAR_TICKS} from './domain/civic.ts';
 import type {CampaignWorld,ScenarioSource} from './domain/campaign.ts';
 import {advanceStrategy,dispatchArmy,planRoute,orderedRoster,cityCapacity,armyPosition,legDistance,inspectEncounter,prepareEncounter,redirectArmy} from './domain/strategy.ts';
 const reason:Record<string,string>={'marching':'行军中','waiting-capacity':'城满等待','contact':'敌对接触','blocked':'暂停（条件未满足）','city-full':'容量不足','hostile-city':'敌城接触','hostile-army':'敌军接触','unresolved-city-owner':'归属未决','money-overflow':'资金超限'};
@@ -24,7 +25,7 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
     const src=w.cities.find(c=>c.id===origin.value),dst=w.cities.find(c=>c.id===target.value);
     const plan=src&&dst?planRoute(s,src.sourceId,dst.sourceId):null;
     el('dispatch-route').textContent=plan?plan.cityIds.map(id=>s.cities.find(c=>c.id===id)?.name??id).join(' → ')+' · 路线权重 '+plan.weight:'无可用路径';
-    button('dispatch-submit').disabled=!plan||!el('dispatch-members').querySelector('input:checked');
+    button('dispatch-submit').disabled=w.civic.yearDue||!plan||!el('dispatch-members').querySelector('input:checked');
   }
   function updateDraft(){
     const {world:w,scenario:s}=get();if(!w||!s)return;
@@ -78,7 +79,7 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
         }
       }
       for(const e of w.strategy.encounters){
-        const b=document.createElement('button');b.className='roster-entry';b.textContent=(e.kind==='city'?'攻城':'军团交战')+' · '+(e.state==='preparation'?'战前准备':'等待处理');
+        const b=document.createElement('button');b.className='roster-entry';b.textContent=(e.kind==='city'?'攻城':'军团交战')+' · '+(e.state==='preparation'?'战前准备':playerEncounter(w,e.id)?'等待处理':'NPC遭遇（待战斗模块）');b.disabled=!playerEncounter(w,e.id);
         b.addEventListener('click',()=>{pause();selectedEncounter=e.id;selectedArmy=null;armyKey='';render()});encounters.append(b);
       }
       if(selectedEncounter){
@@ -101,16 +102,19 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
   function render(){
     const {world:w,scenario:s}=get();root.hidden=!w||!s;
     if(!w||!s){pause();worldKey='';return}
-    if(worldKey!==w.worldId){worldKey=w.worldId;draftKey='';armyKey='';selectedArmy=null;selectedEncounter=null;pause();lastEncounterCount=w.strategy.encounters.length;money.value='0';origin.replaceChildren();target.replaceChildren()}
-    if(w.strategy.encounters.length>lastEncounterCount){pause();status('发现敌对接触，已暂停战略时间')}
-    lastEncounterCount=w.strategy.encounters.length;
-    el('strategy-clock').textContent='逻辑时间 '+w.strategy.tick+' · 军团 '+w.strategy.armies.length;
+    if(worldKey!==w.worldId){worldKey=w.worldId;draftKey='';armyKey='';selectedArmy=null;selectedEncounter=null;pause();lastEncounterCount=w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length;money.value='0';origin.replaceChildren();target.replaceChildren()}
+    if(w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length>lastEncounterCount){pause();status('发现敌对接触，已暂停战略时间')}
+    lastEncounterCount=w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length;
+    el('strategy-clock').textContent='逻辑时间 '+w.strategy.tick+' · 军团 '+w.strategy.armies.length+(w.civic.yearDue?' · 年度待结算':'');
+    if(w.civic.yearDue)pause();
+    button('strategy-run').disabled=w.civic.yearDue;button('strategy-step').disabled=w.civic.yearDue;
     updateDraft();renderArmies(w,s);
   }
   function tick(steps:number){
     const {world:w,scenario:s}=get();if(!w||!s)return;
     try{
-      const next=advanceStrategy(w,s,steps);
+      const next=advanceCampaign(w,s,steps);
+      if(next.civic.yearDue){pause();status('年度到期，请执行年度结算')}
       const changed=w.strategy.armies.length!==next.strategy.armies.length||w.cities.some((c,i)=>c.ownerId!==next.cities[i].ownerId||c.money!==next.cities[i].money);
       set(next,!changed);
     }catch(e){pause();status('时间推进停止：'+(e instanceof Error?e.message:'无效状态'))}

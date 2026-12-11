@@ -1,3 +1,4 @@
+import {blankCivic} from '../src/domain/civic.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {parseIni} from '../src/data/source.ts';
@@ -15,7 +16,7 @@ function fixture(){
   const add=(id:string,city:string,king:string)=>generals.push({id:'w/'+id,sourceId:id,cityId:'w/'+city,armyId:null,kingId:'w/'+king,status:'登',admission:'source-initial',runtime:structuredClone(runtime)});
   for(let i=1;i<=6;i++)add('g'+i,'A','k1');add('g7','B','k1');add('g8','C','k2');
   const scenario={id:'s',name:'Synthetic strategy',year:1,cities,routes,kings:[{id:'k1',name:'K1',type:1,selectable:true,record},{id:'k2',name:'K2',type:1,selectable:true,record}],generals:generals.map(g=>({id:g.sourceId,name:g.sourceId}))} as unknown as ScenarioSource;
-  const w:CampaignWorld={worldId:'w',revision:0,scenarioId:'s',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,playerKingId:'w/k1',year:1,kings:scenario.kings.map(k=>({id:'w/'+k.id,sourceId:k.id,type:k.type})),cities:cities.map(c=>({id:'w/'+c.id,sourceId:c.id,ownerId:c.ownerId?'w/'+c.ownerId:null,money:c.money,population:c.population,defense:c.defense})),generals,strategy:emptyStrategy()};
+  const w:CampaignWorld={worldId:'w',revision:0,scenarioId:'s',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,playerKingId:'w/k1',year:1,kings:scenario.kings.map(k=>({id:'w/'+k.id,sourceId:k.id,type:k.type})),cities:cities.map(c=>({id:'w/'+c.id,sourceId:c.id,ownerId:c.ownerId?'w/'+c.ownerId:null,money:c.money,population:c.population,defense:c.defense})),generals,strategy:emptyStrategy(),civic:blankCivic()};
   return {w,s:scenario};
 }
 const cmd=(w:CampaignWorld,from='A',to='B',members=['g1'],money=10,king='k1')=>({worldId:w.worldId,expectedRevision:w.revision,issuerKingId:'w/'+king,fromCityId:'w/'+from,destinationCityId:'w/'+to,memberIds:members.map(x=>'w/'+x),money});

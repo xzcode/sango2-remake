@@ -1,3 +1,4 @@
+import {blankCivic,createCivic,validateCivic,type CivicState} from './civic.ts';
 import {emptyStrategy,validateStrategy,type StrategyState} from './strategy.ts';
 import {buildContent,generalConfiguration,initialStats,openingRuntime,validRuntime,type GeneralConfiguration,type InitialStats,type GeneralRuntime} from './general.ts';
 import {grouped,single,numberField,fields,type SourceBundle,type SourceSection} from '../data/source.ts';
@@ -39,14 +40,14 @@ export function contentCounts(bundle:SourceBundle){
 }
 export const OPENING_RULES='gdd-r60-c1-arithmetic-owner-source-selection-v1';
 export type CampaignGeneral={id:string;sourceId:string;cityId:string|null;armyId:string|null;kingId:string|null;status:string;admission:'source-initial'|'locked-source'|'unresolved';runtime:GeneralRuntime|null};
-export type CampaignWorld={worldId:string;revision:number;scenarioId:string;sourceFingerprint:string;ruleset:string;playerKingId:string;year:number;kings:{id:string;sourceId:string;type:number}[];cities:{id:string;sourceId:string;ownerId:string|null;money:number;population:number;defense:number}[];generals:CampaignGeneral[];strategy:StrategyState};
+export type CampaignWorld={worldId:string;revision:number;scenarioId:string;sourceFingerprint:string;ruleset:string;playerKingId:string;year:number;kings:{id:string;sourceId:string;type:number}[];cities:{id:string;sourceId:string;ownerId:string|null;money:number;population:number;defense:number}[];generals:CampaignGeneral[];strategy:StrategyState;civic:CivicState};
 // Source-backed opening world, using the reviewed A59 arithmetic domain.
 // Source-selected formation is an explicit product policy, not observed C1/owner parity.
 // Locked/missing FLAGS retain source metadata without publishing a live general.
 export function startCampaign(bundle:SourceBundle,s:ScenarioSource,selectedKing:string,worldId:string):CampaignWorld{
   if(!worldId||!s.kings.some(k=>k.id===selectedKing&&k.selectable))throw Error('invalid player king');
   const id=(sourceId:string)=>worldId+'/'+sourceId;
-  return {worldId,revision:0,scenarioId:s.id,sourceFingerprint:bundle.fingerprint,ruleset:OPENING_RULES,playerKingId:id(selectedKing),year:s.year,strategy:emptyStrategy(),
+  const w:CampaignWorld={worldId,revision:0,scenarioId:s.id,sourceFingerprint:bundle.fingerprint,ruleset:OPENING_RULES,playerKingId:id(selectedKing),year:s.year,strategy:emptyStrategy(),civic:blankCivic(),
     kings:s.kings.map(k=>({id:id(k.id),sourceId:k.id,type:k.type})),
     cities:s.cities.map(c=>({id:id(c.id),sourceId:c.id,ownerId:c.ownerId===null?null:id(c.ownerId),money:c.money,population:c.population,defense:c.defense})),
     generals:s.generals.map(g=>{
@@ -57,6 +58,7 @@ export function startCampaign(bundle:SourceBundle,s:ScenarioSource,selectedKing:
       if(runtime&&owner!==null){runtime.firstTroops=runtime.firstCapacity;runtime.secondTroops=runtime.secondCapacity}
       return {id:id(g.id),sourceId:g.id,cityId:g.cityId===null?null:id(g.cityId),armyId:null,kingId:owner===null?null:id(owner),status:g.status,admission,runtime};
     })};
+  w.civic=createCivic(w,s);return w;
 }
 // A roster query reads current runtime records; it never reinitializes them.
 export function cityRoster(w:CampaignWorld,cityId:string){
@@ -101,15 +103,16 @@ export function validateCampaign(value:unknown,bundle:SourceBundle,s:ScenarioSou
           &&(g.runtime.forceSelected===src.configuration.forceSelected||(g.runtime.forceAllowed!==null&&(g.runtime.forceAllowed&g.runtime.forceSelected)!==0))
           &&(g.runtime.formationSelected===src.configuration.ownerFormation||(g.runtime.formationAllowed&g.runtime.formationSelected)!==0)
           :g.runtime===null&&g.kingId===null&&g.armyId===null);
-    })&&validateStrategy(w,s);
+    })&&validateStrategy(w,s)&&validateCivic(w,s,catalog);
 }
-export const CAMPAIGN_SAVE='sango2-remake.campaign.v3';
-export const LEGACY_CAMPAIGN_SAVE='sango2-remake.campaign.v2';
+export const CAMPAIGN_SAVE='sango2-remake.campaign.v4';
+export const LEGACY_CAMPAIGN_SAVE='sango2-remake.campaign.v3';
+export const LEGACY_V2_SAVE='sango2-remake.campaign.v2';
 export function encodeCampaign(w:CampaignWorld,bundle:SourceBundle,s:ScenarioSource):string{
-  if(!validateCampaign(w,bundle,s))throw Error('invalid campaign');return JSON.stringify({format:'sango2-remake-campaign',version:3,world:w});
+  if(!validateCampaign(w,bundle,s))throw Error('invalid campaign');return JSON.stringify({format:'sango2-remake-campaign',version:4,world:w});
 }
 export function decodeCampaign(raw:string,bundle:SourceBundle,list:readonly ScenarioSource[]):CampaignWorld{
-  const p=JSON.parse(raw);if(p?.format!=='sango2-remake-campaign'||![2,3].includes(p?.version))throw Error('invalid save format');
+  const p=JSON.parse(raw);if(p?.format!=='sango2-remake-campaign'||![2,3,4].includes(p?.version))throw Error('invalid save format');
   if(p.version===2){
     if(!p.world||!Array.isArray(p.world.generals))throw Error('invalid legacy save');
     // V2 had no active armies. Preserve current attributes/selection; only add missing strategic fields.
@@ -123,5 +126,5 @@ export function decodeCampaign(raw:string,bundle:SourceBundle,list:readonly Scen
       }
     }
   }
-  const s=list.find(x=>x.id===p.world?.scenarioId);if(!s||!validateCampaign(p.world,bundle,s))throw Error('invalid save identity or references');return structuredClone(p.world);
+  const s=list.find(x=>x.id===p.world?.scenarioId);if(s&&p.version<4){p.world.civic=createCivic(p.world,s)}if(!s||!validateCampaign(p.world,bundle,s))throw Error('invalid save identity or references');return structuredClone(p.world);
 }
