@@ -1,0 +1,54 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {loadSource,SOURCE_HASHES} from '../src/data/source.ts';
+import {scenarios,startCampaign,cityRoster,encodeCampaign,decodeCampaign} from '../src/domain/campaign.ts';
+import {dispatchArmy,advanceStrategy,planRoute,prepareEncounter} from '../src/domain/strategy.ts';
+import {battleRoster,startBattle,setBattleOrder,advanceBattle,battleCounts,validateBattle} from '../src/domain/battle.ts';
+import {battleSnapshot} from '../src/render/battleSnapshot.ts';
+const root=process.argv[2];if(!root)throw Error('provide authorized source directory');
+const bundle=await loadSource(Object.keys(SOURCE_HASHES).map(name=>({name:path.basename(name),async bytes(){const b=await fs.readFile(path.join(root,name));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}})));
+const list=scenarios(bundle),env=w=>({worldId:w.worldId,expectedRevision:w.revision,issuerKingId:w.playerKingId});
+const step=(w,steps)=>advanceBattle(w,{...env(w),battleId:w.battle.id,steps});
+let fought=0,decisive=0,casualties=0,roundTrips=0,oldMigration=0;
+for(const s of list){
+ const king=s.kings.find(k=>k.selectable),initial=startCampaign(bundle,s,king.id,'m4-private-'+s.id);
+ const own=initial.cities.filter(c=>c.ownerId===initial.playerKingId&&cityRoster(initial,c.id).some(g=>g.runtime.hp>0));
+ const targets=initial.cities.filter(c=>c.ownerId&&c.ownerId!==initial.playerKingId&&cityRoster(initial,c.id).some(g=>g.runtime.hp>0));
+ const plans=[];
+ for(const from of own)for(const to of targets){
+  if(s.cities.find(c=>c.id===to.sourceId)?.flags!==4)continue;
+  const p=planRoute(s,from.sourceId,to.sourceId);if(!p)continue;
+  if(p.cityIds.slice(1,-1).some(id=>initial.cities.some(c=>c.sourceId===id&&c.ownerId!==null&&c.ownerId!==initial.playerKingId&&s.cities.find(x=>x.id===id)?.flags===4)))continue;
+  plans.push({from,to,p});
+ }
+ const chosen=plans.sort((a,b)=>a.p.weight-b.p.weight)[0];assert.ok(chosen);
+ const g=cityRoster(initial,chosen.from.id).find(g=>g.runtime.hp>0);
+ let w=dispatchArmy(initial,s,{...env(initial),fromCityId:chosen.from.id,destinationCityId:chosen.to.id,memberIds:[g.id],money:0});
+ for(let i=0;i<500&&!w.strategy.encounters.length;i++)w=advanceStrategy(w,s,120);
+ const e=w.strategy.encounters[0];assert.ok(e);assert.equal(e.targetId,chosen.to.id);
+ w=prepareEncounter(w,{...env(w),encounterId:e.id});
+ const r=battleRoster(w,e.id),g1=r.player[0],g2=r.enemy[0];assert.ok(g1&&g2);
+ const frozen=JSON.stringify({generals:w.generals,cities:w.cities,strategy:w.strategy,civic:w.civic});
+ w=startBattle(w,s,{...env(w),encounterId:e.id,generalId:g1.id,formation:g1.runtime.formationSelected});
+ assert.ok(validateBattle(w));const b=w.battle;
+ assert.equal(battleCounts(b,b.playerSide).total,g1.runtime.firstTroops+g1.runtime.secondTroops);
+ assert.equal(b.units.length,2+g1.runtime.firstTroops+g1.runtime.secondTroops+g2.runtime.firstTroops+g2.runtime.secondTroops);
+ assert.equal(battleSnapshot(w,s).entities.length,b.units.length);
+ w=setBattleOrder(w,{...env(w),battleId:b.id,group:'all-soldiers',order:'charge'});
+ w=setBattleOrder(w,{...env(w),battleId:b.id,group:0,order:'advance'});
+ w=step(w,12);
+ const restored=decodeCampaign(encodeCampaign(w,bundle,s),bundle,list);
+ assert.deepEqual(restored,w);assert.deepEqual(step(restored,30),step(w,30));roundTrips++;
+ for(let i=0;i<12&&!w.battle.result;i++)w=step(w,120);
+ assert.ok(w.battle.result);assert.ok(validateBattle(w));assert.ok(w.battle.units.some(u=>!u.alive)||w.battle.sides.some(x=>x.hp<x.initialHP));
+ assert.equal(JSON.stringify({generals:w.generals,cities:w.cities,strategy:w.strategy,civic:w.civic}),frozen);
+ assert.deepEqual(decodeCampaign(encodeCampaign(w,bundle,s),bundle,list),w);roundTrips++;
+ const bad=structuredClone(w);bad.battle.units[0].x=71;assert.throws(()=>encodeCampaign(bad,bundle,s));
+ const v4=structuredClone(initial);delete v4.battle;
+ assert.deepEqual(decodeCampaign(JSON.stringify({format:'sango2-remake-campaign',version:4,world:v4}),bundle,list),initial);oldMigration++;
+ fought++;if(w.battle.result.winner!==null)decisive++;casualties+=w.battle.units.filter(u=>u.kind==='soldier'&&!u.alive).length;
+ console.log(s.id+': current battle completed, '+w.battle.result.reason+', ticks '+w.battle.tick+', no strategic writes');
+}
+assert.equal(fought,5);assert.ok(decisive>0);assert.ok(casualties>0);
+console.log(JSON.stringify({fought,decisive,casualties,roundTrips,oldMigration,scope:'remake tactical rules, not original Win32 or settlement'}));

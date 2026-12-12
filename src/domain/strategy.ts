@@ -81,6 +81,7 @@ export function orderedRoster(w:CampaignWorld,s:ScenarioSource,city:string){
 type Envelope={worldId:string;expectedRevision:number;issuerKingId:string};
 export type DispatchCommand=Envelope&{fromCityId:string;destinationCityId:string;memberIds:readonly string[];money:number};
 const guard=(w:CampaignWorld,c:Envelope)=>{
+  if(w.battle)throw Error('战斗期间战略命令锁定');
   if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||!w.kings.some(k=>k.id===c.issuerKingId))throw Error('stale or unauthorized command');
   if(w.revision>=Number.MAX_SAFE_INTEGER)throw Error('revision exhausted');
 };
@@ -122,6 +123,7 @@ function roadContact(s:ScenarioSource,a:Army,b:Army,oldA:Army,oldB:Army):boolean
   return Math.abs(now)<=2000||previous*now<0;
 }
 export function advanceStrategy(w:CampaignWorld,s:ScenarioSource,steps=1):CampaignWorld{
+  if(w.battle)throw Error('战斗期间战略时间锁定');
   if(w.scenarioId!==s.id)throw Error('scenario mismatch');
   if(!int(steps,1,120)||w.revision>=Number.MAX_SAFE_INTEGER||!int(w.strategy.tick,0,Number.MAX_SAFE_INTEGER-steps))throw Error('invalid tick batch');
   const next=structuredClone(w);

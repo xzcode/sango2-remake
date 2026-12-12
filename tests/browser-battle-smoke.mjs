@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+const probe=createServer();await new Promise((ok,fail)=>{probe.once('error',fail);probe.listen(0,'127.0.0.1',ok)});
+const port=String(probe.address().port);await new Promise(ok=>probe.close(ok));
+const url='http://127.0.0.1:'+port+'/tests/battle-visual.html';
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
+let browser;
+try{
+ let ready=false;for(let i=0;i<100;i++){if(server.exitCode!==null)throw Error('dev server exited');try{if((await fetch(url)).ok){ready=true;break}}catch{}await delay(250)}assert.ok(ready);
+ browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+ const page=await browser.newPage({viewport:{width:1200,height:700}});page.setDefaultTimeout(90000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(url,{waitUntil:'networkidle'});
+ await page.evaluate(async()=>{
+  const {BabylonSceneRenderer}=await import('/src/render/babylon.ts');
+  const canvas=document.querySelector('#battle-canvas');
+  const renderer=new BabylonSceneRenderer(canvas,()=>{});
+  const entities=[];
+  for(const side of [0,1]){
+   entities.push({id:'g'+side,kind:'general',name:'General '+side,x:side===0?-18:18,z:0,side,action:'idle',visible:true,troopClass:0});
+   for(let i=0;i<200;i++)entities.push({id:'s'+side+'-'+i,kind:'soldier',name:'Soldier '+i,x:(side===0?-1:1)*(10+(i%15)*.56),z:(Math.floor(i/15)-6.5)*1.35,side,action:'idle',visible:true,troopClass:i<100?1:2});
+  }
+  const snapshot={worldId:'visual-check',revision:0,scene:'battle',sceneId:'visual-check/battle/1',terrain:'field',routes:[],entities};
+  window.__battleVisual={renderer,snapshot,previous:null};
+  renderer.setSnapshot(snapshot);
+ });
+ for(const mode of ['classic-2d','hybrid-2.5d','full-3d']){
+  await page.evaluate(mode=>window.__battleVisual.renderer.setMode(mode),mode);
+  await page.waitForFunction(mode=>{const c=document.querySelector('#battle-canvas');return c?.dataset.ready==='true'&&c.dataset.mode===mode&&c.dataset.scene==='battle'},mode);
+  const state=await page.evaluate(()=>{
+   const h=window.__battleVisual,r=h.renderer;
+   const before=r.motion.get('s0-1');
+   h.previous=r.scene;
+   const next={...h.snapshot,revision:h.snapshot.revision+1,entities:h.snapshot.entities.map(e=>e.id==='s0-1'?{...e,x:e.x+1.12,action:'move'}:e.id==='s0-2'?{...e,action:'dead',visible:false}:e)};
+   r.setSnapshot(next);h.snapshot=next;
+   return {count:r.motion.size,sameScene:h.previous===r.scene,hidden:r.motion.get('s0-2').meshes.every(m=>!m.isEnabled()),target:before.tx};
+  });
+  assert.equal(state.count,402);assert.equal(state.sameScene,true);assert.equal(state.hidden,true);
+  await page.waitForFunction(target=>{const m=window.__battleVisual.renderer.motion.get('s0-1');return Math.abs(m.x-target)<.01},state.target);
+  await page.evaluate(()=>{const h=window.__battleVisual;h.snapshot={...h.snapshot,revision:h.snapshot.revision+1,entities:h.snapshot.entities.map(e=>({...e,action:'idle',visible:true}))};h.renderer.setSnapshot(h.snapshot)});
+ }
+ await page.evaluate(()=>window.__battleVisual.renderer.dispose());assert.deepEqual(errors,[]);
+ console.log('Battle renderer smoke PASS: 402 synthetic presentation entities, three modes, mesh interpolation, corpse visibility and stable scene');
+}finally{await browser?.close();server.kill()}

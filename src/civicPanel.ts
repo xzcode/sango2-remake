@@ -25,7 +25,7 @@ export function mountCivicPanel(parent:HTMLElement,get:()=>{world:CampaignWorld|
   }catch(e){status(e instanceof Error?e.message:'内政操作失败')}
  }
  function render(){
-  const {world:w,scenario:s,catalog}=get();root.hidden=!w||!s||!catalog;if(!w||!s||!catalog){key='';worldKey='';return}
+  const {world:w,scenario:s,catalog}=get();root.hidden=!w||!s||!catalog||!!w.battle;if(w?.battle)return;if(!w||!s||!catalog){key='';worldKey='';return}
   if(worldKey!==w.worldId){worldKey=w.worldId;city.replaceChildren();general.replaceChildren();equipment.replaceChildren();key='';qty.value='1'}
   const elapsed=w.strategy.tick-w.civic.yearStartTick;
   el('civic-calendar').textContent=w.year+'年 · 第 '+Math.min(12,Math.floor(elapsed/(YEAR_TICKS/12))+1)+' 期'+(w.civic.yearDue?' · 年度待结算':'');

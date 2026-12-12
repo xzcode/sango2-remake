@@ -1,6 +1,6 @@
 # Sango2 Remake
 
-三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M3 内政及战略AI，非可完整游玩的游戏。
+三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M4 即时战斗，非可完整游玩的游戏。
 
 ## 开发
 
@@ -62,3 +62,17 @@ V4自有存档持久化内政状态、年度门、随机状态、库存、发现
 `node --experimental-strip-types scripts/verify-private-civic.mjs /path/to/authorized/source`
 
 M3的搜索/年度/AI属于明确范围的候选与重制实现，非保护版等价声明。详细取舍见架构及交接。
+
+## M4 即时战斗
+
+玩家相关敌城/敌军遭遇先进入战前准备，在战术面板选择当前己方可战武将及可用阵型，再进入正式战场。当前每场使用双方各一名主将及其当前两类兵员，最多每侧200士兵和1个独立主将。可控制主将、全体士兵和七个分组，支持待命、前进、追击、后退、外展、中线、跟随、全侧撤离，以及暂停/单步/倍速。三种渲染模式共享战斗快照。M4已实现普通战斗及结果记录；尚未实现多武将连续对阵、完整原版33种阵型场景、技能施放或战略战后结算。
+
+战斗期间锁定战略与内政。战果独立保存在战役V5存档，M6接入结果事务前不会永久扣兵、改变城池或自动回到战略。V5读取V2/V3/V4，原键保留。普通战斗命中/主将伤害参考GDD 38–39章的有界候选整数公式；布局、移动、攻击时序、射程、时间和撤退是明确的工程规则，不是原Win32等价证明。
+
+私有来源核验（不提供原版文件）：
+
+`node --experimental-strip-types scripts/verify-private-battle.mjs /path/to/authorized/source`
+
+`node --experimental-strip-types scripts/verify-private-battle-browser.mjs /path/to/authorized/config-directory`
+
+公开CI还包含合成402个表现实体的实际WebGL检查（2D/2.5D/3D、位置更新不重建场景、死亡隐藏）。

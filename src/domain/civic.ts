@@ -260,7 +260,7 @@ function annual(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog){
   w.civic.yearDue=false;w.civic.yearStartTick=w.strategy.tick;note(w,'年度结算完成：'+w.year);
 }
 export function applyCivic(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog,c:CivicCommand):CampaignWorld{
-  same(w,s);if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('命令失效或无权限');
+  same(w,s);if(w.battle)throw Error('战斗期间内政锁定');if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('命令失效或无权限');
   if(c.kind!=='year'&&w.civic.yearDue)throw Error('请先完成年度结算');
   const n=structuredClone(w);
   switch(c.kind){
@@ -328,7 +328,7 @@ function npcDecision(w:CampaignWorld,s:ScenarioSource):CampaignWorld{
   return next;
 }
 export function advanceCampaign(w:CampaignWorld,s:ScenarioSource,steps:number):CampaignWorld{
-  same(w,s);if(!int(steps,1,120))throw Error('时间步无效');
+  same(w,s);if(w.battle)return w;if(!int(steps,1,120))throw Error('时间步无效');
   if(w.civic.yearDue)return w;
   let next=w;
   for(let i=0;i<steps;i++){

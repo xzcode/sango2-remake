@@ -1,6 +1,6 @@
 /** Renderer-neutral presentation data. All coordinates are presentation units, not original game logic. */
 export type RenderMode = 'classic-2d' | 'hybrid-2.5d' | 'full-3d';
-export type SceneKind = 'strategy' | 'battle-preview';
+export type SceneKind = 'strategy' | 'battle-preview' | 'battle';
 export type VisualKind = 'city' | 'general' | 'soldier' | 'army';
 export interface RenderEntity {
   readonly id:string;
@@ -9,12 +9,17 @@ export interface RenderEntity {
   readonly x:number;
   readonly z:number;
   readonly side:0|1|2;
+  readonly action?:'idle'|'move'|'attack'|'pain'|'dead';
+  readonly visible?:boolean;
+  readonly troopClass?:0|1|2;
 }
 export interface RenderRoute {readonly from:string;readonly to:string;readonly points?:readonly {readonly x:number;readonly z:number}[]}
 export interface RenderSnapshot {
   readonly worldId:string;
   readonly revision:number;
   readonly scene:SceneKind;
+  readonly sceneId?:string;
+  readonly terrain?:'city'|'field';
   readonly entities:readonly RenderEntity[];
   readonly routes:readonly RenderRoute[];
 }

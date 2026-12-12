@@ -91,8 +91,8 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
           line(encounters,'p','防守：'+(v.defenders.map(g=>generalName(w,s,g.id)+' HP '+g.runtime?.hp+' 兵 '+g.runtime?.firstTroops).join('、')||'无当前驻军'));
           if(v.encounter.state==='pending'){
             const b=document.createElement('button');b.textContent='进入战前准备';
-            b.addEventListener('click',()=>{const {world:latest}=get();if(!latest)return;try{set(prepareEncounter(latest,{...envelope(latest),encounterId:v.encounter.id}));status('战前名册已准备，正式战斗将在 M4 接入')}catch(e){status(String(e))}});encounters.append(b);
-          }else line(encounters,'p','战前状态已保存；尚无战斗结算，不会自动改变城池归属。');
+            b.addEventListener('click',()=>{const {world:latest}=get();if(!latest)return;try{set(prepareEncounter(latest,{...envelope(latest),encounterId:v.encounter.id}));status('战前名册已准备，在战术战斗面板选择武将')}catch(e){status(String(e))}});encounters.append(b);
+          }else line(encounters,'p','战前状态已保存；在战术战斗面板进入战场。');
         }catch(e){line(encounters,'p',String(e))}
       }
     }
@@ -100,7 +100,8 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
     if(a&&p){const [x,y]=armyPosition(s,a),total=legDistance(s,a.plan,a.leg);p.textContent='路线 '+(a.leg+1)+'/'+a.plan.routeIds.length+' · '+Math.round(total?a.progress/total*100:100)+'% · 坐标 '+Math.round(x)+','+Math.round(y)}
   }
   function render(){
-    const {world:w,scenario:s}=get();root.hidden=!w||!s;
+    const {world:w,scenario:s}=get();root.hidden=!w||!s||!!w.battle;
+    if(w?.battle){pause();return}
     if(!w||!s){pause();worldKey='';return}
     if(worldKey!==w.worldId){worldKey=w.worldId;draftKey='';armyKey='';selectedArmy=null;selectedEncounter=null;pause();lastEncounterCount=w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length;money.value='0';origin.replaceChildren();target.replaceChildren()}
     if(w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length>lastEncounterCount){pause();status('发现敌对接触，已暂停战略时间')}
