@@ -1,0 +1,102 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {loadSource,SOURCE_HASHES} from '../src/data/source.ts';
+import {scenarios,startCampaign,cityRoster,encodeCampaign,decodeCampaign} from '../src/domain/campaign.ts';
+import {buildContent,threshold,learningSlot} from '../src/domain/general.ts';
+import {dispatchArmy,advanceStrategy,planRoute,prepareEncounter} from '../src/domain/strategy.ts';
+import {startBattle,castBattleMagic,useBattleWise,advanceBattle,battleCounts,validateBattle} from '../src/domain/battle.ts';
+import {buildSkillDirectory} from '../src/domain/skills.ts';
+const root=process.argv[2];if(!root)throw Error('provide authorized source directory');
+const bundle=await loadSource(Object.keys(SOURCE_HASHES).map(name=>({name:path.basename(name),async bytes(){const b=await fs.readFile(path.join(root,name));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}})));
+const catalog=buildContent(bundle),list=scenarios(bundle),directory=buildSkillDirectory(catalog);
+assert.equal(directory.magic.length,110);assert.equal(new Set(directory.magic.map(e=>e.family)).size,44);assert.equal(directory.wise.length,67);
+const env=w=>({worldId:w.worldId,expectedRevision:w.revision,issuerKingId:w.playerKingId});
+const options=[];
+for(const s of list){
+ const first=s.kings.find(k=>k.selectable);
+ const preview=startCampaign(bundle,s,first.id,'m5-options-'+s.id);
+ for(const city of preview.cities.filter(c=>c.ownerId&&s.cities.find(x=>x.id===c.sourceId)?.flags===4)){
+  const king=s.kings.find(k=>preview.worldId+'/'+k.id===city.ownerId&&k.selectable);
+  if(!king)continue;
+  const targets=preview.cities.filter(c=>c.ownerId&&c.ownerId!==city.ownerId&&cityRoster(preview,c.id).some(g=>g.runtime.hp>0)&&s.cities.find(x=>x.id===c.sourceId)?.flags===4);
+  const paths=targets.map(to=>({to,p:planRoute(s,city.sourceId,to.sourceId)})).filter(({p})=>p&&!p.cityIds.slice(1,-1).some(id=>preview.cities.some(c=>c.sourceId===id&&c.ownerId&&c.ownerId!==city.ownerId&&s.cities.find(x=>x.id===id)?.flags===4))).sort((a,b)=>a.p.weight-b.p.weight);
+  if(!paths.length)continue;
+  for(const g of cityRoster(preview,city.id)){
+   const source=s.generals.find(x=>x.id===g.sourceId);
+   options.push({s,king,city:city.sourceId,target:paths[0].to.sourceId,source,level:g.runtime.level});
+  }
+ }
+}
+function caseFor(kind,sequence,mode='normal'){
+ const candidates=options.flatMap(o=>{
+  const slots=kind==='magic'?o.source.configuration.skills:o.source.configuration.wiseSkills;
+  for(let lv=1;lv<=99;lv++)if(learningSlot(slots,lv)===sequence)return [{...o,learnLevel:lv}];
+  return [];
+ }).sort((a,b)=>Math.max(0,a.learnLevel-a.level)-Math.max(0,b.learnLevel-b.level));
+ const p=candidates[0];if(!p)return null;
+ const {s,king,source}=p;
+ let w=startCampaign(bundle,s,king.id,'m5-'+kind+'-'+sequence+'-'+mode);
+ const g=w.generals.find(g=>g.sourceId===source.id),r=g.runtime;
+ // Explicit controlled test input: raise only the level/XP/derived capacity to exercise late skills.
+ // Never write these values into real source files or a user campaign.
+ const level=Math.max(r.level,p.learnLevel);
+ r.level=level;r.experience=Math.max(r.experience,threshold(level),17);
+ r.firstCapacity=Math.min(100,level*5);r.secondCapacity=Math.min(100,Math.max(0,(level-20)*5));
+ r.firstTroops=mode==='empty'?0:r.firstCapacity;r.secondTroops=mode==='empty'?0:r.secondCapacity;
+ if(mode==='injured')r.hp=Math.max(1,r.maxHP-40);
+ if(mode==='low-mp')r.mp=0;else r.mp=r.maxMP;
+ const from=w.worldId+'/'+p.city,to=w.worldId+'/'+p.target;
+ w=dispatchArmy(w,s,{...env(w),fromCityId:from,destinationCityId:to,memberIds:[g.id],money:0});
+ for(let i=0;i<100&&!w.strategy.encounters.length;i++)w=advanceStrategy(w,s,120);
+ const e=w.strategy.encounters[0];assert.ok(e);w=prepareEncounter(w,{...env(w),encounterId:e.id});
+ w=startBattle(w,s,{...env(w),encounterId:e.id,generalId:g.id,formation:r.formationSelected},catalog);
+ assert.ok(validateBattle(w,s,catalog));return {w,s,controlled:level>p.level};
+}
+const cast=(w,sequence)=>castBattleMagic(w,{...env(w),battleId:w.battle.id,sequence});
+const advance=(w,steps)=>advanceBattle(w,{...env(w),battleId:w.battle.id,steps});
+let magicCases=0,wiseCases=0,controlled=0,taskRoundTrips=0,completed=0,noEffect=0,damage=0,summoned=0,healed=0,frozen=0;
+const unavailable=[];
+for(const e of directory.magic.filter(e=>e.kind!=='unsupported')){
+ const x=caseFor('magic',e.sequence,e.kind==='heal'?'injured':e.kind==='summon'?'empty':'normal');
+ if(!x){unavailable.push('MAGIC '+e.sequence);continue}
+ let {w,s}=x;const b=w.battle,side=b.playerSide,mp=b.sides[side].mp;
+ assert.ok(mp>=e.mp,'insufficient real source MP for controlled case');
+ assert.ok(b.skills.books[side].magic.some(k=>k.sequence===e.sequence));const before=JSON.stringify(w);
+ w=cast(w,e.sequence);assert.equal(w.battle.sides[side].mp,mp-e.mp);assert.equal(w.battle.skills.tasks.length,1);
+ assert.throws(()=>cast(w,e.sequence));assert.equal(JSON.stringify(x.w),before);
+ w=advance(w,1);const restored=decodeCampaign(encodeCampaign(w,bundle,s),bundle,list);
+ assert.deepEqual(restored,w);assert.deepEqual(advance(restored,3),advance(w,3));taskRoundTrips++;
+ for(let i=0;i<300&&w.battle.skills.casts[0].status==='active';i++)w=advance(w,1);
+ const c=w.battle.skills.casts[0];assert.notEqual(c.status,'active');
+ assert.ok(validateBattle(w,s,catalog));assert.deepEqual(decodeCampaign(encodeCampaign(w,bundle,s),bundle,list),w);
+ magicCases++;controlled+=Number(x.controlled);completed+=Number(c.status==='completed');noEffect+=Number(c.status==='no-effect');
+ if(e.kind==='projectile')damage+=c.affected;
+ if(e.kind==='heal')healed+=c.affected;
+ if(e.kind==='summon'){summoned+=c.affected;assert.ok(c.affected>0)}
+ if(e.kind==='freeze')frozen+=c.affected;
+ console.log('MAGIC '+e.sequence+' '+e.kind+' '+c.status+' affected '+c.affected);
+}
+for(const e of directory.wise.filter(e=>e.supported)){
+ const x=caseFor('wise',e.sequence);
+ if(!x){unavailable.push('WISE '+e.sequence);continue}
+ const {w,s}=x,b=w.battle,side=b.playerSide;
+ assert.ok(b.skills.books[side].wise.some(k=>k.sequence===e.sequence));
+ const n=useBattleWise(w,{...env(w),battleId:b.id,sequence:e.sequence});
+ assert.equal(n.battle.skills.wiseUsed[side],e.sequence);
+ assert.throws(()=>useBattleWise(n,{...env(n),battleId:b.id,sequence:e.sequence}));
+ assert.ok(validateBattle(n,s,catalog));assert.deepEqual(decodeCampaign(encodeCampaign(n,bundle,s),bundle,list),n);
+ wiseCases++;controlled+=Number(x.controlled);
+}
+const low=caseFor('magic',1,'low-mp');assert.ok(low);const old=JSON.stringify(low.w);assert.throws(()=>cast(low.w,1),/技力不足/);assert.equal(JSON.stringify(low.w),old);
+const full=caseFor('magic',5);assert.ok(full);let n=cast(full.w,5);for(let i=0;i<40&&n.battle.skills.casts[0].status==='active';i++)n=advance(n,1);
+assert.equal(n.battle.skills.casts[0].status,'no-effect');assert.equal(n.battle.skills.casts[0].affected,0);
+const unsupported=directory.magic.find(e=>e.kind==='unsupported'&&caseFor('magic',e.sequence));
+assert.ok(unsupported);const u=caseFor('magic',unsupported.sequence);assert.throws(()=>cast(u.w,unsupported.sequence),/尚未实现/);
+const legacy=caseFor('magic',1);assert.ok(legacy);const v5=structuredClone(legacy.w);
+v5.battle.rules='m4-grid-c1-hit-engineering-scheduler-v1';delete v5.battle.skills;
+for(const side of v5.battle.sides){const r=v5.generals.find(g=>g.id===side.generalId).runtime;side.hp=side.initialHP;side.mp=side.initialMP;side.attackIndex=150;delete side.maxHP;delete side.maxMP;delete side.hitBonus}
+for(const u of v5.battle.units)if(u.deathTick===0){u.alive=true;u.action='idle';u.deathTick=null}
+const migrated=decodeCampaign(JSON.stringify({format:'sango2-remake-campaign',version:5,world:v5}),bundle,list);assert.ok(validateBattle(migrated,legacy.s,catalog));assert.equal(migrated.battle.skills.casts.length,0);
+console.log(JSON.stringify({sourceMagic:110,sourceWise:67,sourceFamilies:44,magicCases,wiseCases,controlled,taskRoundTrips,completed,noEffect,damage,summoned,healed,frozen,unavailable,scope:'source-backed controlled remake skill cases; not native script execution'}));
+assert.ok(magicCases>=9&&wiseCases>=10&&healed>0&&summoned>0&&damage>0&&frozen>0);

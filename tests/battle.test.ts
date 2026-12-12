@@ -1,10 +1,12 @@
+import {numericWait,namedWait,magicKind,wiseSupported} from '../src/domain/skills.ts';
+import {MAGIC_BINDINGS} from '../src/domain/skillBindings.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseIni} from '../src/data/source.ts';
 import {OPENING_RULES,type CampaignWorld,type ScenarioSource} from '../src/domain/campaign.ts';
 import {emptyStrategy,dispatchArmy,advanceStrategy,prepareEncounter} from '../src/domain/strategy.ts';
 import {blankCivic,advanceCampaign} from '../src/domain/civic.ts';
-import {formationCells,startBattle,setBattleOrder,advanceBattle,battleCounts,validateBattle,hitThreshold,COLS,ROWS,type BattleState} from '../src/domain/battle.ts';
+import {formationCells,startBattle,setBattleOrder,advanceBattle,battleCounts,validateBattle,castBattleMagic,useBattleWise,hitThreshold,COLS,ROWS,type BattleState} from '../src/domain/battle.ts';
 import {battleSnapshot} from '../src/render/battleSnapshot.ts';
 import type {GeneralRuntime} from '../src/domain/general.ts';
 const rec=parseIni('synthetic','synthetic','[CITY]\nMAJOR=\n').sections[0];
@@ -60,4 +62,50 @@ test('candidate threshold arithmetic and committed withdrawal',()=>{
  const a=b.units[0],t=b.units.find(u=>u.side===1&&u.kind==='general')!;
  assert.equal(hitThreshold(a,t,b.sides),150);t.action='move';assert.equal(hitThreshold(a,t,b.sides),100);
  n=order(n,'all','withdraw');assert.throws(()=>order(n,0,'hold'));n=tick(n,5);assert.equal(n.battle!.result?.reason,'withdrawal');assert.equal(n.battle!.result?.winner,1);assert.ok(validateBattle(n));
+});
+
+function skillFixture(sequence:number,mp=20,attack=30,empty=false,injured=false){
+ const {s,w,start}=fixture();
+ const g=w.generals.find(g=>g.id===start.generalId)!;
+ if(empty){g.runtime!.firstTroops=0;g.runtime!.secondTroops=0}
+ if(injured)g.runtime!.hp=50;
+ const n=startBattle(w,s,start),b=n.battle!,row=MAGIC_BINDINGS.find(r=>r[0]===sequence)!;
+ b.skills.books[b.playerSide].magic=[{sequence,callSign:row[1],family:row[2],mp,power:100,attack,kind:magicKind(sequence)}];
+ return {s,w:n};
+}
+const cast=(w:CampaignWorld,sequence:number)=>castBattleMagic(w,{...env(w),battleId:w.battle!.id,sequence});
+test('skill binding directory, numeric immediate wait and exact global root-name barrier',()=>{
+ assert.equal(MAGIC_BINDINGS.length,110);assert.equal(new Set(MAGIC_BINDINGS.map(x=>x[2])).size,44);
+ assert.equal(MAGIC_BINDINGS.filter(x=>magicKind(x[0])!=='unsupported').length,14);
+ assert.equal(Array.from({length:67},(_,i)=>i+1).filter(wiseSupported).length,21);
+ const t={delay:1};assert.equal(numericWait(t),true);assert.equal(t.delay,0);assert.equal(numericWait(t),false);
+ assert.equal(numericWait({delay:-1}),false);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'ProduceSoldier'),true);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'producesoldier'),false);
+});
+test('magic fee and task lifecycle: learned guard, atomic payment, unsupported rejection and healing',()=>{
+ const {w}=skillFixture(1,20,30,false,true),b=w.battle!;
+ const before=JSON.stringify(w);assert.throws(()=>cast(w,2));assert.equal(JSON.stringify(w),before);
+ let n=cast(w,1);assert.equal(n.battle!.sides[0].mp,40);assert.equal(n.battle!.sides[0].hp,50);
+ assert.throws(()=>cast(n,1));assert.equal(w.battle!.sides[0].mp,60);
+ n=tick(n,4);assert.ok(n.battle!.skills.tasks.some(t=>t.role==='effect'));
+ const resumed=structuredClone(n);assert.deepEqual(tick(n,6),tick(resumed,6));
+ for(let i=0;i<100&&n.battle!.skills.casts[0].status==='active';i++)n=tick(n,1);
+ assert.equal(n.battle!.skills.casts[0].status,'completed');assert.equal(n.battle!.skills.casts[0].affected,30);
+ assert.ok(validateBattle(n));const bad=structuredClone(n);bad.battle!.sides[0].mp++;assert.equal(validateBattle(bad),false);
+ const u=skillFixture(3).w;assert.throws(()=>cast(u,3),/尚未实现/);
+});
+test('summon uses source capacity, unique new units and paid full-capacity no-effect branch',()=>{
+ let n=skillFixture(5,21,0,true).w;n=cast(n,5);
+ for(let i=0;i<50&&n.battle!.skills.casts[0].status==='active';i++)n=tick(n,1);
+ assert.equal(n.battle!.skills.casts[0].affected,10);assert.ok(validateBattle(n));assert.equal(n.battle!.units.filter(u=>u.side===0&&u.kind==='soldier').length,10);
+ const bad=structuredClone(n);bad.battle!.skills.casts[0].affected++;assert.equal(validateBattle(bad),false);
+ let full=cast(skillFixture(5,21,0,false).w,5);
+ for(let i=0;i<20&&full.battle!.skills.casts[0].status==='active';i++)full=tick(full,1);
+ assert.equal(full.battle!.skills.casts[0].status,'no-effect');assert.equal(full.battle!.sides[0].mp,39);
+});
+test('wise effect is once-only, modifies live attack index and is persisted with skill task state',()=>{
+ let n=skillFixture(2,18,15).w;const b=n.battle!;
+ b.skills.books[0].wise=[{sequence:17,execute:21,supported:true}];
+ n=useBattleWise(n,{...env(n),battleId:b.id,sequence:17});assert.equal(n.battle!.sides[0].attackIndex,160);
+ assert.throws(()=>useBattleWise(n,{...env(n),battleId:b.id,sequence:17}));
+ assert.ok(validateBattle(n));const tampered=structuredClone(n);tampered.battle!.sides[0].attackIndex=150;assert.equal(validateBattle(tampered),false);
 });

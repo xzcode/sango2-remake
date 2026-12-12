@@ -1,15 +1,17 @@
+import {newSkills,queueMagic,advanceSkillTasks,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
+import type {ContentCatalog} from './general.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import {inspectEncounter} from './strategy.ts';
 
-export const BATTLE_RULES='m4-grid-c1-hit-engineering-scheduler-v1';
+export const BATTLE_RULES='m5-grid-skill-tasks-v1';
 export const COLS=71,ROWS=14,MAX_SOLDIERS=200,BATTLE_LIMIT=1200;
 export type Side=0|1;
 export type Order='hold'|'advance'|'charge'|'back'|'spread'|'converge'|'follow'|'withdraw';
 export type UnitAction='idle'|'move'|'attack'|'pain'|'dead';
 export type Unit={id:string;side:Side;kind:'general'|'soldier';slot:number;group:number;troopClass:0|1|2;x:number;y:number;alive:boolean;action:UnitAction;cooldown:number;targetId:string|null;deathTick:number|null};
-export type BattleSide={kingId:string;generalId:string;formation:number;force:number;str:number;level:number;initialHP:number;initialMP:number;hp:number;mp:number;initialFirst:number;initialSecond:number;attackIndex:number;orders:Order[]};
+export type BattleSide={kingId:string;generalId:string;formation:number;force:number;str:number;level:number;initialHP:number;initialMP:number;maxHP:number;maxMP:number;hp:number;mp:number;hitBonus:number;initialFirst:number;initialSecond:number;attackIndex:number;orders:Order[]};
 export type BattleResult={winner:Side|null;reason:'general-defeat'|'withdrawal'|'time-limit';tick:number};
-export type BattleState={id:string;rules:string;worldId:string;encounterId:string;startRevision:number;tick:number;limit:number;terrain:'city'|'field';playerSide:Side;rng:[number,number];sides:[BattleSide,BattleSide];units:Unit[];result:BattleResult|null;log:string[]};
+export type BattleState={id:string;rules:string;worldId:string;encounterId:string;startRevision:number;tick:number;limit:number;terrain:'city'|'field';playerSide:Side;rng:[number,number];sides:[BattleSide,BattleSide];units:Unit[];result:BattleResult|null;log:string[];skills:SkillState};
 const int=(x:unknown,min:number,max:number):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
 const ORDERS:readonly Order[]=['hold','advance','charge','back','spread','converge','follow','withdraw'];
 const opposite=(s:Side):Side=>s===0?1:0;
@@ -44,13 +46,13 @@ function unitsFor(id:string,side:Side,b:BattleSide):Unit[]{
 function sideFrom(g:CampaignGeneral,formation:number,player:boolean):BattleSide{
  const r=g.runtime;if(!r||!playable(g)||!singleBit(formation,256)||(formation!==r.formationSelected&&(r.formationAllowed&formation)===0))throw Error('invalid battle general or formation');
  if(r.firstTroops!+r.secondTroops!>MAX_SOLDIERS)throw Error('troop limit exceeded');
- return {kingId:g.kingId!,generalId:g.id,formation,force:r.forceSelected,str:r.str,level:r.level,initialHP:r.hp,initialMP:r.mp,hp:r.hp,mp:r.mp,initialFirst:r.firstTroops!,initialSecond:r.secondTroops!,attackIndex:150,orders:Array.from({length:8},(_,i)=>player?'hold':i===0?'hold':'charge')};
+ return {kingId:g.kingId!,generalId:g.id,formation,force:r.forceSelected,str:r.str,level:r.level,initialHP:r.hp,initialMP:r.mp,maxHP:r.maxHP,maxMP:r.maxMP,hp:r.hp,mp:r.mp,hitBonus:0,initialFirst:r.firstTroops!,initialSecond:r.secondTroops!,attackIndex:150,orders:Array.from({length:8},(_,i)=>player?'hold':i===0?'hold':'charge')};
 }
 type Envelope={worldId:string;expectedRevision:number;issuerKingId:string};
 function guard(w:CampaignWorld,c:Envelope){
  if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('stale or unauthorized battle command');
 }
-export function startBattle(w:CampaignWorld,s:ScenarioSource,c:Envelope&{encounterId:string;generalId:string;formation:number}):CampaignWorld{
+export function startBattle(w:CampaignWorld,s:ScenarioSource,c:Envelope&{encounterId:string;generalId:string;formation:number},catalog?:ContentCatalog):CampaignWorld{
  guard(w,c);if(w.scenarioId!==s.id||w.battle||w.civic.yearDue)throw Error('battle unavailable');
  const roster=battleRoster(w,c.encounterId);
  if(roster.encounter.state!=='preparation')throw Error('prepare encounter first');
@@ -60,7 +62,10 @@ export function startBattle(w:CampaignWorld,s:ScenarioSource,c:Envelope&{encount
  const player=sideFrom(own,c.formation,true),opponent=sideFrom(enemy,enemy.runtime!.formationSelected,false);
  const sides:[BattleSide,BattleSide]=roster.playerSide===0?[player,opponent]:[opponent,player];
  const id=w.worldId+'/battle/'+(w.revision+1);
- const battle:BattleState={id,rules:BATTLE_RULES,worldId:w.worldId,encounterId:c.encounterId,startRevision:w.revision+1,tick:0,limit:BATTLE_LIMIT,terrain:roster.encounter.kind==='city'?'city':'field',playerSide:roster.playerSide,rng:[...w.civic.rng],sides,units:[...unitsFor(id,0,sides[0]),...unitsFor(id,1,sides[1])],result:null,log:[]};
+ const battle:BattleState={id,rules:BATTLE_RULES,worldId:w.worldId,encounterId:c.encounterId,startRevision:w.revision+1,tick:0,limit:BATTLE_LIMIT,terrain:roster.encounter.kind==='city'?'city':'field',playerSide:roster.playerSide,rng:[...w.civic.rng],sides,units:[...unitsFor(id,0,sides[0]),...unitsFor(id,1,sides[1])],result:null,log:[],skills:null!};
+ battle.skills=newSkills(w,s,battle,catalog);
+ const npc=opposite(battle.playerSide),wise=battle.skills.books[npc].wise.find(e=>e.supported);
+ if(wise)applyWiseEffect(battle,npc,wise.sequence);
  return {...w,revision:w.revision+1,battle};
 }
 export function battleCounts(b:BattleState,side:Side){
@@ -76,13 +81,29 @@ export function setBattleOrder(w:CampaignWorld,c:Envelope&{battleId:string;group
  for(const g of groups)battle.sides[b.playerSide].orders[g]=c.order;
  return {...w,revision:w.revision+1,battle};
 }
+export function castBattleMagic(w:CampaignWorld,c:Envelope&{battleId:string;sequence:number}):CampaignWorld{
+ guard(w,c);const b=w.battle;if(!b||b.id!==c.battleId)throw Error('battle unavailable');
+ const battle=structuredClone(b);queueMagic(battle,battle.playerSide,c.sequence);return {...w,revision:w.revision+1,battle};
+}
+export function useBattleWise(w:CampaignWorld,c:Envelope&{battleId:string;sequence:number}):CampaignWorld{
+ guard(w,c);const b=w.battle;if(!b||b.id!==c.battleId)throw Error('battle unavailable');
+ const battle=structuredClone(b);applyWiseEffect(battle,battle.playerSide,c.sequence);return {...w,revision:w.revision+1,battle};
+}
+export function migrateBattleSkills(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog){
+ const b=w.battle;if(!b)return;
+ if(b.rules!=='m4-grid-c1-hit-engineering-scheduler-v1')throw Error('invalid legacy battle rules');
+ b.rules=BATTLE_RULES;
+ for(const side of b.sides){const r=w.generals.find(g=>g.id===side.generalId)?.runtime;if(!r)throw Error('invalid legacy general');side.maxHP=r.maxHP;side.maxMP=r.maxMP;side.hitBonus=0}
+ b.skills=newSkills(w,s,b,catalog);
+}
 function rand(b:BattleState,bound:number):number{
  if(bound===0)return 0;let [a,c]=b.rng;a=(a+1)>>>0;c=(c-1)>>>0;
  const r=a&31;c=((c>>>r)+(c<<((32-r)&31)))>>>0;const l=c&31;a=((a<<l)+(a>>>((32-l)&31)))>>>0;
  b.rng=[a,c];return ((a+c)>>>0)%bound;
 }
 export function hitThreshold(attacker:Unit,target:Unit,sides:BattleState['sides']){
- const a=sides[attacker.side],d=sides[target.side];const t=attacker.kind==='general'?(target.kind==='general'?150+Math.trunc((a.str-d.str)/2):150+Math.trunc(a.str/(target.troopClass===2?3:2))):target.kind==='general'?150-Math.trunc(d.str*20/100):a.attackIndex;
+ const a=sides[attacker.side],d=sides[target.side];let t=attacker.kind==='general'?(target.kind==='general'?150+Math.trunc((a.str-d.str)/2):150+Math.trunc(a.str/(target.troopClass===2?3:2))):target.kind==='general'?150-Math.trunc(d.str*20/100):a.attackIndex;
+ if(attacker.kind==='general')t+=a.hitBonus;
  return target.action==='move'?Math.trunc(t*2/3):t;
 }
 function hits(b:BattleState,a:Unit,t:Unit){const n=hitThreshold(a,t,b.sides);return rand(b,300)<n||(a.kind==='soldier'&&a.troopClass===2&&rand(b,300)<Math.trunc(n*2/3))}
@@ -123,6 +144,14 @@ function move(u:Unit,goal:{x:number;y:number},occupied:Map<number,Unit>){
 }
 function step(b:BattleState){
  b.tick++;
+ advanceSkillTasks(b,(target,amount)=>{
+  if(!target.alive||target.kind!=='general'||amount<=0)return;
+  const occupied=new Map(b.units.filter(u=>u.alive).map(u=>[pos(u.x,u.y),u]));
+  const s=b.sides[target.side];s.hp=Math.max(0,s.hp-amount);target.action='pain';
+  if(s.hp===0)kill(b,target,occupied);
+ });
+ if(b.result)return;
+ maybeNpcMagic(b);
  const active=b.units.filter(u=>u.alive),occupied=new Map(active.map(u=>[pos(u.x,u.y),u]));
  const byId=new Map(b.units.map(u=>[u.id,u])),sides=[active.filter(u=>u.side===0),active.filter(u=>u.side===1)];
  const order=[...active].sort((a,c)=>((a.side+b.tick)%2)-((c.side+b.tick)%2)||a.slot-c.slot);
@@ -130,6 +159,9 @@ function step(b:BattleState){
   if(!u.alive||b.result)continue;
   const side=b.sides[u.side],command=side.orders[u.group],enemy=sides[opposite(u.side)];
   const withdrawing=command==='withdraw';
+  if(u.kind==='soldier'&&b.tick<b.skills.freezeUntil[u.side]){
+   u.targetId=null;u.action='idle';continue;
+  }
   if(u.targetId!==null){
    const t=byId.get(u.targetId);u.targetId=null;
    if(t?.alive&&t.side!==u.side&&distance(u,t)<=range(b,u)&&!withdrawing){u.action='attack';strike(b,u,t,occupied)}
@@ -154,6 +186,7 @@ function step(b:BattleState){
   else if(command==='follow'&&general&&distance(u,general)>2)move(u,general,occupied);
  }
  if(!b.result&&b.tick>=b.limit){b.result={winner:null,reason:'time-limit',tick:b.tick};note(b,'战斗时间到')}
+ if(b.result)interruptSkills(b);
 }
 export function advanceBattle(w:CampaignWorld,c:Envelope&{battleId:string;steps:number}):CampaignWorld{
  guard(w,c);const b=w.battle;if(!b||b.id!==c.battleId||!int(c.steps,1,120))throw Error('invalid battle step');
@@ -162,23 +195,23 @@ export function advanceBattle(w:CampaignWorld,c:Envelope&{battleId:string;steps:
  return {...w,revision:w.revision+1,battle};
 }
 // M4 deliberately keeps result in the current world until M6 settlement. No strategic writes on combat ticks.
-export function validateBattle(w:CampaignWorld):boolean{
+export function validateBattle(w:CampaignWorld,scenario?:ScenarioSource,catalog?:ContentCatalog):boolean{
  try{
   const b=w.battle;if(b===null)return true;
-  if(!b||b.rules!==BATTLE_RULES||b.worldId!==w.worldId||!int(b.startRevision,1,w.revision)||b.id!==w.worldId+'/battle/'+b.startRevision||b.limit!==BATTLE_LIMIT||!int(b.tick,0,b.limit)||!int(b.playerSide,0,1)||!Array.isArray(b.rng)||b.rng.length!==2||!b.rng.every(n=>int(n,0,0xffffffff))||!Array.isArray(b.sides)||b.sides.length!==2||!Array.isArray(b.units)||b.units.length>402)return false;
+  if(!b||b.rules!==BATTLE_RULES||b.worldId!==w.worldId||!int(b.startRevision,1,w.revision)||b.id!==w.worldId+'/battle/'+b.startRevision||b.limit!==BATTLE_LIMIT||!int(b.tick,0,b.limit)||!int(b.playerSide,0,1)||!Array.isArray(b.rng)||b.rng.length!==2||!b.rng.every(n=>int(n,0,0xffffffff))||!Array.isArray(b.sides)||b.sides.length!==2||!Array.isArray(b.units)||b.units.length>4096)return false;
   const r=battleRoster(w,b.encounterId);if(r.encounter.state!=='preparation'||r.playerSide!==b.playerSide||b.terrain!==(r.encounter.kind==='city'?'city':'field'))return false;
   const ids=new Set<string>(),occupied=new Set<number>();
   for(const side of [0,1] as const){
    const s=b.sides[side],g=(side===0?r.attackers:r.defenders).find(g=>g.id===s.generalId),v=g?.runtime;
-   if(!v||s.kingId!==g.kingId||s.str!==v.str||s.level!==v.level||s.initialHP!==v.hp||s.initialMP!==v.mp||s.initialFirst!==v.firstTroops||s.initialSecond!==v.secondTroops||s.force!==v.forceSelected||!singleBit(s.formation,256)||(s.formation!==v.formationSelected&&(s.formation&v.formationAllowed)===0)||s.attackIndex!==150||!int(s.hp,0,s.initialHP)||s.mp!==s.initialMP||!Array.isArray(s.orders)||s.orders.length!==8||!s.orders.every(o=>ORDERS.includes(o)))return false;
+   if(!v||s.kingId!==g.kingId||s.str!==v.str||s.level!==v.level||s.initialHP!==v.hp||s.initialMP!==v.mp||s.initialFirst!==v.firstTroops||s.initialSecond!==v.secondTroops||s.force!==v.forceSelected||!singleBit(s.formation,256)||(s.formation!==v.formationSelected&&(s.formation&v.formationAllowed)===0)||!int(s.maxHP,s.initialHP,32767)||!int(s.maxMP,s.initialMP,32767)||!int(s.hp,0,s.maxHP)||!int(s.mp,0,s.maxMP)||!int(s.attackIndex,90,210)||!int(s.hitBonus,0,20)||!Array.isArray(s.orders)||s.orders.length!==8||!s.orders.every(o=>ORDERS.includes(o)))return false;
    const units=b.units.filter(u=>u.side===side);
-   if(units.length!==s.initialFirst+s.initialSecond+1||s.initialFirst+s.initialSecond>MAX_SOLDIERS||units.filter(u=>u.kind==='general').length!==1||units.filter(u=>u.troopClass===1).length!==s.initialFirst||units.filter(u=>u.troopClass===2).length!==s.initialSecond)return false;
+   if(units.length<s.initialFirst+s.initialSecond+1||s.initialFirst+s.initialSecond>MAX_SOLDIERS||units.filter(u=>u.kind==='general').length!==1)return false;
    for(const u of units){
     if(!int(u.slot,0,units.length-1)||u.id!==b.id+'/'+side+'/'+u.slot||ids.has(u.id)||!validPos(u.x,u.y)||typeof u.alive!=='boolean'||!['idle','move','attack','pain','dead'].includes(u.action)||!int(u.cooldown,0,2))return false;
-    if(u.slot===0?(u.kind!=='general'||u.group!==0||u.troopClass!==0||u.alive!==(s.hp>0)):(u.kind!=='soldier'||!int(u.group,1,7)||u.troopClass!==(u.slot<=s.initialFirst?1:2)))return false;
+    if(u.slot===0?(u.kind!=='general'||u.group!==0||u.troopClass!==0||u.alive!==(s.hp>0)):(u.kind!=='soldier'||!int(u.group,1,7)||(![1,2].includes(u.troopClass)||u.slot<=s.initialFirst+s.initialSecond&&u.troopClass!==(u.slot<=s.initialFirst?1:2))))return false;
     ids.add(u.id);
     if(u.alive){const k=pos(u.x,u.y);if(occupied.has(k)||u.deathTick!==null||u.action==='dead')return false;occupied.add(k)}
-    else if(!int(u.deathTick,1,b.tick)||u.action!=='dead'||u.targetId!==null)return false;
+    else if(!int(u.deathTick,0,b.tick)||u.action!=='dead'||u.targetId!==null)return false;
    }
   }
   if(ids.size!==b.units.length||b.units.some(u=>u.targetId!==null&&!b.units.some(t=>t.id===u.targetId&&t.side!==u.side)))return false;
@@ -190,6 +223,6 @@ export function validateBattle(w:CampaignWorld):boolean{
    else if(z.reason==='general-defeat'&&b.sides[opposite(z.winner)].hp!==0)return false;
    else if(z.reason==='withdrawal'){const loser=opposite(z.winner),g=b.units.find(u=>u.side===loser&&u.kind==='general');if(!g?.alive||g.x!==(loser===0?0:COLS-1)||b.sides[loser].orders.some(o=>o!=='withdraw'))return false}
   }
-  return Array.isArray(b.log)&&b.log.length<=24&&b.log.every(x=>typeof x==='string'&&x.length<=128);
+  return Array.isArray(b.log)&&b.log.length<=24&&b.log.every(x=>typeof x==='string'&&x.length<=128)&&validateSkills(w,b,scenario,catalog);
  }catch{return false}
 }

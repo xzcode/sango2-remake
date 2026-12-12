@@ -5,10 +5,11 @@ import {loadSource,SOURCE_HASHES} from '../src/data/source.ts';
 import {scenarios,startCampaign,cityRoster,encodeCampaign,decodeCampaign} from '../src/domain/campaign.ts';
 import {dispatchArmy,advanceStrategy,planRoute,prepareEncounter} from '../src/domain/strategy.ts';
 import {battleRoster,startBattle,setBattleOrder,advanceBattle,battleCounts,validateBattle} from '../src/domain/battle.ts';
+import {buildContent} from '../src/domain/general.ts';
 import {battleSnapshot} from '../src/render/battleSnapshot.ts';
 const root=process.argv[2];if(!root)throw Error('provide authorized source directory');
 const bundle=await loadSource(Object.keys(SOURCE_HASHES).map(name=>({name:path.basename(name),async bytes(){const b=await fs.readFile(path.join(root,name));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}})));
-const list=scenarios(bundle),env=w=>({worldId:w.worldId,expectedRevision:w.revision,issuerKingId:w.playerKingId});
+const list=scenarios(bundle),catalog=buildContent(bundle),env=w=>({worldId:w.worldId,expectedRevision:w.revision,issuerKingId:w.playerKingId});
 const step=(w,steps)=>advanceBattle(w,{...env(w),battleId:w.battle.id,steps});
 let fought=0,decisive=0,casualties=0,roundTrips=0,oldMigration=0;
 for(const s of list){
@@ -30,7 +31,7 @@ for(const s of list){
  w=prepareEncounter(w,{...env(w),encounterId:e.id});
  const r=battleRoster(w,e.id),g1=r.player[0],g2=r.enemy[0];assert.ok(g1&&g2);
  const frozen=JSON.stringify({generals:w.generals,cities:w.cities,strategy:w.strategy,civic:w.civic});
- w=startBattle(w,s,{...env(w),encounterId:e.id,generalId:g1.id,formation:g1.runtime.formationSelected});
+ w=startBattle(w,s,{...env(w),encounterId:e.id,generalId:g1.id,formation:g1.runtime.formationSelected},catalog);
  assert.ok(validateBattle(w));const b=w.battle;
  assert.equal(battleCounts(b,b.playerSide).total,g1.runtime.firstTroops+g1.runtime.secondTroops);
  assert.equal(b.units.length,2+g1.runtime.firstTroops+g1.runtime.secondTroops+g2.runtime.firstTroops+g2.runtime.secondTroops);

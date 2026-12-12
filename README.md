@@ -1,6 +1,6 @@
 # Sango2 Remake
 
-三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M4 即时战斗，非可完整游玩的游戏。
+三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M5 技能系统第一批，非可完整游玩的游戏。
 
 ## 开发
 
@@ -76,3 +76,17 @@ M3的搜索/年度/AI属于明确范围的候选与重制实现，非保护版�
 `node --experimental-strip-types scripts/verify-private-battle-browser.mjs /path/to/authorized/config-directory`
 
 公开CI还包含合成402个表现实体的实际WebGL检查（2D/2.5D/3D、位置更新不重建场景、死亡隐藏）。
+
+## M5 技能系统（第一批）
+
+当前战斗按冻结R6.0来源配置绑定110 MAGIC、67 WISE、44共享主体；实际开放14个武将技、21个军师技（5个共享主体的限定工程实现），其余技能禁用且不支付费用。
+
+武将技：源序号1/60治疗；5/17/19/31/37/57/81补兵；2/13/52/59直线投射；58冻结。战术面板显示当前已学习配置、MP、技能准备、施法进度及结果；NPC具有有限施法策略。军师技按EXECUTE 15–29、41–43、58–60接入对应数值消费者，开战前每侧至多一次；实际守城军师优先，否则以当前参战名册最高智力者作为工程默认军师。完整原SO解释器、其余96武将技/46军师技、真实特效图像及精确原时序未实现。
+
+V6自有存档保存学习资格、军师技状态、任务及费用账本、技能准备与冻结状态、召唤单位、随机状态和独立战果；V2–V5旧存档读取迁移，保留旧键。战斗结果仍等待M6，不自动回写战略。
+
+私有来源核验：
+
+`node --experimental-strip-types scripts/verify-private-skills.mjs /path/to/authorized/source`
+
+`node --experimental-strip-types scripts/verify-private-skills-browser.mjs /path/to/authorized/config-directory`

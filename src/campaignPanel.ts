@@ -5,7 +5,7 @@ import {mountStrategyPanel} from './strategyPanel.ts';
 import {cityCapacity} from './domain/strategy.ts';
 import {buildContent,learningSlot,FORCE_ALIASES,FORMATION_ALIASES} from './domain/general.ts';
 import {loadSource,type SourceBundle} from './data/source.ts';
-import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,LEGACY_CAMPAIGN_SAVE,LEGACY_V3_SAVE,LEGACY_V2_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
+import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,LEGACY_CAMPAIGN_SAVE,LEGACY_V4_SAVE,LEGACY_V3_SAVE,LEGACY_V2_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
 import {campaignSnapshot} from './render/campaignSnapshot.ts';
 import type {RenderSnapshot} from './render/contracts.ts';
 export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|null)=>void,status:(message:string)=>void){
@@ -25,7 +25,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     else render();
   },status);
   const civic=mountCivicPanel(panel,()=>({world,scenario:active(),catalog:currentCatalog}),next=>{world=next;render()},()=>strategy.pause(),status);
-  const battle=mountBattlePanel(panel,()=>({world,scenario:active()}),(next,light)=>{
+  const battle=mountBattlePanel(panel,()=>({world,scenario:active(),catalog:currentCatalog}),(next,light)=>{
     world=next;
     if(light&&next.battle){const s=active();if(s)change(battleSnapshot(next,s));battle.render();const rev=el('campaign-revision');if(rev)rev.textContent='世界 '+next.worldId.slice(0,8)+' · revision '+next.revision}
     else render();
@@ -72,7 +72,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     };
     text(p,'p','候选学习表 · 武将技：'+skills(src.configuration.skills,catalog.magic));
     text(p,'p','候选学习表 · 军师技：'+skills(src.configuration.wiseSkills,catalog.wise));
-    text(p,'small','技能仅展示学习表结果，施放与持有资格尚未接入战斗。');
+    text(p,'small','战斗技能按已接入主体及当前学习槽判定可用性。');
   }
   function roster(){
     const p=el('campaign-roster');p.replaceChildren();const s=active(),w=world;if(!w||!s)return;
@@ -118,7 +118,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
   });
   btn('campaign-load').addEventListener('click',()=>{
     strategy.pause();battle.pause();
-    try{const raw=localStorage.getItem(CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_V3_SAVE)??localStorage.getItem(LEGACY_V2_SAVE);if(!bundle||!raw){if(localStorage.getItem('sango2-remake.campaign.v1'))throw Error('旧v1存档未迁移，需重新新建');throw Error('缺少来源或存档')}const next=decodeCampaign(raw,bundle,list);world=next;search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已恢复历史世界')}catch(e){status('读取失败，当前世界保持：'+(e instanceof Error?e.message:'无效存档'))}
+    try{const raw=localStorage.getItem(CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_V4_SAVE)??localStorage.getItem(LEGACY_V3_SAVE)??localStorage.getItem(LEGACY_V2_SAVE);if(!bundle||!raw){if(localStorage.getItem('sango2-remake.campaign.v1'))throw Error('旧v1存档未迁移，需重新新建');throw Error('缺少来源或存档')}const next=decodeCampaign(raw,bundle,list);world=next;search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已恢复历史世界')}catch(e){status('读取失败，当前世界保持：'+(e instanceof Error?e.message:'无效存档'))}
   });
   btn('campaign-save').addEventListener('click',()=>{
     try{const s=active();if(!bundle||!world||!s)return;localStorage.setItem(CAMPAIGN_SAVE,encodeCampaign(world,bundle,s));status('已保存历史世界')}catch{status('保存失败，当前世界保持')}

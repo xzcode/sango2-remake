@@ -14,12 +14,14 @@ export interface RenderEntity {
   readonly troopClass?:0|1|2;
 }
 export interface RenderRoute {readonly from:string;readonly to:string;readonly points?:readonly {readonly x:number;readonly z:number}[]}
+export interface RenderEffect {readonly id:string;readonly kind:'cast'|'heal'|'summon'|'projectile'|'freeze';readonly x:number;readonly z:number;readonly side:0|1}
 export interface RenderSnapshot {
   readonly worldId:string;
   readonly revision:number;
   readonly scene:SceneKind;
   readonly sceneId?:string;
   readonly terrain?:'city'|'field';
+  readonly effects?:readonly RenderEffect[];
   readonly entities:readonly RenderEntity[];
   readonly routes:readonly RenderRoute[];
 }

@@ -11,7 +11,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
 import '@babylonjs/core/Culling/ray';
-import type {RenderEntity,RenderMode,RenderSnapshot,SceneRenderer} from './contracts.ts';
+import type {RenderEntity,RenderEffect,RenderMode,RenderSnapshot,SceneRenderer} from './contracts.ts';
 
 const TEAMS=['#77b6a5','#d78a71','#b6ad91'] as const;
 const teamColor=(side:0|1|2)=>Color3.FromHexString(TEAMS[side]);
@@ -24,6 +24,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private key='';
   private motion=new Map<string,{x:number;z:number;tx:number;tz:number;meshes:Mesh[];scales:Vector3[]}>();
   private troopTemplates=new Map<string,Mesh>();
+  private effectMeshes=new Map<string,Mesh>();
   private disposed=false;
   private readonly observer:ResizeObserver;
   constructor(private readonly canvas:HTMLCanvasElement,private readonly onSelect:(id:string)=>void){
@@ -38,10 +39,19 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   setSnapshot(snapshot:RenderSnapshot){
     if(this.disposed)return;
-    const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.sceneId,snapshot.terrain,snapshot.entities.map(e=>snapshot.scene==='battle'?{...e,x:0,z:0,action:undefined,visible:undefined}:e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
+    const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.sceneId,snapshot.terrain,snapshot.scene==='battle'?[]:snapshot.entities.map(e=>e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
     this.snapshot=snapshot;
     if(next===this.key&&this.scene){
-      for(const e of snapshot.entities){const m=this.motion.get(e.id);if(m){m.tx=e.x;m.tz=e.z;if(snapshot.scene==='battle')this.updateAction(m,e)}}
+      for(const e of snapshot.entities){
+        let m=this.motion.get(e.id);
+        if(!m&&snapshot.scene==='battle'){this.addMotionEntity(this.scene,e,this.mode==='full-3d',true);m=this.motion.get(e.id)}
+        if(m){m.tx=e.x;m.tz=e.z;if(snapshot.scene==='battle')this.updateAction(m,e)}
+      }
+      if(snapshot.scene==='battle'){
+        const present=new Set(snapshot.entities.map(e=>e.id));
+        for(const [id,m] of this.motion)if(!present.has(id)){for(const mesh of m.meshes)mesh.setEnabled(false)}
+        this.syncEffects(snapshot.effects??[]);
+      }
       return;
     }
     this.key=next;this.rebuild();
@@ -164,10 +174,33 @@ export class BabylonSceneRenderer implements SceneRenderer {
     }
     mesh.position.x=e.x;mesh.position.z=e.z;this.tag(mesh,e);
   }
+  private addMotionEntity(scene:Scene,e:RenderEntity,full:boolean,battle:boolean){
+    const before=scene.meshes.length;
+    if(battle)this.battleModel(scene,e,full);else if(full)this.model(scene,e);else this.billboard(scene,e);
+    if(e.kind==='army'||battle){
+      const meshes=scene.meshes.slice(before).filter((m):m is Mesh=>m instanceof Mesh&&m.metadata?.entityId===e.id);
+      const motion={x:e.x,z:e.z,tx:e.x,tz:e.z,meshes,scales:meshes.map(m=>m.scaling.clone())};
+      this.motion.set(e.id,motion);if(battle)this.updateAction(motion,e);
+    }
+  }
+  private syncEffects(effects:readonly RenderEffect[]){
+    if(!this.scene)return;
+    const active=new Set(effects.map(e=>e.id));
+    for(const [id,m] of this.effectMeshes)if(!active.has(id)){m.material?.dispose();m.dispose();this.effectMeshes.delete(id)}
+    for(const e of effects){
+      let m=this.effectMeshes.get(e.id);
+      if(!m){
+        m=e.kind==='projectile'?MeshBuilder.CreateSphere('skill:'+e.id,{diameter:.36,segments:8},this.scene):MeshBuilder.CreateTorus('skill:'+e.id,{diameter:e.kind==='freeze'?2.8:e.kind==='summon'?2.1:1.5,thickness:.12,tessellation:24},this.scene);
+        const color=e.kind==='heal'?new Color3(.35,1,.55):e.kind==='freeze'?new Color3(.4,.8,1):e.kind==='projectile'?new Color3(1,.65,.18):new Color3(.98,.88,.45);
+        const mat=new StandardMaterial('skill-material:'+e.id,this.scene);mat.emissiveColor=color;mat.disableLighting=true;mat.alpha=.8;m.material=mat;m.isPickable=false;this.effectMeshes.set(e.id,m);
+      }
+      m.position.set(e.x,e.kind==='projectile'?.65:.08,e.z);
+    }
+  }
   private rebuild(){
     if(this.disposed||!this.snapshot)return;
     this.canvas.dataset.ready='false';
-    this.scene?.dispose();this.motion.clear();this.troopTemplates.clear();
+    this.scene?.dispose();this.motion.clear();this.troopTemplates.clear();this.effectMeshes.clear();
     const s=this.scene=new Scene(this.engine);
     s.clearColor=new Color4(.07,.11,.085,1);
     const classic=this.mode==='classic-2d', full=this.mode==='full-3d';
@@ -203,18 +236,12 @@ export class BabylonSceneRenderer implements SceneRenderer {
       const path=MeshBuilder.CreateTube('route',{path:route.points&&route.points.length>1?route.points.map(p=>new Vector3(p.x,.06,p.z)):[new Vector3(from.x,.06,from.z),new Vector3(to.x,.06,to.z)],radius:.12,tessellation:6},s);
       path.material=this.material(s,'road',new Color3(.68,.53,.29));path.isPickable=false;
     }
-    for(const e of entities){
-      if(battle)this.battleModel(s,e,full);else if(full)this.model(s,e);else this.billboard(s,e);
-      if(e.kind==='army'||battle){
-        const meshes=s.meshes.filter((m):m is Mesh=>m instanceof Mesh&&m.metadata?.entityId===e.id);
-        const motion={x:e.x,z:e.z,tx:e.x,tz:e.z,meshes,scales:meshes.map(m=>m.scaling.clone())};
-        this.motion.set(e.id,motion);if(battle)this.updateAction(motion,e);
-      }
-    }
+    for(const e of entities)this.addMotionEntity(s,e,full,battle);
+    if(battle)this.syncEffects(this.snapshot.effects??[]);
     s.onPointerObservable.add(info=>{
       if(info.type!==PointerEventTypes.POINTERPICK)return;
       const id=info.pickInfo?.pickedMesh?.metadata?.entityId;
-      if(typeof id==='string'&&entities.some(e=>e.id===id))this.onSelect(id);
+      if(typeof id==='string'&&this.snapshot?.entities.some(e=>e.id===id&&e.visible!==false&&e.action!=='dead'))this.onSelect(id);
     });
     this.resize();
   }

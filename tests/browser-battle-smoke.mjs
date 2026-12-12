@@ -42,6 +42,16 @@ try{
   await page.waitForFunction(target=>{const m=window.__battleVisual.renderer.motion.get('s0-1');return Math.abs(m.x-target)<.01},state.target);
   await page.evaluate(()=>{const h=window.__battleVisual;h.snapshot={...h.snapshot,revision:h.snapshot.revision+1,entities:h.snapshot.entities.map(e=>({...e,action:'idle',visible:true}))};h.renderer.setSnapshot(h.snapshot)});
  }
+ const added=await page.evaluate(()=>{
+  const h=window.__battleVisual,r=h.renderer,previous=r.scene;
+  const e={id:'summoned-1',kind:'soldier',name:'Summoned',x:-12,z:0,side:0,action:'idle',visible:true,troopClass:1};
+  h.snapshot={...h.snapshot,entities:[...h.snapshot.entities,e],effects:[{id:'cast-1',kind:'heal',side:0,x:-15,z:0}]};
+  r.setSnapshot(h.snapshot);
+  const count=r.motion.size,fx=r.effectMeshes.size,sameScene=r.scene===previous;
+  h.snapshot={...h.snapshot,effects:[]};r.setSnapshot(h.snapshot);
+  return {count,fx,sameScene,remaining:r.effectMeshes.size};
+ });
+ assert.deepEqual(added,{count:403,fx:1,sameScene:true,remaining:0});
  await page.evaluate(()=>window.__battleVisual.renderer.dispose());assert.deepEqual(errors,[]);
  console.log('Battle renderer smoke PASS: 402 synthetic presentation entities, three modes, mesh interpolation, corpse visibility and stable scene');
 }finally{await browser?.close();server.kill()}
