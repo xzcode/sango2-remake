@@ -45,13 +45,13 @@ try{
  const added=await page.evaluate(()=>{
   const h=window.__battleVisual,r=h.renderer,previous=r.scene;
   const e={id:'summoned-1',kind:'soldier',name:'Summoned',x:-12,z:0,side:0,action:'idle',visible:true,troopClass:1};
-  h.snapshot={...h.snapshot,entities:[...h.snapshot.entities,e],effects:[{id:'cast-1',kind:'heal',side:0,x:-15,z:0}]};
+  h.snapshot={...h.snapshot,entities:[...h.snapshot.entities,e],effects:[{id:'cast-1',kind:'heal',side:0,x:-15,z:0},{id:'trap-1',kind:'trap',side:0,x:-4,z:0},{id:'sweep-1',kind:'sweep',side:1,x:2,z:2},{id:'area-1',kind:'area',side:1,x:12,z:0},{id:'strike-1',kind:'strike',side:0,x:16,z:0}]};
   r.setSnapshot(h.snapshot);
   const count=r.motion.size,fx=r.effectMeshes.size,sameScene=r.scene===previous;
   h.snapshot={...h.snapshot,effects:[]};r.setSnapshot(h.snapshot);
   return {count,fx,sameScene,remaining:r.effectMeshes.size};
  });
- assert.deepEqual(added,{count:403,fx:1,sameScene:true,remaining:0});
+ assert.deepEqual(added,{count:403,fx:5,sameScene:true,remaining:0});
  await page.evaluate(()=>window.__battleVisual.renderer.dispose());assert.deepEqual(errors,[]);
  console.log('Battle renderer smoke PASS: 402 synthetic presentation entities, three modes, mesh interpolation, corpse visibility and stable scene');
 }finally{await browser?.close();server.kill()}

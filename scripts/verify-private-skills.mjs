@@ -24,7 +24,7 @@ for(const s of list){
   if(!paths.length)continue;
   for(const g of cityRoster(preview,city.id)){
    const source=s.generals.find(x=>x.id===g.sourceId);
-   options.push({s,king,city:city.sourceId,target:paths[0].to.sourceId,source,level:g.runtime.level});
+   options.push({s,king,city:city.sourceId,target:paths[0].to.sourceId,source,level:g.runtime.level,maxMP:g.runtime.maxMP});
   }
  }
 }
@@ -33,7 +33,7 @@ function caseFor(kind,sequence,mode='normal'){
   const slots=kind==='magic'?o.source.configuration.skills:o.source.configuration.wiseSkills;
   for(let lv=1;lv<=99;lv++)if(learningSlot(slots,lv)===sequence)return [{...o,learnLevel:lv}];
   return [];
- }).sort((a,b)=>Math.max(0,a.learnLevel-a.level)-Math.max(0,b.learnLevel-b.level));
+ }).sort((a,b)=>Number(kind==='magic'&&a.maxMP<(directory.magic.find(e=>e.sequence===sequence)?.mp??0))-Number(kind==='magic'&&b.maxMP<(directory.magic.find(e=>e.sequence===sequence)?.mp??0))||Math.max(0,a.learnLevel-a.level)-Math.max(0,b.learnLevel-b.level));
  const p=candidates[0];if(!p)return null;
  const {s,king,source}=p;
  let w=startCampaign(bundle,s,king.id,'m5-'+kind+'-'+sequence+'-'+mode);
@@ -55,7 +55,7 @@ function caseFor(kind,sequence,mode='normal'){
 }
 const cast=(w,sequence)=>castBattleMagic(w,{...env(w),battleId:w.battle.id,sequence});
 const advance=(w,steps)=>advanceBattle(w,{...env(w),battleId:w.battle.id,steps});
-let magicCases=0,wiseCases=0,controlled=0,taskRoundTrips=0,completed=0,noEffect=0,damage=0,summoned=0,healed=0,frozen=0;
+let magicCases=0,wiseCases=0,controlled=0,taskRoundTrips=0,completed=0,noEffect=0,damage=0,summoned=0,healed=0,frozen=0,areaEffects=0,trapsPlaced=0;
 const unavailable=[];
 for(const e of directory.magic.filter(e=>e.kind!=='unsupported')){
  const x=caseFor('magic',e.sequence,e.kind==='heal'?'injured':e.kind==='summon'?'empty':'normal');
@@ -75,6 +75,8 @@ for(const e of directory.magic.filter(e=>e.kind!=='unsupported')){
  if(e.kind==='heal')healed+=c.affected;
  if(e.kind==='summon'){summoned+=c.affected;assert.ok(c.affected>0)}
  if(e.kind==='freeze')frozen+=c.affected;
+ if(['area','sweep','strike'].includes(e.kind)){areaEffects+=c.affected;assert.ok(c.affected>0)}
+ if(e.kind==='trap'){trapsPlaced+=c.affected;assert.equal(c.affected,8);assert.ok(w.battle.skills.traps.length>0)}
  console.log('MAGIC '+e.sequence+' '+e.kind+' '+c.status+' affected '+c.affected);
 }
 for(const e of directory.wise.filter(e=>e.supported)){
@@ -98,5 +100,16 @@ v5.battle.rules='m4-grid-c1-hit-engineering-scheduler-v1';delete v5.battle.skill
 for(const side of v5.battle.sides){const r=v5.generals.find(g=>g.id===side.generalId).runtime;side.hp=side.initialHP;side.mp=side.initialMP;side.attackIndex=150;delete side.maxHP;delete side.maxMP;delete side.hitBonus}
 for(const u of v5.battle.units)if(u.deathTick===0){u.alive=true;u.action='idle';u.deathTick=null}
 const migrated=decodeCampaign(JSON.stringify({format:'sango2-remake-campaign',version:5,world:v5}),bundle,list);assert.ok(validateBattle(migrated,legacy.s,catalog));assert.equal(migrated.battle.skills.casts.length,0);
-console.log(JSON.stringify({sourceMagic:110,sourceWise:67,sourceFamilies:44,magicCases,wiseCases,controlled,taskRoundTrips,completed,noEffect,damage,summoned,healed,frozen,unavailable,scope:'source-backed controlled remake skill cases; not native script execution'}));
-assert.ok(magicCases>=9&&wiseCases>=10&&healed>0&&summoned>0&&damage>0&&frozen>0);
+// V6 migration in the middle of an old, paid heal task; no new wise/trap effects injected.
+let oldActive=cast(migrated,1);oldActive=advance(oldActive,4);
+const v6=structuredClone(oldActive);v6.battle.rules='m5-grid-skill-tasks-v1';v6.battle.skills.rules='m5-source-bindings-bounded-effects-v1';
+const previousMagic=new Set([1,2,5,13,17,19,31,37,52,57,58,59,60,81]);
+for(const book of v6.battle.skills.books){
+ for(const e of book.magic)if(!previousMagic.has(e.sequence))e.kind='unsupported';
+ for(const e of book.wise)e.supported=e.execute>=15&&e.execute<=29||e.execute>=41&&e.execute<=43||e.execute>=58&&e.execute<=60;
+}
+delete v6.battle.skills.traps;delete v6.battle.skills.recovery;
+const v7=decodeCampaign(JSON.stringify({format:'sango2-remake-campaign',version:6,world:v6}),bundle,list);
+assert.deepEqual(v7,oldActive);assert.deepEqual(advance(v7,8),advance(oldActive,8));
+console.log(JSON.stringify({sourceMagic:110,sourceWise:67,sourceFamilies:44,magicCases,wiseCases,controlled,taskRoundTrips,completed,noEffect,damage,summoned,healed,frozen,areaEffects,trapsPlaced,unavailable,scope:'source-backed controlled remake skill cases; not native script execution'}));
+assert.equal(magicCases,32);assert.equal(wiseCases,33);assert.ok(healed>0&&summoned>0&&damage>0&&frozen>0&&areaEffects>0&&trapsPlaced===24);

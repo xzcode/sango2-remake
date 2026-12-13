@@ -87,6 +87,7 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
   const task=b.skills.tasks.find(t=>t.role==='root'),cast=task?b.skills.casts.find(c=>c.serial===task.serial):null;
   el('magic-state').textContent=cast?'施法中：'+nameFor('magic',cast.sequence)+' · '+(cast.side===b.playerSide?'己方':'敌方')+' · '+cast.affected:'技能状态：'+(reason??'可以施展');
   const history=el('skill-history');history.replaceChildren();
+  const own=b.skills.recovery[b.playerSide];line(history,'p','己方机关 '+b.skills.traps.filter(t=>t.side===b.playerSide).length+' · 被动恢复 HP '+own.hpRestored+' / MP '+own.mpRestored);
   for(const c of b.skills.casts.slice(-3).reverse())line(history,'p',(c.side===b.playerSide?'己方 ':'敌方 ')+nameFor('magic',c.sequence)+' · '+({active:'执行中',completed:'完成','no-effect':'无效果',interrupted:'中断'}[c.status])+' · MP -'+c.paid+' · 效果 '+c.affected);
   const withdrawing=b.sides[b.playerSide].orders[0]==='withdraw';
   btn('battle-run').disabled=!!b.result;btn('battle-step').disabled=!!b.result;

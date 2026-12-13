@@ -76,8 +76,8 @@ function skillFixture(sequence:number,mp=20,attack=30,empty=false,injured=false)
 const cast=(w:CampaignWorld,sequence:number)=>castBattleMagic(w,{...env(w),battleId:w.battle!.id,sequence});
 test('skill binding directory, numeric immediate wait and exact global root-name barrier',()=>{
  assert.equal(MAGIC_BINDINGS.length,110);assert.equal(new Set(MAGIC_BINDINGS.map(x=>x[2])).size,44);
- assert.equal(MAGIC_BINDINGS.filter(x=>magicKind(x[0])!=='unsupported').length,14);
- assert.equal(Array.from({length:67},(_,i)=>i+1).filter(wiseSupported).length,21);
+ assert.equal(MAGIC_BINDINGS.filter(x=>magicKind(x[0])!=='unsupported').length,32);
+ assert.equal(Array.from({length:67},(_,i)=>i+1).filter(wiseSupported).length,33);
  const t={delay:1};assert.equal(numericWait(t),true);assert.equal(t.delay,0);assert.equal(numericWait(t),false);
  assert.equal(numericWait({delay:-1}),false);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'ProduceSoldier'),true);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'producesoldier'),false);
 });
@@ -91,7 +91,7 @@ test('magic fee and task lifecycle: learned guard, atomic payment, unsupported r
  for(let i=0;i<100&&n.battle!.skills.casts[0].status==='active';i++)n=tick(n,1);
  assert.equal(n.battle!.skills.casts[0].status,'completed');assert.equal(n.battle!.skills.casts[0].affected,30);
  assert.ok(validateBattle(n));const bad=structuredClone(n);bad.battle!.sides[0].mp++;assert.equal(validateBattle(bad),false);
- const u=skillFixture(3).w;assert.throws(()=>cast(u,3),/尚未实现/);
+ const u=skillFixture(4).w;assert.throws(()=>cast(u,4),/尚未实现/);
 });
 test('summon uses source capacity, unique new units and paid full-capacity no-effect branch',()=>{
  let n=skillFixture(5,21,0,true).w;n=cast(n,5);
@@ -108,4 +108,54 @@ test('wise effect is once-only, modifies live attack index and is persisted with
  n=useBattleWise(n,{...env(n),battleId:b.id,sequence:17});assert.equal(n.battle!.sides[0].attackIndex,160);
  assert.throws(()=>useBattleWise(n,{...env(n),battleId:b.id,sequence:17}));
  assert.ok(validateBattle(n));const tampered=structuredClone(n);tampered.battle!.sides[0].attackIndex=150;assert.equal(validateBattle(tampered),false);
+});
+test('persistent interceptor stays after the root returns; three independent contacts exhaust it',()=>{
+ let {w,s}=skillFixture(12,24,20);
+ w.battle!.sides[1].orders.fill('hold');
+ w=cast(w,12);
+ for(let i=0;i<60&&w.battle!.skills.casts[0].status==='active';i++)w=tick(w,1);
+ assert.equal(w.battle!.skills.tasks.length,0);assert.equal(w.battle!.skills.traps.length,8);
+ const id=w.battle!.skills.traps[0].id;
+ const ids=w.battle!.units.filter(u=>u.side===1&&u.kind==='soldier').slice(0,3).map(u=>u.id);
+ for(let i=0;i<3;i++){
+  const t=w.battle!.skills.traps.find(t=>t.id===id)!;
+  assert.equal(t.remaining,3-i);
+  const u=w.battle!.units.find(u=>u.id===ids[i])!;u.x=t.x;u.y=t.y;
+  w=tick(w,1);assert.equal(w.battle!.units.find(u=>u.id===ids[i])!.alive,false);assert.ok(validateBattle(w));
+ }
+ assert.equal(w.battle!.skills.traps.some(t=>t.id===id),false);
+ assert.equal(battleSnapshot(w,s).effects!.filter(e=>e.kind==='trap').length,7);
+});
+test('interceptor counts contacts not standing updates, including zero-HP source variant',()=>{
+ let {w}=skillFixture(40,23,0);
+ w.battle!.sides[1].orders.fill('hold');w=cast(w,40);
+ for(let i=0;i<60&&w.battle!.skills.casts[0].status==='active';i++)w=tick(w);
+ const t=w.battle!.skills.traps[0],id=t.id;
+ const move=(x:number,y:number)=>{const g=w.battle!.units.find(u=>u.side===1&&u.kind==='general')!;g.x=x;g.y=y};
+ move(t.x,t.y);w=tick(w);assert.equal(w.battle!.skills.traps.find(a=>a.id===id)!.remaining,2);
+ w=tick(w,3);assert.equal(w.battle!.skills.traps.find(a=>a.id===id)!.remaining,2);
+ move(t.x+1,t.y);w=tick(w);move(t.x,t.y);w=tick(w);
+ assert.equal(w.battle!.skills.traps.find(a=>a.id===id)!.remaining,1);
+ move(t.x+1,t.y);w=tick(w);move(t.x,t.y);w=tick(w);
+ assert.ok(!w.battle!.skills.traps.some(a=>a.id===id));assert.equal(w.battle!.sides[1].hp,90);assert.ok(validateBattle(w));
+});
+test('recovery uses strict accumulator threshold, capped resource and replayable MP payments',()=>{
+ let {w}=skillFixture(1,20,30,false,true);w.battle!.sides[1].orders.fill('hold');
+ w.battle!.skills.books[0].wise=[{sequence:40,execute:40,supported:true}];
+ w=useBattleWise(w,{...env(w),battleId:w.battle!.id,sequence:40});w=cast(w,1);
+ w=tick(w,85);assert.equal(w.battle!.sides[0].mp,40);assert.equal(w.battle!.skills.recovery[0].acc,5950);
+ w=tick(w);assert.equal(w.battle!.sides[0].mp,41);assert.equal(w.battle!.skills.recovery[0].acc,20);assert.ok(validateBattle(w));
+ const bad=structuredClone(w);bad.battle!.skills.recovery[0].mpRestored++;assert.equal(validateBattle(bad),false);
+ let n=skillFixture(1,20,30,false,true).w;n.battle!.sides[1].orders.fill('hold');
+ n.battle!.skills.books[0].wise=[{sequence:35,execute:35,supported:true}];
+ n=useBattleWise(n,{...env(n),battleId:n.battle!.id,sequence:35});
+ n=tick(tick(n,120),30);assert.equal(n.battle!.skills.recovery[0].acc,6000);assert.equal(n.battle!.sides[0].hp,50);
+ n=tick(n);assert.equal(n.battle!.sides[0].hp,51);assert.equal(n.battle!.skills.recovery[0].hpRestored,1);assert.ok(validateBattle(n));
+});
+test('preparation-rate modifiers affect engineering cooldown with original seven-tier multipliers',()=>{
+ let {w}=skillFixture(1,20,30,false,true);w.battle!.sides[1].orders.fill('hold');
+ w.battle!.skills.books[0].wise=[{sequence:52,execute:52,supported:true}];
+ w=useBattleWise(w,{...env(w),battleId:w.battle!.id,sequence:52});w=cast(w,1);
+ for(let i=0;i<150&&w.battle!.skills.casts[0].status==='active';i++)w=tick(w);
+ assert.equal(w.battle!.skills.readyAt[0],w.battle!.skills.casts[0].ended!+10);assert.ok(validateBattle(w));
 });

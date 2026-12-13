@@ -1,6 +1,6 @@
 # Sango2 Remake
 
-三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M5 技能系统第一批，非可完整游玩的游戏。
+三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M5 技能系统第二批，非可完整游玩的游戏。
 
 ## 开发
 
@@ -90,3 +90,10 @@ V6自有存档保存学习资格、军师技状态、任务及费用账本、技
 `node --experimental-strip-types scripts/verify-private-skills.mjs /path/to/authorized/source`
 
 `node --experimental-strip-types scripts/verify-private-skills-browser.mjs /path/to/authorized/config-directory`
+
+
+## M5 技能系统（第二批）
+
+累计开放32/110武将技、33/67军师技，12/44共享主体具有明确范围的重制执行器。新增18个武将技：F03地泉3/18/26，F10炎龙10/21/29/33/41，F12持续拦截12/27/40，F14召龙25，F15地震38，F24旋龙51/75/100，F36生死门71/101。范围/波次/几何参数为明确的工程配置，不是从原始脚本完整恢复的wrapper参数。机关施法完成后留场，每个实际新接触消耗一次，三次耗尽，不按时间删除。其他78个武将技仍禁用。
+
+WISE新增35–40资源累计恢复、50–52/65–67准备速度；恢复按严格大于6000的累计器、每步最多1点、当前上限；准备倍率映射到已有重制冷却而不是原120000准备值全生命周期。其他34个WISE仍禁用。V7自有存档保存机关及恢复账本，支持V2–V6迁移；V6迁移保持已有施法费用和任务，不追加已用军师技或留场效果。战略结算仍M6。

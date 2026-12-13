@@ -1,9 +1,9 @@
-import {newSkills,queueMagic,advanceSkillTasks,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
+import {newSkills,queueMagic,advanceSkillTasks,advanceTraps,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
 import type {ContentCatalog} from './general.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import {inspectEncounter} from './strategy.ts';
 
-export const BATTLE_RULES='m5-grid-skill-tasks-v1';
+export const BATTLE_RULES='m5-grid-skill-tasks-v2';
 export const COLS=71,ROWS=14,MAX_SOLDIERS=200,BATTLE_LIMIT=1200;
 export type Side=0|1;
 export type Order='hold'|'advance'|'charge'|'back'|'spread'|'converge'|'follow'|'withdraw';
@@ -96,6 +96,11 @@ export function migrateBattleSkills(w:CampaignWorld,s:ScenarioSource,catalog:Con
  for(const side of b.sides){const r=w.generals.find(g=>g.id===side.generalId)?.runtime;if(!r)throw Error('invalid legacy general');side.maxHP=r.maxHP;side.maxMP=r.maxMP;side.hitBonus=0}
  b.skills=newSkills(w,s,b,catalog);
 }
+export function migrateV6Battle(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog){
+ const b=w.battle;if(!b)return;
+ if(b.rules!=='m5-grid-skill-tasks-v1')throw Error('invalid v6 battle rules');
+ upgradeSkillState(w,s,b,catalog);b.rules=BATTLE_RULES;
+}
 function rand(b:BattleState,bound:number):number{
  if(bound===0)return 0;let [a,c]=b.rng;a=(a+1)>>>0;c=(c-1)>>>0;
  const r=a&31;c=((c>>>r)+(c<<((32-r)&31)))>>>0;const l=c&31;a=((a<<l)+(a>>>((32-l)&31)))>>>0;
@@ -144,12 +149,15 @@ function move(u:Unit,goal:{x:number;y:number},occupied:Map<number,Unit>){
 }
 function step(b:BattleState){
  b.tick++;
- advanceSkillTasks(b,(target,amount)=>{
-  if(!target.alive||target.kind!=='general'||amount<=0)return;
+ advanceRecovery(b);
+ const hurt=(target:Unit,amount:number)=>{
+  if(!target.alive||amount<=0)return;
   const occupied=new Map(b.units.filter(u=>u.alive).map(u=>[pos(u.x,u.y),u]));
+  if(target.kind==='soldier'){kill(b,target,occupied);return}
   const s=b.sides[target.side];s.hp=Math.max(0,s.hp-amount);target.action='pain';
   if(s.hp===0)kill(b,target,occupied);
- });
+ };
+ advanceSkillTasks(b,hurt);
  if(b.result)return;
  maybeNpcMagic(b);
  const active=b.units.filter(u=>u.alive),occupied=new Map(active.map(u=>[pos(u.x,u.y),u]));
@@ -185,6 +193,7 @@ function step(b:BattleState){
   else if(command==='converge')move(u,{x:u.x,y:6},occupied);
   else if(command==='follow'&&general&&distance(u,general)>2)move(u,general,occupied);
  }
+ if(!b.result)advanceTraps(b,hurt);
  if(!b.result&&b.tick>=b.limit){b.result={winner:null,reason:'time-limit',tick:b.tick};note(b,'战斗时间到')}
  if(b.result)interruptSkills(b);
 }

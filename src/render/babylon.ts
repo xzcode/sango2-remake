@@ -190,11 +190,11 @@ export class BabylonSceneRenderer implements SceneRenderer {
     for(const e of effects){
       let m=this.effectMeshes.get(e.id);
       if(!m){
-        m=e.kind==='projectile'?MeshBuilder.CreateSphere('skill:'+e.id,{diameter:.36,segments:8},this.scene):MeshBuilder.CreateTorus('skill:'+e.id,{diameter:e.kind==='freeze'?2.8:e.kind==='summon'?2.1:1.5,thickness:.12,tessellation:24},this.scene);
-        const color=e.kind==='heal'?new Color3(.35,1,.55):e.kind==='freeze'?new Color3(.4,.8,1):e.kind==='projectile'?new Color3(1,.65,.18):new Color3(.98,.88,.45);
+        m=e.kind==='trap'?MeshBuilder.CreateBox('skill:'+e.id,{width:.72,height:.26,depth:.72},this.scene):e.kind==='projectile'||e.kind==='sweep'?MeshBuilder.CreateSphere('skill:'+e.id,{diameter:.36,segments:8},this.scene):MeshBuilder.CreateTorus('skill:'+e.id,{diameter:e.kind==='freeze'?2.8:e.kind==='summon'?2.1:e.kind==='area'||e.kind==='strike'?2.4:1.5,thickness:.12,tessellation:24},this.scene);
+        const color=e.kind==='heal'?new Color3(.35,1,.55):e.kind==='freeze'?new Color3(.4,.8,1):e.kind==='trap'?new Color3(.62,.42,.22):e.kind==='sweep'||e.kind==='strike'?new Color3(1,.32,.12):e.kind==='area'?new Color3(.75,.48,1):e.kind==='projectile'?new Color3(1,.65,.18):new Color3(.98,.88,.45);
         const mat=new StandardMaterial('skill-material:'+e.id,this.scene);mat.emissiveColor=color;mat.disableLighting=true;mat.alpha=.8;m.material=mat;m.isPickable=false;this.effectMeshes.set(e.id,m);
       }
-      m.position.set(e.x,e.kind==='projectile'?.65:.08,e.z);
+      m.position.set(e.x,e.kind==='projectile'||e.kind==='sweep'?.65:e.kind==='trap'?.13:.08,e.z);
     }
   }
   private rebuild(){
