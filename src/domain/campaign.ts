@@ -106,17 +106,18 @@ export function validateCampaign(value:unknown,bundle:SourceBundle,s:ScenarioSou
           :g.runtime===null&&g.kingId===null&&g.armyId===null);
     })&&validateStrategy(w,s)&&validateCivic(w,s,catalog)&&validateBattle(w,s,catalog);
 }
-export const CAMPAIGN_SAVE='sango2-remake.campaign.v7';
-export const LEGACY_CAMPAIGN_SAVE='sango2-remake.campaign.v6';
+export const CAMPAIGN_SAVE='sango2-remake.campaign.v8';
+export const LEGACY_CAMPAIGN_SAVE='sango2-remake.campaign.v7';
+export const LEGACY_V6_SAVE='sango2-remake.campaign.v6';
 export const LEGACY_V5_SAVE='sango2-remake.campaign.v5';
 export const LEGACY_V4_SAVE='sango2-remake.campaign.v4';
 export const LEGACY_V3_SAVE='sango2-remake.campaign.v3';
 export const LEGACY_V2_SAVE='sango2-remake.campaign.v2';
 export function encodeCampaign(w:CampaignWorld,bundle:SourceBundle,s:ScenarioSource):string{
-  if(!validateCampaign(w,bundle,s))throw Error('invalid campaign');return JSON.stringify({format:'sango2-remake-campaign',version:7,world:w});
+  if(!validateCampaign(w,bundle,s))throw Error('invalid campaign');return JSON.stringify({format:'sango2-remake-campaign',version:8,world:w});
 }
 export function decodeCampaign(raw:string,bundle:SourceBundle,list:readonly ScenarioSource[]):CampaignWorld{
-  const p=JSON.parse(raw);if(p?.format!=='sango2-remake-campaign'||![2,3,4,5,6,7].includes(p?.version))throw Error('invalid save format');
+  const p=JSON.parse(raw);if(p?.format!=='sango2-remake-campaign'||![2,3,4,5,6,7,8].includes(p?.version))throw Error('invalid save format');
   if(p.version===2){
     if(!p.world||!Array.isArray(p.world.generals))throw Error('invalid legacy save');
     // V2 had no active armies. Preserve current attributes/selection; only add missing strategic fields.
@@ -131,5 +132,5 @@ export function decodeCampaign(raw:string,bundle:SourceBundle,list:readonly Scen
     }
   }
   if(p.version<5&&p.world&&typeof p.world==='object')p.world.battle=null;
-  const s=list.find(x=>x.id===p.world?.scenarioId);if(s&&p.version<4){p.world.civic=createCivic(p.world,s)}if(s&&p.version===5&&p.world.battle)migrateBattleSkills(p.world,s,buildContent(bundle));if(s&&p.version===6&&p.world.battle)migrateV6Battle(p.world,s,buildContent(bundle));if(!s||!validateCampaign(p.world,bundle,s))throw Error('invalid save identity or references');return structuredClone(p.world);
+  const s=list.find(x=>x.id===p.world?.scenarioId);if(s&&p.version<4){p.world.civic=createCivic(p.world,s)}if(s&&p.version===5&&p.world.battle)migrateBattleSkills(p.world,s,buildContent(bundle));if(s&&(p.version===6||p.version===7)&&p.world.battle)migrateV6Battle(p.world,s,buildContent(bundle),p.version);if(!s||!validateCampaign(p.world,bundle,s))throw Error('invalid save identity or references');return structuredClone(p.world);
 }

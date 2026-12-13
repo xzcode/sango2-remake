@@ -1,11 +1,11 @@
-import {extraProfile,type ExtraMagicKind} from './skillProfiles.ts';
+import {extraProfile,isBatch3Magic,type ExtraMagicKind} from './skillProfiles.ts';
 import type {BattleState,BattleSide,Side,Unit} from './battle.ts';
 import type {CampaignWorld,ScenarioSource} from './campaign.ts';
 import {learningSlot,type ContentCatalog} from './general.ts';
 import {numberField} from '../data/source.ts';
 import {MAGIC_BINDINGS,MAGIC_FAMILIES} from './skillBindings.ts';
 
-export const SKILL_RULES='m5-source-bindings-bounded-effects-v2';
+export const SKILL_RULES='m5-source-bindings-bounded-effects-v3';
 const int=(x:unknown,min:number,max:number):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
 const other=(s:Side):Side=>s===0?1:0;
 const SUMMON_CAP:Readonly<Record<number,number>>=Object.freeze({5:17,17:32,19:25,31:35,37:45,57:25,81:42});
@@ -13,14 +13,17 @@ export type MagicKind='heal'|'summon'|'projectile'|'freeze'|ExtraMagicKind|'unsu
 export type MagicEntry={sequence:number;callSign:number;family:number;mp:number;power:number;attack:number;kind:MagicKind};
 export type WiseEntry={sequence:number;execute:number;supported:boolean};
 export type SkillBook={advisorId:string;magic:MagicEntry[];wise:WiseEntry[]};
-export type CastRecord={serial:number;side:Side;sequence:number;paid:number;started:number;ended:number|null;affected:number;status:'active'|'completed'|'no-effect'|'interrupted'};
-export type SkillTask={id:string;rootName:string;serial:number;role:'root'|'effect';phase:'prepare'|'waiting'|'recover'|'effect';delay:number;remaining:number;x:number;y:number};
+export type ManaDrain={tick:number;amount:number};
+export type CastRecord={drain?:ManaDrain;serial:number;side:Side;sequence:number;paid:number;started:number;ended:number|null;affected:number;status:'active'|'completed'|'no-effect'|'interrupted'};
+export type SkillTask={majorHit?:boolean;id:string;rootName:string;serial:number;role:'root'|'effect';phase:'prepare'|'waiting'|'recover'|'effect';delay:number;remaining:number;x:number;y:number};
 export type Trap={id:string;serial:number;side:Side;x:number;y:number;remaining:number;occupantId:string|null};
 export type RecoveryState={acc:number;hpRestored:number;mpRestored:number};
 const emptyRecovery=():RecoveryState=>({acc:0,hpRestored:0,mpRestored:0});
-export type SkillState={rules:string;books:[SkillBook,SkillBook];wiseUsed:[number|null,number|null];readyAt:[number,number];freezeUntil:[number,number];nextSerial:number;casts:CastRecord[];tasks:SkillTask[];traps:Trap[];recovery:[RecoveryState,RecoveryState]};
+export type SkillState={rules:string;books:[SkillBook,SkillBook];wiseUsed:[number|null,number|null];wiseRoll:[number|null,number|null];readyAt:[number,number];freezeUntil:[number,number];nextSerial:number;casts:CastRecord[];tasks:SkillTask[];traps:Trap[];recovery:[RecoveryState,RecoveryState]};
 export const magicKind=(sequence:number):MagicKind=>sequence===1||sequence===60?'heal':SUMMON_CAP[sequence]!==undefined?'summon':[2,13,52,59].includes(sequence)?'projectile':sequence===58?'freeze':extraProfile(sequence)?.kind??'unsupported';
-export const wiseSupported=(execute:number)=>execute>=15&&execute<=29||execute>=35&&execute<=43||execute>=50&&execute<=52||execute>=58&&execute<=60||execute>=65&&execute<=67;
+const wiseV7=(execute:number)=>execute>=15&&execute<=29||execute>=35&&execute<=43||execute>=50&&execute<=52||execute>=58&&execute<=60||execute>=65&&execute<=67;
+export const wiseSupported=(execute:number)=>wiseV7(execute)||execute>=61&&execute<=64;
+const chosenWise=(b:BattleState,side:Side)=>b.skills.books[side].wise.find(e=>e.sequence===b.skills.wiseUsed[side])?.execute??0;
 export function buildSkillDirectory(catalog:ContentCatalog){
  const magic=catalog.magic.map(d=>{
   const binding=MAGIC_BINDINGS.find(r=>r[0]===d.sequence),callSign=numberField(d.record,'SCRIPT');
@@ -53,21 +56,27 @@ function bookFor(w:CampaignWorld,s:ScenarioSource,b:BattleState,side:Side,direct
 export function newSkills(w:CampaignWorld,s:ScenarioSource,b:BattleState,catalog?:ContentCatalog):SkillState{
  const d=catalog?buildSkillDirectory(catalog):null;
  const books=[0,1].map(i=>d?bookFor(w,s,b,i as Side,d):{advisorId:b.sides[i].generalId,magic:[],wise:[]}) as [SkillBook,SkillBook];
- return {rules:SKILL_RULES,books,wiseUsed:[null,null],readyAt:[0,0],freezeUntil:[0,0],nextSerial:1,casts:[],tasks:[],traps:[],recovery:[emptyRecovery(),emptyRecovery()]};
+ return {rules:SKILL_RULES,books,wiseUsed:[null,null],wiseRoll:[null,null],readyAt:[0,0],freezeUntil:[0,0],nextSerial:1,casts:[],tasks:[],traps:[],recovery:[emptyRecovery(),emptyRecovery()]};
 }
 export function upgradeSkillState(w:CampaignWorld,s:ScenarioSource,b:BattleState,catalog:ContentCatalog){
- const st=b.skills;
- if(st.rules!=='m5-source-bindings-bounded-effects-v1'||!Array.isArray(st.books)||st.books.length!==2)throw Error('invalid v6 skills');
+ const st=b.skills,fromV6=st.rules==='m5-source-bindings-bounded-effects-v1';
+ if((!fromV6&&st.rules!=='m5-source-bindings-bounded-effects-v2')||!Array.isArray(st.books)||st.books.length!==2)throw Error('invalid legacy skills');
  const next=newSkills(w,s,b,catalog);
  for(const side of [0,1] as const){
   const expected=next.books[side],old=st.books[side];
-  const oldShape={...expected,magic:expected.magic.map(e=>({...e,kind:extraProfile(e.sequence)?'unsupported':e.kind})),wise:expected.wise.map(e=>({...e,supported:e.execute>=15&&e.execute<=29||e.execute>=41&&e.execute<=43||e.execute>=58&&e.execute<=60}))};
-  if(JSON.stringify(old)!==JSON.stringify(oldShape))throw Error('invalid v6 learned directory');
+  const oldShape={...expected,magic:expected.magic.map(e=>({...e,kind:(fromV6?!!extraProfile(e.sequence):isBatch3Magic(e.sequence))?'unsupported':e.kind})),wise:expected.wise.map(e=>({...e,supported:fromV6?(e.execute>=15&&e.execute<=29||e.execute>=41&&e.execute<=43||e.execute>=58&&e.execute<=60):wiseV7(e.execute)}))};
+  if(JSON.stringify(old)!==JSON.stringify(oldShape))throw Error('invalid legacy learned directory');
   const used=old.wise.find(e=>e.sequence===st.wiseUsed[side]);
-  if(st.wiseUsed[side]!==null&&!used?.supported)throw Error('invalid v6 wise');
+  if(st.wiseUsed[side]!==null&&!used?.supported)throw Error('invalid legacy wise');
  }
- for(const cast of st.casts){const old=st.books[cast.side].magic.find(e=>e.sequence===cast.sequence);if(!old||old.kind==='unsupported')throw Error('invalid v6 cast')}
- b.skills={...st,rules:SKILL_RULES,books:next.books,traps:[],recovery:next.recovery};
+ for(const cast of st.casts){const old=st.books[cast.side].magic.find(e=>e.sequence===cast.sequence);if(!old||old.kind==='unsupported'||cast.drain!==undefined)throw Error('invalid legacy cast')}
+ if(st.tasks.some(t=>t.majorHit!==undefined))throw Error('invalid legacy projectile state');
+ b.skills={...st,rules:SKILL_RULES,books:next.books,wiseRoll:next.wiseRoll,traps:fromV6?[]:st.traps,recovery:fromV6?next.recovery:st.recovery};
+}
+export function battleRandom(b:BattleState,bound:number):number{
+ if(bound===0)return 0;let [a,c]=b.rng;a=(a+1)>>>0;c=(c-1)>>>0;
+ const r=a&31;c=((c>>>r)+(c<<((32-r)&31)))>>>0;const l=c&31;a=((a<<l)+(a>>>((32-l)&31)))>>>0;
+ b.rng=[a,c];return ((a+c)>>>0)%bound;
 }
 const note=(b:BattleState,msg:string)=>{b.log.push(msg);if(b.log.length>24)b.log.shift()};
 export function numericWait(task:{delay:number}):boolean{if(task.delay>0){task.delay--;return true}return false}
@@ -76,6 +85,7 @@ const major=(b:BattleState,side:Side)=>b.units.find(u=>u.side===side&&u.kind==='
 const alive=(b:BattleState,side:Side)=>b.units.filter(u=>u.side===side&&u.kind==='soldier'&&u.alive);
 export function magicUnavailable(b:BattleState,side:Side,entry:MagicEntry):string|null{
  if(entry.kind==='unsupported')return '执行主体尚未实现';
+ if(chosenWise(b,other(side))===64&&b.skills.wiseRoll[other(side)]===0)return '军师技封印，无法施法';
  if(b.result||!major(b,side)||b.sides[side].orders[0]==='withdraw')return '主将或战斗状态不允许';
  if(b.skills.tasks.length)return '技能任务正在执行';
  if(b.tick<b.skills.readyAt[side])return '技力准备中';
@@ -110,7 +120,7 @@ function spawnSoldier(b:BattleState,side:Side):boolean{
 }
 function finish(b:BattleState,cast:CastRecord,status:CastRecord['status']){
  cast.status=status;cast.ended=b.tick;
- b.skills.readyAt[cast.side]=b.tick+cooldown(b,cast.side);
+ b.skills.readyAt[cast.side]=b.tick+cooldown(b,cast.side,b.skills.books[cast.side].magic.find(e=>e.sequence===cast.sequence)!);
  note(b,'武将技 #'+cast.sequence+' '+(status==='completed'?'完成':status==='no-effect'?'无有效目标或已满额':'中断'));
 }
 export function interruptSkills(b:BattleState){
@@ -148,13 +158,14 @@ export function advanceTraps(b:BattleState,hurt:Hurt){
  b.skills.traps=b.skills.traps.filter(t=>t.remaining>0);
  if(b.result)interruptSkills(b);
 }
-function cooldown(b:BattleState,side:Side){
- const chosen=(s:Side)=>b.skills.books[s].wise.find(e=>e.sequence===b.skills.wiseUsed[s])?.execute??0;
- const own=chosen(side),enemy=chosen(other(side));
+function cooldown(b:BattleState,side:Side,entry:MagicEntry){
+ const own=chosenWise(b,side),enemy=chosenWise(b,other(side));
  const stage=(own>=50&&own<=52?own-49:0)-(enemy>=65&&enemy<=67?enemy-64:0);
- // Chapter 68 preparation multiplier mapped onto the existing engineering cooldown.
+ // GDD 44 preparation debit ratio, GDD 68 regeneration multiplier;
+ // both mapped to bounded engineering cooldown (not native 120000 state).
  const pct=[50,66,76,100,130,150,200][stage+3]??100;
- return Math.ceil(2000/pct);
+ const retained=own>=61&&own<=63?[66,50,25][own-61]:100;
+ return Math.max(1,Math.ceil(20*entry.power*retained/(100*pct)));
 }
 const recoverySpec=(b:BattleState,side:Side)=>{
  const e=b.skills.books[side].wise.find(x=>x.sequence===b.skills.wiseUsed[side])?.execute??0;
@@ -169,6 +180,18 @@ export function advanceRecovery(b:BattleState){
    if(s[spec.key]<limit){s[spec.key]++;if(spec.key==='hp')r.hpRestored++;else r.mpRestored++}
   }
  }
+}
+const pulseDamage=(entry:MagicEntry,count:number,remaining:number)=>Math.floor(entry.attack/count)+(count-remaining<entry.attack%count?1:0);
+function burstTargets(b:BattleState,side:Side,x:number,y:number,preferGeneral:boolean){
+ const troops=alive(b,side).sort((a,c)=>Math.abs(a.x-x)+Math.abs(a.y-y)-Math.abs(c.x-x)-Math.abs(c.y-y)||a.slot-c.slot);
+ return preferGeneral?major(b,side):troops[0]??major(b,side);
+}
+function aimLane(b:BattleState,cast:CastRecord,entry:MagicEntry,remaining:number){
+ const p=extraProfile(entry.sequence)!,target=major(b,other(cast.side));
+ if(!target)return 6;
+ // Precision repeating crossbows stay aimed at the major; other volleys fan over lanes.
+ const offsets=[0,-2,2,-4];
+ return Math.min(13,Math.max(0,target.y+(p.target==='general'?0:offsets[p.pulses-remaining]??0)));
 }
 export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)=>void){
  if(b.result){interruptSkills(b);return}
@@ -187,7 +210,8 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
     const profile=extraProfile(entry.sequence);
     const count=profile?(profile.kind==='sweep'?71:profile.pulses):entry.kind==='heal'?entry.attack:entry.kind==='summon'?Math.min(Math.max(5*Math.min(b.sides[cast.side].level,40)-alive(b,cast.side).length,0),SUMMON_CAP[entry.sequence]):entry.kind==='projectile'?71:1;
     const target=major(b,other(cast.side));
-    const child:SkillTask={id:b.id+'/skill/'+cast.serial+'/effect',rootName:effectName(entry),serial:cast.serial,role:'effect',phase:'effect',delay:0,remaining:count,x:caster.x,y:profile?.kind==='sweep'&&target?target.y:caster.y};
+    const child:SkillTask={id:b.id+'/skill/'+cast.serial+'/effect',rootName:effectName(entry),serial:cast.serial,role:'effect',phase:'effect',delay:0,remaining:count,x:caster.x,y:profile?.kind==='volley'?aimLane(b,cast,entry,count):profile?.kind==='sweep'&&target?target.y:caster.y};
+    if(profile?.kind==='volley')child.majorHit=false;
     if(count>0)st.tasks.push(child);
     task.phase='waiting';
    }else if(task.phase==='waiting'){
@@ -202,6 +226,50 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
    if(profile.kind==='trap'){
     if(newTrap(b,cast,entry,task))cast.affected++;
     task.remaining--;task.delay=1;
+   }else if(profile.kind==='volley'){
+    const direction=cast.side===0?1:-1,from=task.x,to=Math.min(70,Math.max(0,from+direction*6));
+    const damage=pulseDamage(entry,profile.pulses,task.remaining);
+    task.x=to;
+    const hits=b.units.filter(u=>u.alive&&u.side===enemy&&Math.abs(u.y-task.y)<=profile.radius&&(direction===1?u.x>from&&u.x<=to:u.x<from&&u.x>=to));
+    for(const u of hits){
+     if(b.result)break;
+     if(u.kind==='soldier'){
+      if(profile.target!=='general')cast.affected+=affectedDamage(b,u,1,hurt);
+     }else if(!task.majorHit){task.majorHit=true;cast.affected+=affectedDamage(b,u,damage,hurt)}
+    }
+    if(to===0||to===70){
+     task.remaining--;
+     if(task.remaining>0){const caster=major(b,cast.side);if(!caster){remove();continue}task.x=caster.x;task.y=aimLane(b,cast,entry,task.remaining);task.majorHit=false;task.delay=1}
+    }
+   }else if(profile.kind==='burst'){
+    const target=burstTargets(b,enemy,task.x,task.y,profile.target==='general');
+    if(!target){remove();continue}
+    task.x=target.x;task.y=target.y;
+    const damage=pulseDamage(entry,profile.pulses,task.remaining);
+    for(const u of b.units.filter(u=>u.alive&&u.side===enemy&&within(u,task.x,task.y,profile.radius))){
+     if(b.result)break;
+     cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:damage,hurt);
+    }
+    task.remaining--;task.delay=2;
+   }else if(profile.kind==='combo'){
+    const target=major(b,enemy);
+    if(!target){remove();continue}
+    // Three separate ordered effects: troop eruption, lane fire, targeted lightning and MP reduction.
+    // MP cap 50 comes from the observed F18 fixture, applied here as a declared remake policy.
+    if(task.remaining===3){
+     const center=burstTargets(b,enemy,task.x,task.y,false)??target;
+     task.x=center.x;task.y=center.y;
+     for(const u of alive(b,enemy).filter(u=>within(u,task.x,task.y,profile.radius)))cast.affected+=affectedDamage(b,u,1,hurt);
+    }else if(task.remaining===2){
+     task.x=target.x;task.y=target.y;
+     for(const u of alive(b,enemy).filter(u=>Math.abs(u.y-target.y)<=1))cast.affected+=affectedDamage(b,u,1,hurt);
+     cast.affected+=affectedDamage(b,target,Math.trunc(entry.attack/3),hurt);
+    }else{
+     task.x=target.x;task.y=target.y;
+     const amount=Math.min(50,b.sides[enemy].mp);b.sides[enemy].mp-=amount;cast.drain={tick:b.tick,amount};cast.affected+=amount;
+     cast.affected+=affectedDamage(b,target,entry.attack-Math.trunc(entry.attack/3),hurt);
+    }
+    task.remaining--;task.delay=3;
    }else if(profile.kind==='sweep'){
     const from=task.x,to=Math.min(70,Math.max(0,from+(cast.side===0?4:-4)));
     task.x=to;
@@ -246,7 +314,7 @@ export function maybeNpcMagic(b:BattleState){
  const chosen=entries.find(e=>e.kind==='heal'&&b.sides[side].maxHP-b.sides[side].hp>=8)
    ??entries.find(e=>e.kind==='summon'&&alive(b,side).length<5*Math.min(b.sides[side].level,40)-4)
    ??entries.find(e=>e.kind==='freeze'&&alive(b,other(side)).length>=5&&b.skills.freezeUntil[other(side)]<=b.tick)
-   ??entries.find(e=>['area','sweep','strike'].includes(e.kind)&&alive(b,other(side)).length>=4)
+   ??entries.find(e=>['area','sweep','strike','volley','burst','combo'].includes(e.kind)&&alive(b,other(side)).length>=4)
    ??entries.find(e=>e.kind==='trap'&&alive(b,other(side)).length>=6&&!b.skills.traps.some(t=>t.side===side))
    ??entries.find(e=>e.kind==='projectile'&&Math.abs((major(b,side)?.y??-10)-(major(b,other(side))?.y??10))<=1);
  if(chosen)queueMagic(b,side,chosen.sequence);
@@ -276,12 +344,14 @@ export function applyWiseEffect(b:BattleState,side:Side,sequence:number){
   const group=alive(b,other(side)).filter(u=>u.troopClass===cls),loss=Math.trunc(group.length*m.lossPct/100);
   for(const u of group.slice(0,loss)){u.alive=false;u.action='dead';u.targetId=null;u.cooldown=0;u.deathTick=0}
  }
- b.skills.wiseUsed[side]=sequence;note(b,'军师技 #'+sequence+' 已生效');
+ b.skills.wiseUsed[side]=sequence;
+ if(entry.execute===64){const roll=battleRandom(b,3);b.skills.wiseRoll[side]=roll;note(b,'军师技 #'+sequence+(roll===0?' 封印敌将技':' 封印未命中'))}
+ else note(b,'军师技 #'+sequence+' 已生效');
 }
 export function validateSkills(w:CampaignWorld,b:BattleState,s?:ScenarioSource,catalog?:ContentCatalog):boolean{
  try{
   const st=b.skills;
-  if(!st||st.rules!==SKILL_RULES||!Array.isArray(st.books)||st.books.length!==2||!Array.isArray(st.wiseUsed)||st.wiseUsed.length!==2||!Array.isArray(st.readyAt)||st.readyAt.length!==2||!st.readyAt.every(n=>int(n,0,b.tick+40))||!Array.isArray(st.freezeUntil)||st.freezeUntil.length!==2||!st.freezeUntil.every(n=>int(n,0,b.tick+25))||!Array.isArray(st.casts)||st.casts.length>4096||st.nextSerial!==st.casts.length+1||!Array.isArray(st.tasks)||st.tasks.length>2||!Array.isArray(st.traps)||st.traps.length>16||!Array.isArray(st.recovery)||st.recovery.length!==2)return false;
+  if(!st||st.rules!==SKILL_RULES||!Array.isArray(st.books)||st.books.length!==2||!Array.isArray(st.wiseUsed)||st.wiseUsed.length!==2||!Array.isArray(st.wiseRoll)||st.wiseRoll.length!==2||!Array.isArray(st.readyAt)||st.readyAt.length!==2||!st.readyAt.every(n=>int(n,0,b.tick+40))||!Array.isArray(st.freezeUntil)||st.freezeUntil.length!==2||!st.freezeUntil.every(n=>int(n,0,b.tick+25))||!Array.isArray(st.casts)||st.casts.length>4096||st.nextSerial!==st.casts.length+1||!Array.isArray(st.tasks)||st.tasks.length>2||!Array.isArray(st.traps)||st.traps.length>16||!Array.isArray(st.recovery)||st.recovery.length!==2)return false;
   if(s&&catalog&&JSON.stringify(st.books)!==JSON.stringify(newSkills(w,s,b,catalog).books))return false;
   const expectedReady=[0,0];
   const values=b.sides.map(side=>{
@@ -292,8 +362,8 @@ export function validateSkills(w:CampaignWorld,b:BattleState,s?:ScenarioSource,c
    const book=st.books[side];if(!book||!w.generals.some(g=>g.id===book.advisorId)||!Array.isArray(book.magic)||!Array.isArray(book.wise)||new Set(book.magic.map(e=>e.sequence)).size!==book.magic.length||new Set(book.wise.map(e=>e.sequence)).size!==book.wise.length)return false;
    for(const e of book.magic){const row=MAGIC_BINDINGS.find(r=>r[0]===e.sequence);if(!row||row[1]!==e.callSign||row[2]!==e.family||e.kind!==magicKind(e.sequence)||!int(e.mp,1,32767)||!int(e.power,0,10000)||!int(e.attack,0,32767))return false}
    if(book.wise.some(e=>!int(e.sequence,1,67)||!int(e.execute,1,67)||e.supported!==wiseSupported(e.execute)))return false;
-   const chosen=st.wiseUsed[side];if(chosen===null)continue;
-   const e=book.wise.find(e=>e.sequence===chosen&&e.supported);if(!e)return false;
+   const chosen=st.wiseUsed[side];if(chosen===null){if(st.wiseRoll[side]!==null)return false;continue}
+   const e=book.wise.find(e=>e.sequence===chosen&&e.supported);if(!e)return false;if(e.execute===64?!int(st.wiseRoll[side],0,2):st.wiseRoll[side]!==null)return false;
    const m=modifiers(e.execute),v=values[side],op=values[other(side)];
    if(m.hpPct)v.maxHP=Math.min(32767,v.maxHP+Math.trunc(v.maxHP*m.hpPct/100));
    if(m.mpPct){const d=Math.min(32767-v.maxMP,Math.trunc(v.maxMP*m.mpPct/100));v.maxMP+=d;v.mp+=d}
@@ -305,15 +375,17 @@ export function validateSkills(w:CampaignWorld,b:BattleState,s?:ScenarioSource,c
   }
   let active:CastRecord|null=null,previousEnd=0;
   for(const [i,c] of st.casts.entries()){
-   if(c.serial!==i+1||!int(c.side,0,1)||!int(c.started,previousEnd,b.tick)||!['active','completed','no-effect','interrupted'].includes(c.status)||!int(c.affected,0,4096+32767))return false;
+   if(c.serial!==i+1||!int(c.side,0,1)||!int(c.started,previousEnd,b.tick)||!['active','completed','no-effect','interrupted'].includes(c.status)||!int(c.affected,0,4096+32767+50))return false;
    const entry=st.books[c.side].magic.find(e=>e.sequence===c.sequence);
    if(!entry||entry.kind==='unsupported'||c.paid!==entry.mp)return false;
-   if(c.started<expectedReady[c.side])return false;
+   if(c.started<expectedReady[c.side]||chosenWise(b,other(c.side))===64&&st.wiseRoll[other(c.side)]===0)return false;
    if(c.status==='active'){if(active||c.ended!==null||i!==st.casts.length-1||b.result)return false;active=c}
-   else{if(!int(c.ended,c.started,b.tick)||c.status==='completed'&&c.affected===0||c.status==='no-effect'&&c.affected!==0)return false;previousEnd=c.ended;expectedReady[c.side]=c.ended+cooldown(b,c.side)}
+   else{if(!int(c.ended,c.started,b.tick)||c.status==='completed'&&c.affected===0||c.status==='no-effect'&&c.affected!==0)return false;previousEnd=c.ended;expectedReady[c.side]=c.ended+cooldown(b,c.side,entry)}
    const profile=extraProfile(entry.sequence);
-   const max=profile?profile.kind==='trap'?8:profile.kind==='area'?4096:4096+32767:entry.kind==='summon'?SUMMON_CAP[entry.sequence]:entry.kind==='freeze'?200:entry.attack;
+   const max=profile?profile.kind==='trap'?8:profile.kind==='area'?4096:profile.kind==='combo'?4096+entry.attack+50:profile.kind==='volley'||profile.kind==='burst'?4096+entry.attack:4096+32767:entry.kind==='summon'?SUMMON_CAP[entry.sequence]:entry.kind==='freeze'?200:entry.attack;
    if(c.affected>max)return false;
+   if(c.drain!==undefined&&(!c.drain||entry.kind!=='combo'||!int(c.drain.tick,c.started+1,c.ended??b.tick)||!int(c.drain.amount,0,50)||c.drain.amount>c.affected))return false;
+   if(entry.kind==='combo'&&c.status==='completed'&&c.drain===undefined&&b.result===null)return false;
    // MP is replayed against recovery pulses below; payment may use regenerated MP.
    if(entry.kind==='summon')values[c.side].spawned+=c.affected;
   }
@@ -323,11 +395,12 @@ export function validateSkills(w:CampaignWorld,b:BattleState,s?:ScenarioSource,c
    if(st.tasks.filter(t=>t.role==='root').length!==1||new Set(st.tasks.map(t=>t.id)).size!==st.tasks.length)return false;
    for(const t of st.tasks){
     if(t.serial!==active.serial||!['root','effect'].includes(t.role)||t.id!==b.id+'/skill/'+active.serial+'/'+t.role||!int(t.delay,0,3)||!int(t.remaining,0,32767)||!int(t.x,0,70)||!int(t.y,0,13))return false;
+    if(t.role==='effect'&&e.kind==='volley'?typeof t.majorHit!=='boolean':t.majorHit!==undefined)return false;
     if(t.role==='root'?(t.rootName!=='Cast:'+e.callSign||!['prepare','waiting','recover'].includes(t.phase)||t.remaining!==0):(t.rootName!==effectName(e)||t.phase!=='effect'||t.remaining<1))return false;
    }
    const root=st.tasks.find(t=>t.role==='root')!;
    if(st.tasks.length===2&&root.phase!=='waiting')return false;
-   const effect=st.tasks.find(t=>t.role==='effect');
+   const effect=st.tasks.find(t=>t.role==='effect');if(active.drain&&effect)return false;
    const profile=extraProfile(e.sequence);const limit=profile?profile.kind==='sweep'?71:profile.pulses:e.kind==='heal'?e.attack:e.kind==='summon'?SUMMON_CAP[e.sequence]:e.kind==='projectile'?71:1;
    if(effect&&(effect.remaining>limit||!profile&&e.kind!=='projectile'&&e.kind!=='freeze'&&effect.remaining+active.affected>limit||profile?.kind==='trap'&&effect.remaining+active.affected>8))return false;
   }
@@ -344,12 +417,13 @@ export function validateSkills(w:CampaignWorld,b:BattleState,s?:ScenarioSource,c
    const v=values[side],r=b.sides[side],rec=st.recovery[side],spec=recoverySpec(b,side);
    if(!rec||!int(rec.acc,0,6000)||!int(rec.hpRestored,0,b.tick)||!int(rec.mpRestored,0,b.tick))return false;
    let acc=0,mp=v.mp,mpRestored=0,pulses=0;
-   const casts=st.casts.filter(c=>c.side===side);let cursor=0;
+   const casts=st.casts.filter(c=>c.side===side),drains=st.casts.filter(c=>c.side!==side&&c.drain).map(c=>c.drain!);let cursor=0,drainCursor=0;
    for(let tick=0;tick<=b.tick;tick++){
     if(tick>0&&spec){acc+=spec.rate;if(acc>6000){acc-=6000;pulses++;if(spec.key==='mp'&&mp<v.maxMP){mp++;mpRestored++}}}
+    while(drainCursor<drains.length&&drains[drainCursor].tick===tick){const d=drains[drainCursor++];if(d.amount!==Math.min(50,mp))return false;mp-=d.amount}
     while(cursor<casts.length&&casts[cursor].started===tick){mp-=casts[cursor++].paid;if(mp<0)return false}
    }
-   if(cursor!==casts.length||rec.acc!==acc||rec.mpRestored!==mpRestored||(spec?.key==='hp'?rec.hpRestored>pulses:rec.hpRestored!==0))return false;
+   if(cursor!==casts.length||drainCursor!==drains.length||rec.acc!==acc||rec.mpRestored!==mpRestored||(spec?.key==='hp'?rec.hpRestored>pulses:rec.hpRestored!==0))return false;
    v.mp=mp;
   }
   for(const side of [0,1] as const){

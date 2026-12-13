@@ -88,7 +88,7 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
   el('magic-state').textContent=cast?'施法中：'+nameFor('magic',cast.sequence)+' · '+(cast.side===b.playerSide?'己方':'敌方')+' · '+cast.affected:'技能状态：'+(reason??'可以施展');
   const history=el('skill-history');history.replaceChildren();
   const own=b.skills.recovery[b.playerSide];line(history,'p','己方机关 '+b.skills.traps.filter(t=>t.side===b.playerSide).length+' · 被动恢复 HP '+own.hpRestored+' / MP '+own.mpRestored);
-  for(const c of b.skills.casts.slice(-3).reverse())line(history,'p',(c.side===b.playerSide?'己方 ':'敌方 ')+nameFor('magic',c.sequence)+' · '+({active:'执行中',completed:'完成','no-effect':'无效果',interrupted:'中断'}[c.status])+' · MP -'+c.paid+' · 效果 '+c.affected);
+  for(const c of b.skills.casts.slice(-3).reverse())line(history,'p',(c.side===b.playerSide?'己方 ':'敌方 ')+nameFor('magic',c.sequence)+' · '+({active:'执行中',completed:'完成','no-effect':'无效果',interrupted:'中断'}[c.status])+' · MP -'+c.paid+' · 效果 '+c.affected+(c.drain?' · 敌方MP -'+c.drain.amount:''));
   const withdrawing=b.sides[b.playerSide].orders[0]==='withdraw';
   btn('battle-run').disabled=!!b.result;btn('battle-step').disabled=!!b.result;
   btn('battle-withdraw').disabled=!!b.result||withdrawing;group.disabled=!!b.result||withdrawing;
@@ -117,7 +117,7 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
  btn('battle-withdraw').onclick=()=>command('withdraw');
  magicSelect.onchange=render;wiseSelect.onchange=render;
  btn('magic-cast').onclick=()=>{const {world:w}=get();if(!w?.battle)return;try{set(castBattleMagic(w,{...envelope(w),battleId:w.battle.id,sequence:Number(magicSelect.value)}),true);status('武将技已支付并进入执行队列')}catch(e){status(e instanceof Error?e.message:'施法失败')}};
- btn('wise-use').onclick=()=>{const {world:w}=get();if(!w?.battle)return;try{set(useBattleWise(w,{...envelope(w),battleId:w.battle.id,sequence:Number(wiseSelect.value)}),true);status('军师技已生效')}catch(e){status(e instanceof Error?e.message:'军师技失败')}};
+ btn('wise-use').onclick=()=>{const {world:w}=get();if(!w?.battle)return;try{set(useBattleWise(w,{...envelope(w),battleId:w.battle.id,sequence:Number(wiseSelect.value)}),true);status('军师技已执行（封印类结果见战斗记录）')}catch(e){status(e instanceof Error?e.message:'军师技失败')}};
  group.onchange=render;
  const timer=window.setInterval(()=>{if(running)tick(Number(speed.value))},100);
  window.addEventListener('pagehide',e=>{pause();if(!e.persisted)window.clearInterval(timer)});

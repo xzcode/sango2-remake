@@ -1,4 +1,4 @@
-import {numericWait,namedWait,magicKind,wiseSupported} from '../src/domain/skills.ts';
+import {numericWait,namedWait,magicKind,wiseSupported,applyWiseEffect,battleRandom,magicUnavailable} from '../src/domain/skills.ts';
 import {MAGIC_BINDINGS} from '../src/domain/skillBindings.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -76,8 +76,8 @@ function skillFixture(sequence:number,mp=20,attack=30,empty=false,injured=false)
 const cast=(w:CampaignWorld,sequence:number)=>castBattleMagic(w,{...env(w),battleId:w.battle!.id,sequence});
 test('skill binding directory, numeric immediate wait and exact global root-name barrier',()=>{
  assert.equal(MAGIC_BINDINGS.length,110);assert.equal(new Set(MAGIC_BINDINGS.map(x=>x[2])).size,44);
- assert.equal(MAGIC_BINDINGS.filter(x=>magicKind(x[0])!=='unsupported').length,32);
- assert.equal(Array.from({length:67},(_,i)=>i+1).filter(wiseSupported).length,33);
+ assert.equal(MAGIC_BINDINGS.filter(x=>magicKind(x[0])!=='unsupported').length,72);
+ assert.equal(Array.from({length:67},(_,i)=>i+1).filter(wiseSupported).length,37);
  const t={delay:1};assert.equal(numericWait(t),true);assert.equal(t.delay,0);assert.equal(numericWait(t),false);
  assert.equal(numericWait({delay:-1}),false);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'ProduceSoldier'),true);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'producesoldier'),false);
 });
@@ -91,7 +91,7 @@ test('magic fee and task lifecycle: learned guard, atomic payment, unsupported r
  for(let i=0;i<100&&n.battle!.skills.casts[0].status==='active';i++)n=tick(n,1);
  assert.equal(n.battle!.skills.casts[0].status,'completed');assert.equal(n.battle!.skills.casts[0].affected,30);
  assert.ok(validateBattle(n));const bad=structuredClone(n);bad.battle!.sides[0].mp++;assert.equal(validateBattle(bad),false);
- const u=skillFixture(4).w;assert.throws(()=>cast(u,4),/尚未实现/);
+ const u=skillFixture(53).w;assert.throws(()=>cast(u,53),/尚未实现/);
 });
 test('summon uses source capacity, unique new units and paid full-capacity no-effect branch',()=>{
  let n=skillFixture(5,21,0,true).w;n=cast(n,5);
@@ -158,4 +158,53 @@ test('preparation-rate modifiers affect engineering cooldown with original seven
  w=useBattleWise(w,{...env(w),battleId:w.battle!.id,sequence:52});w=cast(w,1);
  for(let i=0;i<150&&w.battle!.skills.casts[0].status==='active';i++)w=tick(w);
  assert.equal(w.battle!.skills.readyAt[0],w.battle!.skills.casts[0].ended!+10);assert.ok(validateBattle(w));
+});
+test('volley advances each wave; per-wave major-hit gate survives a save',()=>{
+ let {w,s}=skillFixture(62,26,32);
+ w.battle!.sides[1].orders.fill('hold');w=cast(w,62);
+ const waves=new Set<number>();
+ for(let i=0;i<100&&w.battle!.skills.casts[0].status==='active';i++){
+  w=tick(w);
+  const e=w.battle!.skills.tasks.find(t=>t.role==='effect');
+  if(e){waves.add(e.remaining);assert.equal(typeof e.majorHit,'boolean');assert.ok(validateBattle(w));assert.deepEqual(tick(structuredClone(w)),tick(w))}
+ }
+ assert.deepEqual([...waves],[3,2,1]);assert.equal(w.battle!.skills.casts[0].status,'completed');
+ assert.equal(w.battle!.sides[1].hp,58);assert.equal(w.battle!.skills.casts[0].affected,32);
+ assert.equal(battleCounts(w.battle!,1).total,10);assert.ok(validateBattle(w));
+ assert.equal(battleSnapshot(w,s).effects!.length,0);
+});
+test('combination executes three stages, drains current MP and rejects a corrupted ledger',()=>{
+ let {w}=skillFixture(44,50,30);
+ w.battle!.sides[1].orders.fill('hold');w=cast(w,44);
+ const seen=new Set<number>();
+ for(let i=0;i<80&&w.battle!.skills.casts[0].status==='active';i++){
+  w=tick(w);const child=w.battle!.skills.tasks.find(t=>t.role==='effect');if(child)seen.add(child.remaining);
+  assert.ok(validateBattle(w));
+ }
+ assert.deepEqual([...seen],[3,2,1]);assert.equal(w.battle!.sides[0].mp,10);
+ assert.equal(w.battle!.sides[1].hp,60);assert.equal(w.battle!.sides[1].mp,10);
+ const c=w.battle!.skills.casts[0];assert.equal(c.drain?.amount,50);assert.ok(c.affected>=80);assert.ok(validateBattle(w));
+ const bad=structuredClone(w);bad.battle!.skills.casts[0].drain!.amount=49;assert.equal(validateBattle(bad),false);
+ const missing=structuredClone(w);delete missing.battle!.skills.casts[0].drain;assert.equal(validateBattle(missing),false);
+});
+test('preparation debit ratios shorten readiness, not MP cost; seal consumes one RNG draw',()=>{
+ for(const [execute,delay] of [[61,14],[62,10],[63,5]] as const){
+  let {w}=skillFixture(1,20,30,false,true);w.battle!.sides[1].orders.fill('hold');
+  w.battle!.skills.books[0].wise=[{sequence:execute,execute,supported:true}];
+  w=useBattleWise(w,{...env(w),battleId:w.battle!.id,sequence:execute});w=cast(w,1);
+  for(let i=0;i<100&&w.battle!.skills.casts[0].status==='active';i++)w=tick(w);
+  assert.equal(w.battle!.sides[0].mp,40);
+  assert.equal(w.battle!.skills.readyAt[0],w.battle!.skills.casts[0].ended!+delay);assert.ok(validateBattle(w));
+ }
+ const observed=new Set<number>();
+ for(let seed=1;seed<150&&observed.size<3;seed++){
+  const {w}=skillFixture(1),b=w.battle!;
+  b.rng=[seed,123];b.skills.books[1].wise=[{sequence:59,execute:64,supported:true}];
+  const expected=structuredClone(b),roll=battleRandom(expected,3);if(observed.has(roll))continue;observed.add(roll);
+  applyWiseEffect(b,1,59);assert.equal(b.skills.wiseRoll[1],roll);assert.deepEqual(b.rng,expected.rng);
+  assert.ok(validateBattle(w));const before=JSON.stringify(w);
+  if(roll===0){assert.throws(()=>cast(w,1),/封印/);assert.equal(JSON.stringify(w),before)}
+  else{assert.equal(magicUnavailable(b,0,b.skills.books[0].magic[0]),null);assert.equal(cast(w,1).battle!.sides[0].mp,40)}
+ }
+ assert.equal(observed.size,3);
 });

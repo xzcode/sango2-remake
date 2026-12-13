@@ -5,7 +5,7 @@ import {mountStrategyPanel} from './strategyPanel.ts';
 import {cityCapacity} from './domain/strategy.ts';
 import {buildContent,learningSlot,FORCE_ALIASES,FORMATION_ALIASES} from './domain/general.ts';
 import {loadSource,type SourceBundle} from './data/source.ts';
-import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,LEGACY_CAMPAIGN_SAVE,LEGACY_V5_SAVE,LEGACY_V4_SAVE,LEGACY_V3_SAVE,LEGACY_V2_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
+import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,LEGACY_CAMPAIGN_SAVE,LEGACY_V6_SAVE,LEGACY_V5_SAVE,LEGACY_V4_SAVE,LEGACY_V3_SAVE,LEGACY_V2_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
 import {campaignSnapshot} from './render/campaignSnapshot.ts';
 import type {RenderSnapshot} from './render/contracts.ts';
 export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|null)=>void,status:(message:string)=>void){
@@ -118,7 +118,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
   });
   btn('campaign-load').addEventListener('click',()=>{
     strategy.pause();battle.pause();
-    try{const raw=localStorage.getItem(CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_V5_SAVE)??localStorage.getItem(LEGACY_V4_SAVE)??localStorage.getItem(LEGACY_V3_SAVE)??localStorage.getItem(LEGACY_V2_SAVE);if(!bundle||!raw){if(localStorage.getItem('sango2-remake.campaign.v1'))throw Error('旧v1存档未迁移，需重新新建');throw Error('缺少来源或存档')}const next=decodeCampaign(raw,bundle,list);world=next;search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已恢复历史世界')}catch(e){status('读取失败，当前世界保持：'+(e instanceof Error?e.message:'无效存档'))}
+    try{const raw=localStorage.getItem(CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_CAMPAIGN_SAVE)??localStorage.getItem(LEGACY_V6_SAVE)??localStorage.getItem(LEGACY_V5_SAVE)??localStorage.getItem(LEGACY_V4_SAVE)??localStorage.getItem(LEGACY_V3_SAVE)??localStorage.getItem(LEGACY_V2_SAVE);if(!bundle||!raw){if(localStorage.getItem('sango2-remake.campaign.v1'))throw Error('旧v1存档未迁移，需重新新建');throw Error('缺少来源或存档')}const next=decodeCampaign(raw,bundle,list);world=next;search.value='';selectedCity=null;selectedGeneral=null;el('general-details').replaceChildren();render();status('已恢复历史世界')}catch(e){status('读取失败，当前世界保持：'+(e instanceof Error?e.message:'无效存档'))}
   });
   btn('campaign-save').addEventListener('click',()=>{
     try{const s=active();if(!bundle||!world||!s)return;localStorage.setItem(CAMPAIGN_SAVE,encodeCampaign(world,bundle,s));status('已保存历史世界')}catch{status('保存失败，当前世界保持')}

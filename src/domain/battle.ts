@@ -1,9 +1,9 @@
-import {newSkills,queueMagic,advanceSkillTasks,advanceTraps,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
+import {newSkills,battleRandom,queueMagic,advanceSkillTasks,advanceTraps,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
 import type {ContentCatalog} from './general.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import {inspectEncounter} from './strategy.ts';
 
-export const BATTLE_RULES='m5-grid-skill-tasks-v2';
+export const BATTLE_RULES='m5-grid-skill-tasks-v3';
 export const COLS=71,ROWS=14,MAX_SOLDIERS=200,BATTLE_LIMIT=1200;
 export type Side=0|1;
 export type Order='hold'|'advance'|'charge'|'back'|'spread'|'converge'|'follow'|'withdraw';
@@ -96,16 +96,12 @@ export function migrateBattleSkills(w:CampaignWorld,s:ScenarioSource,catalog:Con
  for(const side of b.sides){const r=w.generals.find(g=>g.id===side.generalId)?.runtime;if(!r)throw Error('invalid legacy general');side.maxHP=r.maxHP;side.maxMP=r.maxMP;side.hitBonus=0}
  b.skills=newSkills(w,s,b,catalog);
 }
-export function migrateV6Battle(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog){
+export function migrateV6Battle(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog,version=6){
  const b=w.battle;if(!b)return;
- if(b.rules!=='m5-grid-skill-tasks-v1')throw Error('invalid v6 battle rules');
+ if(b.rules!==(version===6?'m5-grid-skill-tasks-v1':'m5-grid-skill-tasks-v2'))throw Error('invalid legacy battle rules');
  upgradeSkillState(w,s,b,catalog);b.rules=BATTLE_RULES;
 }
-function rand(b:BattleState,bound:number):number{
- if(bound===0)return 0;let [a,c]=b.rng;a=(a+1)>>>0;c=(c-1)>>>0;
- const r=a&31;c=((c>>>r)+(c<<((32-r)&31)))>>>0;const l=c&31;a=((a<<l)+(a>>>((32-l)&31)))>>>0;
- b.rng=[a,c];return ((a+c)>>>0)%bound;
-}
+const rand=battleRandom;
 export function hitThreshold(attacker:Unit,target:Unit,sides:BattleState['sides']){
  const a=sides[attacker.side],d=sides[target.side];let t=attacker.kind==='general'?(target.kind==='general'?150+Math.trunc((a.str-d.str)/2):150+Math.trunc(a.str/(target.troopClass===2?3:2))):target.kind==='general'?150-Math.trunc(d.str*20/100):a.attackIndex;
  if(attacker.kind==='general')t+=a.hitBonus;

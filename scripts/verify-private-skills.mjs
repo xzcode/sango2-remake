@@ -6,7 +6,8 @@ import {scenarios,startCampaign,cityRoster,encodeCampaign,decodeCampaign} from '
 import {buildContent,threshold,learningSlot} from '../src/domain/general.ts';
 import {dispatchArmy,advanceStrategy,planRoute,prepareEncounter} from '../src/domain/strategy.ts';
 import {startBattle,castBattleMagic,useBattleWise,advanceBattle,battleCounts,validateBattle} from '../src/domain/battle.ts';
-import {buildSkillDirectory} from '../src/domain/skills.ts';
+import {buildSkillDirectory,newSkills,applyWiseEffect} from '../src/domain/skills.ts';
+import {isBatch3Magic} from '../src/domain/skillProfiles.ts';
 const root=process.argv[2];if(!root)throw Error('provide authorized source directory');
 const bundle=await loadSource(Object.keys(SOURCE_HASHES).map(name=>({name:path.basename(name),async bytes(){const b=await fs.readFile(path.join(root,name));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}})));
 const catalog=buildContent(bundle),list=scenarios(bundle),directory=buildSkillDirectory(catalog);
@@ -50,12 +51,26 @@ function caseFor(kind,sequence,mode='normal'){
  w=dispatchArmy(w,s,{...env(w),fromCityId:from,destinationCityId:to,memberIds:[g.id],money:0});
  for(let i=0;i<100&&!w.strategy.encounters.length;i++)w=advanceStrategy(w,s,120);
  const e=w.strategy.encounters[0];assert.ok(e);w=prepareEncounter(w,{...env(w),encounterId:e.id});
- w=startBattle(w,s,{...env(w),encounterId:e.id,generalId:g.id,formation:r.formationSelected},catalog);
+ const ready=w;
+ const enter=()=>startBattle(ready,s,{...env(ready),encounterId:e.id,generalId:g.id,formation:r.formationSelected},catalog);
+ w=enter();
+ if(mode==='v7'){
+  w=startBattle(ready,s,{...env(ready),encounterId:e.id,generalId:g.id,formation:r.formationSelected});
+  w.battle.skills=newSkills(ready,s,w.battle,catalog);
+  const npc=1-w.battle.playerSide;
+  const choice=w.battle.skills.books[npc].wise.find(e=>e.supported&&!(e.execute>=61&&e.execute<=64));
+  if(choice)applyWiseEffect(w.battle,npc,choice.sequence);
+ }
+ // Controlled executor verification excludes a successful enemy seal.
+ if(kind==='magic'&&w.battle.skills.wiseRoll[1-w.battle.playerSide]===0){
+  for(let i=1;i<100&&w.battle.skills.wiseRoll[1-w.battle.playerSide]===0;i++){ready.civic.rng=[i,123];w=enter()}
+ }
+ if(kind==='magic'&&isBatch3Magic(sequence))w.battle.sides[1-w.battle.playerSide].orders.fill('hold');
  assert.ok(validateBattle(w,s,catalog));return {w,s,controlled:level>p.level};
 }
 const cast=(w,sequence)=>castBattleMagic(w,{...env(w),battleId:w.battle.id,sequence});
 const advance=(w,steps)=>advanceBattle(w,{...env(w),battleId:w.battle.id,steps});
-let magicCases=0,wiseCases=0,controlled=0,taskRoundTrips=0,completed=0,noEffect=0,damage=0,summoned=0,healed=0,frozen=0,areaEffects=0,trapsPlaced=0;
+let magicCases=0,wiseCases=0,controlled=0,taskRoundTrips=0,completed=0,noEffect=0,damage=0,summoned=0,healed=0,frozen=0,areaEffects=0,trapsPlaced=0,volleyEffects=0,burstEffects=0,comboDrain=0,childRoundTrips=0;
 const unavailable=[];
 for(const e of directory.magic.filter(e=>e.kind!=='unsupported')){
  const x=caseFor('magic',e.sequence,e.kind==='heal'?'injured':e.kind==='summon'?'empty':'normal');
@@ -67,7 +82,14 @@ for(const e of directory.magic.filter(e=>e.kind!=='unsupported')){
  assert.throws(()=>cast(w,e.sequence));assert.equal(JSON.stringify(x.w),before);
  w=advance(w,1);const restored=decodeCampaign(encodeCampaign(w,bundle,s),bundle,list);
  assert.deepEqual(restored,w);assert.deepEqual(advance(restored,3),advance(w,3));taskRoundTrips++;
- for(let i=0;i<300&&w.battle.skills.casts[0].status==='active';i++)w=advance(w,1);
+ let childChecked=false;
+ for(let i=0;i<300&&w.battle.skills.casts[0].status==='active';i++){
+  w=advance(w,1);
+  if(!childChecked&&w.battle.skills.tasks.some(t=>t.role==='effect')){
+   const resume=decodeCampaign(encodeCampaign(w,bundle,s),bundle,list);assert.deepEqual(resume,w);
+   assert.deepEqual(advance(resume,2),advance(w,2));childRoundTrips++;childChecked=true;
+  }
+ }
  const c=w.battle.skills.casts[0];assert.notEqual(c.status,'active');
  assert.ok(validateBattle(w,s,catalog));assert.deepEqual(decodeCampaign(encodeCampaign(w,bundle,s),bundle,list),w);
  magicCases++;controlled+=Number(x.controlled);completed+=Number(c.status==='completed');noEffect+=Number(c.status==='no-effect');
@@ -76,6 +98,9 @@ for(const e of directory.magic.filter(e=>e.kind!=='unsupported')){
  if(e.kind==='summon'){summoned+=c.affected;assert.ok(c.affected>0)}
  if(e.kind==='freeze')frozen+=c.affected;
  if(['area','sweep','strike'].includes(e.kind)){areaEffects+=c.affected;assert.ok(c.affected>0)}
+ if(e.kind==='volley'){volleyEffects+=c.affected;assert.ok(c.affected>0,'volley '+e.sequence+' did not affect targets')}
+ if(e.kind==='burst'){burstEffects+=c.affected;assert.ok(c.affected>0,'burst '+e.sequence+' did not affect targets')}
+ if(e.kind==='combo'){assert.ok(c.affected>0);assert.ok(c.drain);comboDrain+=c.drain.amount}
  if(e.kind==='trap'){trapsPlaced+=c.affected;assert.equal(c.affected,8);assert.ok(w.battle.skills.traps.length>0)}
  console.log('MAGIC '+e.sequence+' '+e.kind+' '+c.status+' affected '+c.affected);
 }
@@ -108,8 +133,25 @@ for(const book of v6.battle.skills.books){
  for(const e of book.magic)if(!previousMagic.has(e.sequence))e.kind='unsupported';
  for(const e of book.wise)e.supported=e.execute>=15&&e.execute<=29||e.execute>=41&&e.execute<=43||e.execute>=58&&e.execute<=60;
 }
-delete v6.battle.skills.traps;delete v6.battle.skills.recovery;
+delete v6.battle.skills.traps;delete v6.battle.skills.recovery;delete v6.battle.skills.wiseRoll;
 const v7=decodeCampaign(JSON.stringify({format:'sango2-remake-campaign',version:6,world:v6}),bundle,list);
 assert.deepEqual(v7,oldActive);assert.deepEqual(advance(v7,8),advance(oldActive,8));
-console.log(JSON.stringify({sourceMagic:110,sourceWise:67,sourceFamilies:44,magicCases,wiseCases,controlled,taskRoundTrips,completed,noEffect,damage,summoned,healed,frozen,areaEffects,trapsPlaced,unavailable,scope:'source-backed controlled remake skill cases; not native script execution'}));
-assert.equal(magicCases,32);assert.equal(wiseCases,33);assert.ok(healed>0&&summoned>0&&damage>0&&frozen>0&&areaEffects>0&&trapsPlaced===24);
+// V7 mid-cast migration retains existing trap state, phase and contact counters.
+const oldTrap=caseFor('magic',12,'v7');
+const prior=advance(cast(oldTrap.w,12),8);
+assert.ok(prior.battle.skills.traps.length&&prior.battle.skills.tasks.length);
+const prev7=structuredClone(prior);prev7.battle.rules='m5-grid-skill-tasks-v2';prev7.battle.skills.rules='m5-source-bindings-bounded-effects-v2';
+for(const book of prev7.battle.skills.books){
+ for(const e of book.magic)if(isBatch3Magic(e.sequence))e.kind='unsupported';
+ for(const e of book.wise)if(e.execute>=61&&e.execute<=64)e.supported=false;
+}
+for(const side of [0,1]){
+ const e=prev7.battle.skills.books[side].wise.find(e=>e.sequence===prev7.battle.skills.wiseUsed[side]);
+ assert.ok(!e||e.supported,'fixture used post-V7 wise effect');
+}
+delete prev7.battle.skills.wiseRoll;
+const v8=decodeCampaign(JSON.stringify({format:'sango2-remake-campaign',version:7,world:prev7}),bundle,list);
+assert.deepEqual(v8,prior);assert.deepEqual(advance(v8,8),advance(prior,8));
+console.log('V7 active trap migration passed');
+console.log(JSON.stringify({sourceMagic:110,sourceWise:67,sourceFamilies:44,magicCases,wiseCases,controlled,taskRoundTrips,completed,noEffect,damage,summoned,healed,frozen,areaEffects,trapsPlaced,volleyEffects,burstEffects,comboDrain,childRoundTrips,unavailable,scope:'source-backed controlled remake skill cases; not native script execution'}));
+assert.equal(magicCases,72);assert.equal(wiseCases,37);assert.ok(volleyEffects>0&&burstEffects>0&&comboDrain>0);assert.ok(healed>0&&summoned>0&&damage>0&&frozen>0&&areaEffects>0&&trapsPlaced===24);

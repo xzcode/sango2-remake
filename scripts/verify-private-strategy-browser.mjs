@@ -61,7 +61,7 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('#army-list button').length===1);
  await page.locator('#strategy-step').click();assert.match(await page.locator('#strategy-clock').innerText(),/逻辑时间 1/);
  await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
- const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v7')).world);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v8')).world);
  assert.equal(saved.strategy.armies.length,1);
  await page.locator('#campaign-new').click();await page.locator('#campaign-load').click();
  await page.waitForFunction(()=>document.querySelectorAll('#army-list button').length===1);
@@ -74,7 +74,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#army-progress')===null&&document.querySelectorAll('#army-list button').length===0,undefined,{timeout:60000});
  await page.locator('#strategy-run').click();
  await page.locator('#campaign-save').click();
- const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v7')).world);
+ const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v8')).world);
  assert.equal(after.worldId,saved.worldId);assert.ok(!after.strategy.armies.some(a=>a.id===saved.strategy.armies[0].id));
  const g=after.generals.find(x=>x.id===saved.strategy.armies[0].memberIds[0]);
  assert.ok(g.cityId.endsWith('/'+p.to.sourceId));assert.equal(g.armyId,null);
