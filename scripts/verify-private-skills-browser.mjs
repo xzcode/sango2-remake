@@ -83,7 +83,7 @@ try{
  }
  await tab('battle');await page.locator('#battle-speed').selectOption('12');await tab('battle');await page.locator('#battle-run').click();
  await page.waitForFunction(()=>document.querySelector('#skill-history')?.textContent?.match(/完成|无效果|中断/),undefined,{timeout:60000});
- if(await page.locator('#battle-run').isEnabled()&&await page.locator('#battle-run').innerText()==='暂停战斗时间')await tab('battle');await page.locator('#battle-run').click();
+ if(await page.locator('#battle-run').isEnabled()&&await page.locator('#battle-run').innerText()==='暂停战斗时间'){await tab('battle');await page.locator('#battle-run').click()}
  await menu();await page.locator('#campaign-save').click();
  const afterSkill=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
  assert.notEqual(afterSkill.battle.skills.casts[0].status,'active');assert.equal(afterSkill.battle.skills.casts[0].paid,target.entry.mp);

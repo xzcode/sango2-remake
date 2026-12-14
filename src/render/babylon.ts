@@ -1,4 +1,7 @@
-import {paintEntity,paintTerrain,entityColor,TEAM_COLORS} from './art.ts';
+import {animationFrame,artHash,poseFor,skillArt,unitVisualKey,type UnitAction} from './visualProfiles.ts';
+import {paintCharacter,paintSkill} from './characterArt.ts';
+import {makeUnitPose} from './unitModels.ts';
+import {paintEntity,paintTerrain,entityColor} from './art.ts';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
@@ -14,7 +17,7 @@ import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
 import '@babylonjs/core/Culling/ray';
 import type {RenderEntity,RenderEffect,RenderMode,RenderSnapshot,SceneRenderer} from './contracts.ts';
 
-const teamColor=(side:0|1|2)=>Color3.FromHexString(TEAM_COLORS[side]);
+type Motion={x:number;z:number;tx:number;tz:number;meshes:Mesh[];scales:Vector3[];entity:RenderEntity;actionSince:number;phase:number;frameKey:string;facing:1|-1};
 export class BabylonSceneRenderer implements SceneRenderer {
   private readonly engine:Engine;
   private scene:Scene|null=null;
@@ -36,8 +39,12 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private readonly down=(e:PointerEvent)=>{if(e.button!==2||this.mode==='full-3d'||!this.camera)return;this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);e.preventDefault()};
   private readonly move=(e:PointerEvent)=>{if(!this.drag||this.drag.id!==e.pointerId||!this.camera)return;const d=this.drag,scale=(this.camera.orthoTop??16)*2/Math.max(1,this.canvas.clientHeight);this.camera.target.x=Math.max(-24,Math.min(24,this.camera.target.x-(e.clientX-d.x)*scale));this.camera.target.z=Math.max(-17,Math.min(17,this.camera.target.z+(e.clientY-d.y)*scale/Math.max(.65,Math.cos(this.camera.beta))));d.x=e.clientX;d.y=e.clientY;this.camera.setTarget(this.camera.target)};
   private readonly up=(e:PointerEvent)=>{if(this.drag?.id===e.pointerId){this.drag=null;if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId)}};
-  private motion=new Map<string,{x:number;z:number;tx:number;tz:number;meshes:Mesh[];scales:Vector3[]}>();
-  private troopTemplates=new Map<string,Mesh>();
+  private motion=new Map<string,Motion>();
+  private spriteFrames=new Map<string,StandardMaterial>();
+  private modelFrames=new Map<string,Mesh>();
+  private skillMaterials=new Map<string,StandardMaterial>();
+  private unitMaterial:StandardMaterial|null=null;
+  private planeTemplate:Mesh|null=null;
   private effectMeshes=new Map<string,Mesh>();
   private disposed=false;
   private readonly observer:ResizeObserver;
@@ -62,34 +69,72 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(next===this.key&&this.scene){
       for(const e of snapshot.entities){
         let m=this.motion.get(e.id);
-        if(!m&&snapshot.scene==='battle'){this.addMotionEntity(this.scene,e,this.mode==='full-3d',true);m=this.motion.get(e.id)}
+        if(!m&&snapshot.scene==='battle'&&e.visible!==false){this.addMotionEntity(this.scene,e,this.mode==='full-3d',true);m=this.motion.get(e.id)}
         if(m){m.tx=e.x;m.tz=e.z;if(snapshot.scene==='battle')this.updateAction(m,e)}
       }
       if(snapshot.scene==='battle'){
         const present=new Set(snapshot.entities.map(e=>e.id));
-        for(const [id,m] of this.motion)if(!present.has(id)){for(const mesh of m.meshes)mesh.setEnabled(false)}
+        for(const [id,m] of this.motion)if(!present.has(id)){for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
         this.syncEffects(snapshot.effects??[]);
       }
       return;
     }
     this.key=next;this.rebuild();
   }
-  private updateAction(m:{meshes:Mesh[];scales:Vector3[]},e:RenderEntity){
-    for(const [i,mesh] of m.meshes.entries()){
+  private updateAction(m:Motion,e:RenderEntity){
+    if(m.entity.action!==e.action||m.entity.visible!==e.visible){m.actionSince=performance.now();m.frameKey=''}
+    const dx=e.x-m.entity.x;
+    if(e.action==='move'&&Math.abs(dx)>.001)m.facing=dx>0?1:-1;
+    else if(e.action==='attack'&&e.facing)m.facing=e.facing;
+    m.entity=e;
+    for(const mesh of m.meshes){
       mesh.setEnabled(e.visible!==false);mesh.isPickable=e.action!=='dead'&&e.visible!==false;
-      mesh.visibility=e.action==='dead'?.32:e.action==='pain'?.65:1;
-      mesh.scaling.copyFrom(m.scales[i]);
-      if(e.action==='attack')mesh.scaling.y*=1.13;
-      if(e.action==='dead')mesh.scaling.y*=.34;
+      mesh.visibility=e.action==='dead'?.68:e.action==='pain'?.84:1;
+    }
+  }
+  private spriteFrame(e:RenderEntity,action:UnitAction,frame:number,facing:1|-1){
+    if(!this.scene)throw Error('no presentation scene');
+    const key=unitVisualKey(e)+':'+action+':'+frame+':'+facing;
+    let mat=this.spriteFrames.get(key);
+    if(!mat){
+      const texture=new DynamicTexture('unit-frame:'+key,{width:256,height:256},this.scene,false);
+      texture.hasAlpha=true;paintCharacter(texture.getContext() as unknown as CanvasRenderingContext2D,e,poseFor(action,frame,facing));texture.update();
+      mat=new StandardMaterial('unit-sprite:'+key,this.scene);mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.diffuseColor=Color3.Black();mat.emissiveColor=Color3.White();mat.disableLighting=true;mat.backFaceCulling=false;
+      this.spriteFrames.set(key,mat);
+    }
+    return mat;
+  }
+  private modelFrame(e:RenderEntity,action:UnitAction,frame:number){
+    if(!this.scene)throw Error('no presentation scene');
+    const key=unitVisualKey(e)+':'+action+':'+frame;
+    let mesh=this.modelFrames.get(key);
+    if(!mesh){mesh=makeUnitPose(this.scene,e,poseFor(action,frame,1));this.modelFrames.set(key,mesh)}
+    return mesh;
+  }
+  private updatePose(m:Motion,now:number){
+    const e=m.entity;if(e.kind==='army'||e.kind==='city'||e.visible===false)return;
+    const action=e.action??'idle',frame=animationFrame(action,now-m.actionSince,m.phase),full=this.mode==='full-3d';
+    const key=unitVisualKey(e)+':'+action+':'+frame+':'+m.facing;
+    if(key===m.frameKey)return;
+    m.frameKey=key;
+    for(const mesh of m.meshes){
+      if(full){
+        const pose=this.modelFrame(e,action,frame);pose.geometry?.applyToMesh(mesh);
+        mesh.rotation.y=m.facing===1?0:Math.PI;
+        mesh.rotation.z=action==='dead'?(m.facing===1?-1:1)*Math.PI*.45:0;
+        mesh.position.y=action==='dead'?.13:0;
+      }else mesh.material=this.spriteFrame(e,action,frame,m.facing);
     }
   }
   private animateArmies(){
-    const fraction=Math.min(1,this.engine.getDeltaTime()/85);
+    const fraction=Math.min(1,this.engine.getDeltaTime()/85),now=performance.now();
     for(const m of this.motion.values()){
       const dx=(m.tx-m.x)*fraction,dz=(m.tz-m.z)*fraction;
-      if(Math.abs(dx)+Math.abs(dz)<0.00001)continue;
-      m.x+=dx;m.z+=dz;
-      for(const mesh of m.meshes){mesh.position.x+=dx;mesh.position.z+=dz}
+      if(Math.abs(dx)+Math.abs(dz)>=0.00001){
+        m.x+=dx;m.z+=dz;
+        for(const mesh of m.meshes){mesh.position.x+=dx;mesh.position.z+=dz}
+      }
+      this.updatePose(m,now);
     }
   }
   resize(){
@@ -149,8 +194,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private animateEffects(){
     const t=performance.now()/1000;
     for(const m of this.effectMeshes.values()){
-      if(m.metadata?.pulse){const scale=1+.09*Math.sin(t*5+(m.metadata.phase??0));m.scaling.set(scale,1,scale)}
-      if(m.metadata?.spin)m.rotation.y=t*1.7;
+      if(m.metadata?.pulse){const scale=1+.09*Math.sin(t*5+(m.metadata.phase??0));m.scaling.set(scale,scale,1)}
+      if(m.metadata?.spin)m.rotation.z=t*1.7;
     }
   }
   dispose(){
@@ -221,24 +266,17 @@ export class BabylonSceneRenderer implements SceneRenderer {
     }
   }
   private battleModel(scene:Scene,e:RenderEntity,full:boolean){
-    if(e.kind==='general'){
-      if(full)this.model(scene,e);else{const m=this.billboard(scene,e);m.scaling.setAll(.56);m.position.y=.9}
-      return;
-    }
-    const key=e.side+':'+e.troopClass+':'+full,template=this.troopTemplates.get(key);
     let mesh:Mesh;
-    if(template){mesh=template.clone('soldier:'+e.id,null,true);mesh.setEnabled(true);mesh.scaling.setAll(full?1:.42)}
-    else if(full){
-      const parts:Mesh[]=[];
-      const box=(w:number,h:number,d:number,x:number,y:number,z:number)=>{const m=MeshBuilder.CreateBox('troop-part',{width:w,height:h,depth:d},scene);m.position.set(x,y,z);parts.push(m)};
-      box(.27,.28,.21,0,.35,0);box(.12,.24,.15,-.075,.12,0);box(.12,.24,.15,.075,.12,0);
-      const head=MeshBuilder.CreateSphere('troop-head',{diameter:.18,segments:6},scene);head.position.y=.55;parts.push(head);
-      box(.035,.65,.035,.18,.39,0);if(e.troopClass===2)box(.17,.24,.06,-.18,.35,.06);
-      mesh=Mesh.MergeMeshes(parts,true,true,undefined,false,false)!;mesh.name='soldier:'+e.id;
-      mesh.material=this.material(scene,'soldier-team:'+key,teamColor(e.side));
-      this.troopTemplates.set(key,mesh);
+    if(full){
+      const template=this.modelFrame(e,e.action??'idle',0);
+      mesh=template.clone('unit:'+e.id,null,true);mesh.setEnabled(true);mesh.rotation.set(0,e.facing===-1?Math.PI:0,0);
+      if(!this.unitMaterial){this.unitMaterial=this.material(scene,'unit-vertex-color',Color3.White());this.unitMaterial.emissiveColor=new Color3(.11,.11,.09)}
+      mesh.material=this.unitMaterial;mesh.position.y=0;
     }else{
-      mesh=this.billboard(scene,e);mesh.scaling.setAll(.42);mesh.position.y=.42;this.troopTemplates.set(key,mesh);
+      if(!this.planeTemplate){this.planeTemplate=MeshBuilder.CreatePlane('unit-plane-template',{size:1},scene);this.planeTemplate.isPickable=false;this.planeTemplate.setEnabled(false)}
+      mesh=this.planeTemplate.clone('unit:'+e.id,null,true);mesh.setEnabled(true);mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;
+      mesh.material=this.spriteFrame(e,e.action??'idle',0,e.facing??(e.side===0?1:-1));
+      mesh.scaling.setAll(e.kind==='general'?2.05:1.15);mesh.position.y=e.kind==='general'?.82:.47;
     }
     mesh.position.x=e.x;mesh.position.z=e.z;this.tag(mesh,e);
   }
@@ -247,22 +285,33 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(battle)this.battleModel(scene,e,full);else if(full)this.model(scene,e);else this.billboard(scene,e);
     if(e.kind==='army'||battle){
       const meshes=scene.meshes.slice(before).filter((m):m is Mesh=>m instanceof Mesh&&m.metadata?.entityId===e.id);
-      const motion={x:e.x,z:e.z,tx:e.x,tz:e.z,meshes,scales:meshes.map(m=>m.scaling.clone())};
-      this.motion.set(e.id,motion);if(battle)this.updateAction(motion,e);
+      const motion:Motion={x:e.x,z:e.z,tx:e.x,tz:e.z,meshes,scales:meshes.map(m=>m.scaling.clone()),entity:e,actionSince:performance.now(),phase:artHash(e.id)%480,frameKey:'',facing:e.facing??(e.side===0?1:-1)};
+      this.motion.set(e.id,motion);if(battle){this.updateAction(motion,e);this.updatePose(motion,performance.now())}
     }
   }
   private syncEffects(effects:readonly RenderEffect[]){
     if(!this.scene)return;
     const active=new Set(effects.map(e=>e.id));
-    for(const [id,m] of this.effectMeshes)if(!active.has(id)){m.material?.dispose();m.dispose();this.effectMeshes.delete(id)}
+    for(const [id,m] of this.effectMeshes)if(!active.has(id)){m.dispose();this.effectMeshes.delete(id)}
     for(const e of effects){
+      const profile=skillArt(e);
       let m=this.effectMeshes.get(e.id);
       if(!m){
-        m=e.kind==='hazard'?MeshBuilder.CreateTorus('skill:'+e.id,{diameter:3.2,thickness:.15,tessellation:32},this.scene):e.kind==='charge'?MeshBuilder.CreateBox('skill:'+e.id,{width:1.05,height:.45,depth:.72},this.scene):e.kind==='duel'?MeshBuilder.CreateBox('skill:'+e.id,{width:.14,height:1.1,depth:.14},this.scene):e.kind==='trap'?MeshBuilder.CreateBox('skill:'+e.id,{width:.72,height:.26,depth:.72},this.scene):e.kind==='volley'?MeshBuilder.CreateBox('skill:'+e.id,{width:.85,height:.12,depth:.12},this.scene):e.kind==='projectile'||e.kind==='sweep'?MeshBuilder.CreateSphere('skill:'+e.id,{diameter:.36,segments:8},this.scene):MeshBuilder.CreateTorus('skill:'+e.id,{diameter:e.kind==='freeze'?2.8:e.kind==='summon'?2.1:e.kind==='area'||e.kind==='strike'||e.kind==='burst'||e.kind==='combo'||e.kind==='orbit'?2.4:1.5,thickness:.12,tessellation:24},this.scene);
-        const color=e.kind==='heal'?new Color3(.35,1,.55):e.kind==='freeze'?new Color3(.4,.8,1):e.kind==='trap'?new Color3(.62,.42,.22):e.kind==='hazard'?new Color3(.95,.22,.08):e.kind==='charge'?new Color3(.85,.42,.1):e.kind==='duel'?new Color3(.7,.9,1):e.kind==='orbit'?new Color3(1,.42,.72):e.kind==='combo'?new Color3(.95,.3,1):e.kind==='burst'?new Color3(1,.45,.12):e.kind==='volley'?new Color3(1,.85,.42):e.kind==='sweep'||e.kind==='strike'?new Color3(1,.32,.12):e.kind==='area'?new Color3(.75,.48,1):e.kind==='projectile'?new Color3(1,.65,.18):new Color3(.98,.88,.45);
-        const mat=new StandardMaterial('skill-material:'+e.id,this.scene);mat.emissiveColor=color;mat.disableLighting=true;mat.alpha=.84;m.material=mat;m.isPickable=false;m.metadata={pulse:['cast','heal','summon','freeze','area','burst','combo','orbit','hazard'].includes(e.kind),spin:['orbit','combo','cast'].includes(e.kind),phase:this.effectMeshes.size*.45};this.effectMeshes.set(e.id,m);
+        const key=profile.family+':'+profile.motif+':'+(e.facing??1);
+        let mat=this.skillMaterials.get(key);
+        if(!mat){
+          const texture=new DynamicTexture('skill-frame:'+key,{width:256,height:256},this.scene,false);texture.hasAlpha=true;
+          const c=texture.getContext() as unknown as CanvasRenderingContext2D;paintSkill(c,profile);
+          if(e.facing===-1&&!profile.ground){const copy=document.createElement('canvas');copy.width=copy.height=256;copy.getContext('2d')!.drawImage(c.canvas,0,0);c.clearRect(0,0,256,256);c.save();c.translate(256,0);c.scale(-1,1);c.drawImage(copy,0,0);c.restore()}
+          texture.update();mat=new StandardMaterial('skill-art:'+key,this.scene);
+          mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.diffuseColor=Color3.Black();mat.emissiveColor=Color3.White();mat.disableLighting=true;mat.backFaceCulling=false;mat.alpha=.95;
+          this.skillMaterials.set(key,mat);
+        }
+        m=MeshBuilder.CreatePlane('skill:'+e.id,{size:profile.scale},this.scene);m.material=mat;m.isPickable=false;
+        if(profile.ground)m.rotation.x=Math.PI/2;else m.billboardMode=Mesh.BILLBOARDMODE_ALL;
+        m.metadata={pulse:true,spin:profile.spin,ground:profile.ground,phase:this.effectMeshes.size*.45,visualFamily:profile.family};this.effectMeshes.set(e.id,m);
       }
-      m.position.set(e.x,e.kind==='projectile'||e.kind==='sweep'||e.kind==='volley'?.65:e.kind==='trap'?.13:e.kind==='charge'?.24:e.kind==='duel'?.55:.08,e.z);
+      m.position.set(e.x,profile.ground?.15:e.kind==='projectile'||e.kind==='volley'||e.kind==='sweep'?.65:.8,e.z);
     }
   }
   private rebuild(){
@@ -272,7 +321,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
-    this.scene?.dispose();this.motion.clear();this.troopTemplates.clear();this.effectMeshes.clear();this.selectionRing=null;
+    this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);
     s.clearColor=new Color4(.075,.105,.092,1);
     const classic=this.mode==='classic-2d', full=this.mode==='full-3d';
@@ -284,11 +333,11 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(full){camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.35;camera.wheelPrecision=12;camera.panningSensibility=85;camera.attachControl(this.canvas,true)}
     if(prior){camera.setTarget(prior.target);camera.alpha=prior.alpha;camera.beta=prior.beta;camera.radius=prior.radius}
     const light=new HemisphericLight('ambient',new Vector3(.3,1,.4),s);light.intensity=.94;
-    const strategy=this.snapshot.scene==='strategy',battle=this.snapshot.scene==='battle';
+    const strategy=this.snapshot.scene==='strategy',battle=this.snapshot.scene==='battle'||this.snapshot.scene==='battle-preview';
     const ground=MeshBuilder.CreateGround('ground',{width:46,height:30},s);ground.isPickable=false;
     const terrain=new DynamicTexture('painted-terrain',{width:1024,height:768},s,false);
     paintTerrain(terrain.getContext() as unknown as CanvasRenderingContext2D,1024,768,strategy?'strategy':this.snapshot.terrain==='city'?'city':'field');terrain.update();
-    const terrainMat=new StandardMaterial('terrain-art',s);terrainMat.diffuseColor=Color3.Black();terrainMat.emissiveTexture=terrain;terrainMat.emissiveColor=Color3.White();terrainMat.specularColor=Color3.Black();terrainMat.disableLighting=true;ground.material=terrainMat;
+    const terrainMat=new StandardMaterial('terrain-art',s);terrainMat.diffuseTexture=terrain;terrainMat.diffuseColor=Color3.White();terrainMat.emissiveColor=Color3.Black();terrainMat.specularColor=Color3.Black();ground.material=terrainMat;
     if(battle&&this.snapshot.terrain==='city'){
       const wallMat=this.material(s,'fort-wall',new Color3(.48,.44,.33)),roofMat=this.material(s,'fort-tile',new Color3(.22,.30,.27));
       const wall=MeshBuilder.CreateBox('distant-city-wall',{width:1.1,height:1.75,depth:26},s);wall.position.set(22.7,.875,0);wall.material=wallMat;wall.isPickable=false;
@@ -305,7 +354,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       const bed=MeshBuilder.CreateTube('route-bed',{path:pts,radius:.085,tessellation:5},s);bed.material=roadBed;bed.isPickable=false;
       const path=MeshBuilder.CreateTube('route',{path:pts.map(p=>new Vector3(p.x,.105,p.z)),radius:.044,tessellation:5},s);path.material=roadMaterial;path.isPickable=false;
     }
-    for(const e of entities)this.addMotionEntity(s,e,full,battle);
+    for(const e of entities)if(!battle||e.visible!==false)this.addMotionEntity(s,e,full,battle);
     if(battle)this.syncEffects(this.snapshot.effects??[]);
     s.onPointerObservable.add(info=>{
       if(info.type!==PointerEventTypes.POINTERPICK||info.event.button!==0)return;

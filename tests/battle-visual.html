@@ -1,1 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Battle renderer check</title></head><body><div style="width:1000px;height:560px"><canvas id="battle-canvas" style="width:100%;height:100%;display:block"></canvas></div></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Battle renderer check</title></head><body><div style="width:1000px;height:560px"><canvas id="battle-canvas" style="width:100%;height:100%;display:block"></canvas></div><script type="module">
+import { BabylonSceneRenderer } from '../src/render/babylon.ts';
+import * as profiles from '../src/render/visualProfiles.ts';
+import * as art from '../src/render/characterArt.ts';
+window.__battleModules={BabylonSceneRenderer,...profiles,...art};
+</script></body></html>

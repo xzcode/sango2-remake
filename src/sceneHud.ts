@@ -1,6 +1,8 @@
+import {portraitCanvas} from './render/characterArt.ts';
+import type {OfficerArt} from './render/visualProfiles.ts';
 export type Tone='neutral'|'friendly'|'hostile';
 export type HudStat={label:string;value:string};
-export type HudSide={name:string;level:number;hp:number;maxHP:number;mp:number;maxMP:number;troops:number;capacity:number};
+export type HudSide={name:string;level:number;hp:number;maxHP:number;mp:number;maxMP:number;troops:number;capacity:number;officer?:OfficerArt;force?:string};
 export type SceneHud={title:string;subtitle:string;stats:readonly HudStat[];sides?:readonly [HudSide,HudSide];timer?:{tick:number;limit:number};ending?:'victory'|'defeat'};
 export function mountSceneHud(parent:HTMLElement){
  const root=document.createElement('div');root.className='scene-hud';
@@ -12,10 +14,11 @@ export function mountSceneHud(parent:HTMLElement){
   if(!target.childElementCount){
    target.innerHTML='<div class="duel-title"><strong></strong><span></span></div><div class="duel-meter"><span>HP</span><progress class="hp" aria-label="生命"></progress><small class="hp-value"></small></div><div class="duel-meter"><span>MP</span><progress class="mp" aria-label="技力"></progress><small class="mp-value"></small></div><div class="duel-troops"></div>';
   }
+  if(data.officer&&target.dataset.portraitKey!==data.officer.key){target.querySelector('.officer-portrait')?.remove();target.prepend(portraitCanvas(data.officer,target.classList.contains('enemy')?'#9a5142':'#568b75',96));target.dataset.portraitKey=data.officer.key}
   const q=<T extends HTMLElement=HTMLElement>(selector:string)=>target.querySelector<T>(selector)!;
   q('strong').textContent=data.name;q('.duel-title span').textContent='Lv.'+data.level;
   for(const [key,value,max] of [['hp',data.hp,data.maxHP],['mp',data.mp,data.maxMP]] as const){const p=q<HTMLProgressElement>('.'+key);p.max=Math.max(1,max);p.value=value;q('.'+key+'-value').textContent=value+'/'+max}
-  q('.duel-troops').textContent='兵力 '+data.troops+' / '+data.capacity;
+  q('.duel-troops').textContent='兵力 '+data.troops+' / '+data.capacity+(data.force?' · '+data.force:'');
  }
  return {render(h:SceneHud){
   const stamp=JSON.stringify(h);if(stamp===last)return;last=stamp;

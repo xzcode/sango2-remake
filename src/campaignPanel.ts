@@ -1,3 +1,5 @@
+import {portraitCanvas,paintCharacter} from './render/characterArt.ts';
+import {officerArt,troopArt,poseFor} from './render/visualProfiles.ts';
 import {mountWorkspace} from './workspace.ts';
 import {playerEncounter} from './domain/civic.ts';
 import {mountChroniclePanel} from './chroniclePanel.ts';
@@ -64,7 +66,9 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     const s=active(),w=world;if(!w||!s||!bundle)return;
     const g=w.generals.find(x=>x.id===id),src=s.generals.find(x=>x.id===g?.sourceId);if(!g||!src)return;
     selectedGeneral=id;
-    text(p,'strong',src.name+' · '+g.status);
+    const identity=document.createElement('div');identity.className='officer-card';
+    const portrait=portraitCanvas(officerArt(src.sequence??src.name,src.str,src.int),g.kingId===w.playerKingId?'#568b75':'#9a7861',144);identity.append(portrait);
+    const info=document.createElement('div');text(info,'strong',src.name+' · '+g.status);text(info,'small','原创类型化武将头像');identity.append(info);p.append(identity);
     if(!g.runtime){text(p,'p','此来源记录尚未进入可用运行名册。');return}
     const r=g.runtime,catalog=buildContent(bundle);
     const item=(seq:number)=>catalog.items.find(x=>x.sequence===seq)?.name??String(seq);
@@ -85,6 +89,10 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
         try{world=selectGeneralConfiguration(world,{worldId:world.worldId,expectedRevision:world.revision,generalId:id,kind,mask:Number(select.value)});render();status('已更新'+label)}catch{select.value=String(chosen);status('不允许修改该配置')}
       });
     };
+    const forcePreview=document.createElement('div');forcePreview.className='force-preview';
+    const sprite=document.createElement('canvas');sprite.width=256;sprite.height=256;sprite.setAttribute('role','img');sprite.setAttribute('aria-label',troopArt(r.forceSelected).label+'基础造型');const ctx=sprite.getContext('2d');
+    if(ctx)paintCharacter(ctx,{id:'preview',kind:'soldier',name:'',x:0,z:0,side:g.kingId===w.playerKingId?0:1,forceMask:r.forceSelected,troopClass:1},poseFor('idle',0,1));forcePreview.append(sprite);
+    const forceInfo=document.createElement('div');text(forceInfo,'strong',troopArt(r.forceSelected).label);text(forceInfo,'small','当前出战兵种 · 基础美术');forcePreview.append(forceInfo);p.append(forcePreview);
     choice('force','兵种',FORCE_ALIASES,r.forceAllowed,r.forceSelected);
     choice('formation','阵型',FORMATION_ALIASES,r.formationAllowed,r.formationSelected);
     if(src.configuration.formationConflict)text(p,'p','阵型：重制版采用来源初选，C1候选末项不同；非原版等价声明。');

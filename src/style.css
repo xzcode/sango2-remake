@@ -17,3 +17,7 @@
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
 .source-panel[data-tab=menu] .workspace-tabs:has(button[hidden]) button[data-workspace-tab=menu]{grid-column:1/-1}.map-label.selected{outline:1px solid #e4c98d;outline-offset:1px}.hud-title strong{line-height:1.35}
+
+.officer-portrait{display:block;width:72px;height:72px;object-fit:contain;border:1px solid #ad9870;border-radius:4px;background:#35473c;flex-shrink:0}.officer-card{display:flex;align-items:center;gap:10px}.officer-card>.officer-portrait{width:86px;height:86px}.officer-card>div{display:grid;gap:5px}.force-preview{display:flex;align-items:center;gap:8px;border:1px solid #45594a;background:#1b2922;padding:5px;border-radius:4px}.force-preview canvas{width:58px;height:58px}.force-preview>div{display:grid;gap:4px}.hud-duel>.officer-portrait{float:left;width:66px;height:66px;margin:1px 9px 3px 0}.hud-duel.enemy>.officer-portrait{float:right;margin:1px 0 3px 9px}.hud-duel:after{content:'';display:block;clear:both}.hud-duel .duel-meter{min-width:0}.hud-duel .duel-title strong{font-size:14px}
+@media(max-width:1100px){.hud-duel>.officer-portrait{width:43px;height:43px;margin-right:5px}.hud-duel.enemy>.officer-portrait{margin-left:5px}.duel-troops{font-size:10px}}
+@media(max-width:480px){.hud-duel>.officer-portrait{width:35px;height:35px;margin-right:3px}.hud-duel.enemy>.officer-portrait{margin-left:3px}.hud-duel .duel-title strong{font-size:11px}.duel-title span{font-size:9px}}

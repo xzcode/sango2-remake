@@ -27,3 +27,32 @@ test('render modes and placeholder resources remain explicit',()=>{
  assert.equal(MODES.length,3);assert.ok(MODES.every(isRenderMode));assert.equal(isRenderMode('anything'),false);
  assert.ok(Object.values(placeholderAssets).every(x=>x.provenance==='engineering-placeholder'));
 });
+
+import {FORCE_ALIASES} from '../src/domain/general.ts';
+import {MAGIC_BINDINGS} from '../src/domain/skillBindings.ts';
+import {TROOP_ART,SKILL_ART,troopArt,skillArt,officerArt,POSE_FRAMES,animationFrame,poseFor,unitVisualKey} from '../src/render/visualProfiles.ts';
+test('all 13 recovered force masks map to distinct original visual equipment profiles',()=>{
+ assert.equal(TROOP_ART.length,13);
+ assert.deepEqual(TROOP_ART.map(p=>p.alias),FORCE_ALIASES);
+ assert.deepEqual(TROOP_ART.map(p=>p.mask),FORCE_ALIASES.map((_,i)=>1<<i));
+ assert.equal(new Set(TROOP_ART.map(p=>p.weapon)).size,13);
+ assert.equal(troopArt(4096).weapon,'swords');
+});
+test('all 110 skill bindings have an authored family visual, with bounded fallback',()=>{
+ assert.equal(SKILL_ART.length,44);
+ for(const [sequence,,family] of MAGIC_BINDINGS){
+  const art=skillArt({id:'fixture',kind:'projectile',side:0,x:0,z:0,sequence,family});
+  assert.equal(art.family,family);assert.ok(art.scale>0&&art.count>0);
+ }
+ assert.equal(skillArt({id:'fixture',kind:'cast',side:0,x:0,z:0,family:44}).family,0);
+});
+test('officer identity and animation frame selection are deterministic visual data',()=>{
+ const a=officerArt('officer-42',90,55),b=officerArt('officer-42',90,55);assert.deepEqual(a,b);
+ assert.equal(a.archetype,'warrior');assert.equal(officerArt('officer-42',40,90).archetype,'strategist');
+ for(const action of Object.keys(POSE_FRAMES) as (keyof typeof POSE_FRAMES)[]){
+  for(const ms of [0,105,380,100000]){const frame=animationFrame(action,ms,91);assert.ok(frame>=0&&frame<POSE_FRAMES[action]);assert.equal(poseFor(action,frame,-1).facing,-1)}
+ }
+ assert.equal(animationFrame('attack',2000),2);assert.equal(poseFor('dead',0,1).fall,1);
+ const e={id:'a',kind:'soldier' as const,name:'fixture',x:0,z:0,side:0 as const,troopClass:1 as const,forceMask:2};
+ assert.equal(unitVisualKey(e),unitVisualKey({...e,id:'b',x:10}));assert.notEqual(unitVisualKey(e),unitVisualKey({...e,forceMask:4}));
+});
