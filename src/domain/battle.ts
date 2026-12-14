@@ -21,10 +21,11 @@ const pos=(x:number,y:number)=>y*COLS+x;
 const distance=(a:Pick<Unit,'x'|'y'>,b:Pick<Unit,'x'|'y'>)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 const validPos=(x:number,y:number)=>int(x,0,COLS-1)&&int(y,0,ROWS-1);
 const playable=(g:CampaignGeneral)=>g.admission==='source-initial'&&g.status==='登'&&g.kingId!==null&&g.runtime!==null&&g.runtime.hp>0&&g.runtime.firstTroops!==null&&g.runtime.secondTroops!==null;
-export function battleRoster(w:CampaignWorld,encounterId:string){
- const e=inspectEncounter(w,encounterId);
+export function battleRoster(w:CampaignWorld,encounterId:string,allowNpc=false){
+ const e=inspectEncounter(w,encounterId,allowNpc);
  const attackers=e.attackers.filter(playable),defenders=e.defenders.filter(playable);
- const playerSide:Side=e.attacker.kingId===w.playerKingId?0:1;
+ const enemyKing='ownerId' in e.target?e.target.ownerId:e.target.kingId;
+ const playerSide:Side=e.attacker.kingId===w.playerKingId||allowNpc&&enemyKing!==w.playerKingId?0:1;
  return {encounter:e.encounter,attackers,defenders,playerSide,player:playerSide===0?attackers:defenders,enemy:playerSide===0?defenders:attackers};
 }
 // Nine distinct engineering opening patterns. Preserve the source bit, not a claimed mapping to native 33 layouts.
@@ -53,9 +54,9 @@ type Envelope={worldId:string;expectedRevision:number;issuerKingId:string};
 function guard(w:CampaignWorld,c:Envelope){
  if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('stale or unauthorized battle command');
 }
-export function startBattle(w:CampaignWorld,s:ScenarioSource,c:Envelope&{encounterId:string;generalId:string;formation:number},catalog?:ContentCatalog):CampaignWorld{
+export function startBattle(w:CampaignWorld,s:ScenarioSource,c:Envelope&{encounterId:string;generalId:string;formation:number},catalog?:ContentCatalog,autonomous=false):CampaignWorld{
  guard(w,c);if(w.scenarioId!==s.id||w.battle||w.civic.yearDue)throw Error('battle unavailable');
- const roster=battleRoster(w,c.encounterId);
+ const roster=battleRoster(w,c.encounterId,autonomous);
  if(roster.encounter.state!=='preparation')throw Error('prepare encounter first');
  const own=roster.player.find(g=>g.id===c.generalId);
  const enemy=roster.enemy.find(g=>g.runtime&&g.runtime.hp>0);
@@ -67,7 +68,21 @@ export function startBattle(w:CampaignWorld,s:ScenarioSource,c:Envelope&{encount
  battle.skills=newSkills(w,s,battle,catalog);
  const npc=opposite(battle.playerSide),wise=battle.skills.books[npc].wise.find(e=>e.supported);
  if(wise)applyWiseEffect(battle,npc,wise.sequence);
+ if(autonomous){
+  const ownWise=battle.skills.books[battle.playerSide].wise.find(e=>e.supported);
+  if(ownWise)applyWiseEffect(battle,battle.playerSide,ownWise.sequence);
+  for(const side of battle.sides)side.orders.fill('charge');
+ }
  return {...w,revision:w.revision+1,battle};
+}
+// Internal NPC encounter entry uses the same source eligibility and tactical engine.
+export function startNpcBattle(w:CampaignWorld,s:ScenarioSource,encounterId:string,catalog:ContentCatalog):CampaignWorld{
+ const current=inspectEncounter(w,encounterId,true),r=battleRoster(w,encounterId,true);
+ const enemy='ownerId' in current.target?current.target.ownerId:current.target.kingId;
+ if(current.attacker.kingId===w.playerKingId||enemy===w.playerKingId)throw Error('玩家遭遇不可自动消耗');
+ const general=r.attackers[0];if(!general?.runtime||!r.defenders.length)throw Error('无可交战武将');
+ const n={...w,strategy:{...w.strategy,encounters:w.strategy.encounters.map(e=>e.id===encounterId?{...e,state:'preparation' as const}:e)}};
+ return startBattle(n,s,{worldId:n.worldId,expectedRevision:n.revision,issuerKingId:n.playerKingId,encounterId,generalId:general.id,formation:general.runtime.formationSelected},catalog,true);
 }
 export function battleCounts(b:BattleState,side:Side){
  const alive=b.units.filter(u=>u.side===side&&u.kind==='soldier'&&u.alive);
@@ -162,7 +177,7 @@ function move(u:Unit,goal:{x:number;y:number},occupied:Map<number,Unit>){
  const p=options[0];if(!p)return false;
  occupied.delete(pos(u.x,u.y));u.x=p.x;u.y=p.y;occupied.set(pos(u.x,u.y),u);u.action='move';return true;
 }
-function step(b:BattleState){
+function step(b:BattleState,autonomous=false){
  b.tick++;
  if(b.tick===1)openingTactics(b);
  advanceRecovery(b);
@@ -175,7 +190,7 @@ function step(b:BattleState){
  };
  advanceSkillTasks(b,hurt);
  if(b.result)return;
- maybeNpcMagic(b);
+ maybeNpcMagic(b,autonomous);
  const active=b.units.filter(u=>u.alive),occupied=new Map(active.map(u=>[pos(u.x,u.y),u]));
  const byId=new Map(b.units.map(u=>[u.id,u])),sides=[active.filter(u=>u.side===0),active.filter(u=>u.side===1)];
  const tactics=[sideTactics(b,0),sideTactics(b,1)] as const;
@@ -215,7 +230,7 @@ function step(b:BattleState){
  if(!b.result&&b.tick>=b.limit){b.result={winner:null,reason:'time-limit',tick:b.tick};note(b,'战斗时间到')}
  if(b.result)interruptSkills(b);
 }
-export function advanceBattle(w:CampaignWorld,c:Envelope&{battleId:string;steps:number}):CampaignWorld{
+export function advanceBattle(w:CampaignWorld,c:Envelope&{battleId:string;steps:number},autonomous=false):CampaignWorld{
  guard(w,c);const b=w.battle;if(!b||b.id!==c.battleId||!int(c.steps,1,120))throw Error('invalid battle step');
  if(b.result)return w;
  const battle=structuredClone(b);
@@ -232,7 +247,7 @@ export function advanceBattle(w:CampaignWorld,c:Envelope&{battleId:string;steps:
    }
   }
  }
- for(let i=0;i<c.steps&&!battle.result;i++)step(battle);
+ for(let i=0;i<c.steps&&!battle.result;i++)step(battle,autonomous);
  return {...w,revision:w.revision+1,battle};
 }
 // M4 deliberately keeps result in the current world until M6 settlement. No strategic writes on combat ticks.
@@ -240,7 +255,7 @@ export function validateBattle(w:CampaignWorld,scenario?:ScenarioSource,catalog?
  try{
   const b=w.battle;if(b===null)return true;
   if(!b||b.rules!==BATTLE_RULES||b.worldId!==w.worldId||!int(b.startRevision,1,w.revision)||b.id!==w.worldId+'/battle/'+b.startRevision||b.limit!==BATTLE_LIMIT||!int(b.tick,0,b.limit)||!int(b.playerSide,0,1)||!Array.isArray(b.rng)||b.rng.length!==2||!b.rng.every(n=>int(n,0,0xffffffff))||!Array.isArray(b.sides)||b.sides.length!==2||!Array.isArray(b.units)||b.units.length>4096)return false;
-  const r=battleRoster(w,b.encounterId);if(r.encounter.state!=='preparation'||r.playerSide!==b.playerSide||b.terrain!==(r.encounter.kind==='city'?'city':'field'))return false;
+  const r=battleRoster(w,b.encounterId,true);if(r.encounter.state!=='preparation'||r.playerSide!==b.playerSide||b.terrain!==(r.encounter.kind==='city'?'city':'field'))return false;
   const ids=new Set<string>(),occupied=new Set<number>();
   for(const side of [0,1] as const){
    const s=b.sides[side],g=(side===0?r.attackers:r.defenders).find(g=>g.id===s.generalId),v=g?.runtime;

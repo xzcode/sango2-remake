@@ -1,3 +1,4 @@
+import {resolveNpcEncounter,currentProgress} from './settlement.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import {cityCapacity,dispatchArmy,advanceStrategy,planRoute,orderedRoster,redirectArmy} from './strategy.ts';
 import {levelFor,threshold,type ContentCatalog,type GeneralRuntime,type ItemDefinition} from './general.ts';
@@ -299,6 +300,7 @@ function daily(w:CampaignWorld,s:ScenarioSource){
   // Recovery is tied to logical time, not rendering. Separate cadence for HP/MP.
   for(const g of w.generals){
     if(!g.cityId||!g.runtime||g.admission!=='source-initial')continue;
+    const progress=currentProgress(w,g.id);if(progress&&w.strategy.tick%30===0&&progress.fatigue>0)progress.fatigue--;
     const city=w.cities.find(c=>c.id===g.cityId);if(!city)continue;
     for(const [key,max,base] of [['hp','maxHP',30],['mp','maxMP',40]] as const){
       const interval=base+Math.trunc(base*(999-Math.min(999,city.defense))/2997);
@@ -316,10 +318,10 @@ function npcDecision(w:CampaignWorld,s:ScenarioSource):CampaignWorld{
     const origins=next.cities.filter(c=>c.ownerId===k.id&&sourceCity(next,s,c.id)?.flags===4&&residents(next,c.id,k.id).length>=2);
     for(const city of origins){
       const targets=s.routes.filter(r=>r.from===city.sourceId||r.to===city.sourceId).map(r=>r.from===city.sourceId?r.to:r.from);
-      const options=next.cities.filter(c=>targets.includes(c.sourceId)&&sourceCity(next,s,c.id)?.flags===4&&c.ownerId!==k.id&&(c.ownerId!==null||sourceCity(next,s,c.id)?.ownerName==='')&&(c.ownerId===null||k.type<=2&&c.ownerId===next.playerKingId)&&!next.strategy.armies.some(a=>a.destinationCityId===c.id));
+      const options=next.cities.filter(c=>targets.includes(c.sourceId)&&sourceCity(next,s,c.id)?.flags===4&&c.ownerId!==k.id&&(c.ownerId!==null||sourceCity(next,s,c.id)?.ownerName==='')&&(c.ownerId===null||k.type<=2)&&!next.strategy.armies.some(a=>a.destinationCityId===c.id));
       options.sort((a,b)=>Number(a.ownerId!==null)-Number(b.ownerId!==null)||a.defense-b.defense||a.sourceId.localeCompare(b.sourceId));
       const target=options[0];if(!target)continue;
-      const roster=orderedRoster(next,s,city.id).filter(g=>g.kingId===k.id&&g.runtime?.firstTroops!==null&&g.runtime?.secondTroops!==null);
+      const roster=orderedRoster(next,s,city.id).filter(g=>g.kingId===k.id&&!!g.runtime&&g.runtime.hp>0&&g.runtime.firstTroops!==null&&g.runtime?.secondTroops!==null);
       const members=roster.filter(g=>g.id!==civicCity(next,city.id)?.governorId).slice(0,Math.min(3,roster.length-1));
       if(!members.length)continue;
       try{next=dispatchArmy(next,s,{worldId:next.worldId,expectedRevision:next.revision,issuerKingId:k.id,fromCityId:city.id,destinationCityId:target.id,memberIds:members.map(g=>g.id),money:0});note(next,'NPC出征：'+k.id);break}catch{/* invalid or unavailable draft remains uncommitted */}
@@ -327,8 +329,8 @@ function npcDecision(w:CampaignWorld,s:ScenarioSource):CampaignWorld{
   }
   return next;
 }
-export function advanceCampaign(w:CampaignWorld,s:ScenarioSource,steps:number):CampaignWorld{
-  same(w,s);if(w.battle)return w;if(!int(steps,1,120))throw Error('时间步无效');
+export function advanceCampaign(w:CampaignWorld,s:ScenarioSource,steps:number,catalog?:ContentCatalog):CampaignWorld{
+  same(w,s);if(w.battle||catalog&&w.strategy.encounters.some(e=>playerEncounter(w,e.id)))return w;if(!int(steps,1,120))throw Error('时间步无效');
   if(w.civic.yearDue)return w;
   let next=w;
   for(let i=0;i<steps;i++){
@@ -339,6 +341,7 @@ export function advanceCampaign(w:CampaignWorld,s:ScenarioSource,steps:number):C
     if(next.strategy.tick-next.civic.yearStartTick>=YEAR_TICKS){next.civic.yearDue=true;break}
     if(next.strategy.encounters.some(e=>!previous.has(e.id)&&playerEncounter(next,e.id)))break;
   }
+  if(catalog&&!next.civic.yearDue&&!next.strategy.encounters.some(e=>playerEncounter(next,e.id)))next=resolveNpcEncounter(next,s,catalog);
   return repairCivicRoles(next);
 }
 export function validateCivic(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog):boolean{

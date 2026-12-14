@@ -353,9 +353,10 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
  }
  if(b.result)interruptSkills(b);
 }
-export function maybeNpcMagic(b:BattleState){
+export function maybeNpcMagic(b:BattleState,autonomous=false){
  if(b.tick===0||b.tick%24!==0||b.result)return;
- const side=other(b.playerSide),entries=b.skills.books[side].magic.filter(e=>!magicUnavailable(b,side,e));
+ for(const side of (autonomous?[other(b.playerSide),b.playerSide]:[other(b.playerSide)])){
+ const entries=b.skills.books[side].magic.filter(e=>!magicUnavailable(b,side,e));
  const chosen=entries.find(e=>e.kind==='heal'&&b.sides[side].maxHP-b.sides[side].hp>=8)
    ??entries.find(e=>e.kind==='summon'&&alive(b,side).length<5*Math.min(b.sides[side].level,40)-4)
    ??entries.find(e=>e.kind==='freeze'&&alive(b,other(side)).length>=5&&b.skills.freezeUntil[other(side)]<=b.tick)
@@ -363,7 +364,8 @@ export function maybeNpcMagic(b:BattleState){
    ??entries.find(e=>e.kind==='trap'&&alive(b,other(side)).length>=6&&!b.skills.traps.some(t=>t.side===side))
    ??entries.find(e=>e.attack>0&&['duel','burst','strike','volley','combo','charge','hazard','orbit'].includes(e.kind)&&major(b,other(side)))
    ??entries.find(e=>e.kind==='projectile'&&Math.abs((major(b,side)?.y??-10)-(major(b,other(side))?.y??10))<=1);
- if(chosen)queueMagic(b,side,chosen.sequence);
+ if(chosen){queueMagic(b,side,chosen.sequence);return}
+ }
 }
 type WiseModifiers={hpPct:number;mpPct:number;attack:number;hit:number;lossPct:number};
 function modifiers(execute:number):WiseModifiers{

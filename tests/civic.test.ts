@@ -1,3 +1,4 @@
+import {blankSettlement} from '../src/domain/settlement.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseIni} from '../src/data/source.ts';
@@ -14,7 +15,7 @@ const catalog:ContentCatalog={items:[item(1,'JEWEL_WEAPON'),item(2,'JEWEL_HORSE'
 const runtime:GeneralRuntime={level:2,experience:200,str:70,int:50,maxHP:90,maxMP:60,hp:80,mp:50,speedBonus:0,weaponId:1,horseId:2,forceAllowed:3,forceSelected:1,formationAllowed:3,formationSelected:1,firstCapacity:10,secondCapacity:0,firstTroops:10,secondTroops:0};
 function fixture(){
  const s={id:'s',name:'Synthetic',year:184,kings:[{id:'k1',name:'G1',type:1,selectable:true,record:cityRec},{id:'k2',name:'G3',type:1,selectable:true,record:cityRec}],cities:[{id:'A',name:'A',ownerName:'G1',ownerId:'k1',flags:4,money:10000,population:100000,defense:100,x:0,y:0,record:cityRec},{id:'B',name:'B',ownerName:'G3',ownerId:'k2',flags:4,money:10000,population:100000,defense:100,x:20,y:0,record:cityRec}],generals:['G1','G2','G3','G4'].map((name,i)=>({id:'g'+(i+1),name,record:generalRec,loyaltyName:''})),routes:[{id:'P1',from:'A',to:'B',length:20,points:[[0,0],[20,0]],record:cityRec}]} as unknown as ScenarioSource;
- const w:CampaignWorld={worldId:'w',revision:0,scenarioId:'s',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,playerKingId:'w/k1',year:184,strategy:emptyStrategy(),civic:blankCivic(),battle:null,kings:s.kings.map(k=>({id:'w/'+k.id,sourceId:k.id,type:k.type})),cities:s.cities.map(c=>({id:'w/'+c.id,sourceId:c.id,ownerId:'w/'+c.ownerId,money:c.money,population:c.population,defense:c.defense})),generals:s.generals.map((g,i)=>({id:'w/'+g.id,sourceId:g.id,kingId:i<2?'w/k1':'w/k2',cityId:i<2?'w/A':'w/B',armyId:null,status:'登',admission:'source-initial',runtime:structuredClone(runtime)}))};
+ const w:CampaignWorld={worldId:'w',revision:0,scenarioId:'s',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,playerKingId:'w/k1',year:184,strategy:emptyStrategy(),civic:blankCivic(),battle:null,settlement:blankSettlement(),kings:s.kings.map(k=>({id:'w/'+k.id,sourceId:k.id,type:k.type})),cities:s.cities.map(c=>({id:'w/'+c.id,sourceId:c.id,ownerId:'w/'+c.ownerId,money:c.money,population:c.population,defense:c.defense})),generals:s.generals.map((g,i)=>({id:'w/'+g.id,sourceId:g.id,kingId:i<2?'w/k1':'w/k2',cityId:i<2?'w/A':'w/B',armyId:null,status:'登',admission:'source-initial',runtime:structuredClone(runtime)}))};
  w.civic=createCivic(w,s);return {s,w};
 }
 const base={cityId:'w/A',generalId:'w/g1'};

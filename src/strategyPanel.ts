@@ -1,8 +1,9 @@
+import type {ContentCatalog} from './domain/general.ts';
 import {advanceCampaign,playerEncounter,YEAR_TICKS} from './domain/civic.ts';
 import type {CampaignWorld,ScenarioSource} from './domain/campaign.ts';
 import {advanceStrategy,dispatchArmy,planRoute,orderedRoster,cityCapacity,armyPosition,legDistance,inspectEncounter,prepareEncounter,redirectArmy} from './domain/strategy.ts';
 const reason:Record<string,string>={'marching':'行军中','waiting-capacity':'城满等待','contact':'敌对接触','blocked':'暂停（条件未满足）','city-full':'容量不足','hostile-city':'敌城接触','hostile-army':'敌军接触','unresolved-city-owner':'归属未决','money-overflow':'资金超限'};
-export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWorld|null;scenario:ScenarioSource|undefined},set:(next:CampaignWorld,light?:boolean)=>void,status:(message:string)=>void){
+export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWorld|null;scenario:ScenarioSource|undefined;catalog?:ContentCatalog|null},set:(next:CampaignWorld,light?:boolean)=>void,status:(message:string)=>void){
   const root=document.createElement('div');root.className='strategy-panel';root.hidden=true;
   root.innerHTML='<h2>战略指挥</h2><div class="strategic-clock"><strong id="strategy-clock"></strong><div class="actions"><button id="strategy-run">开始时间</button><button id="strategy-step">推进一步</button></div><label for="strategy-speed">速度</label><select id="strategy-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div><details id="dispatch-box" open><summary>军团出征</summary><label for="dispatch-origin">出发城市</label><select id="dispatch-origin"></select><label for="dispatch-target">目的城市</label><select id="dispatch-target"></select><p id="dispatch-route" class="muted"></p><div id="dispatch-members"></div><label for="dispatch-money">随军金钱</label><input id="dispatch-money" type="number" min="0" step="1" value="0"><button id="dispatch-submit">确认出征</button></details><h3>军团与遭遇</h3><div id="army-list"></div><div id="army-detail"></div><div id="encounter-list"></div>';
   parent.append(root);
@@ -31,7 +32,7 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
     const {world:w,scenario:s}=get();if(!w||!s)return;
     const cities=w.cities.filter(c=>c.ownerId===w.playerKingId&&s.cities.some(x=>x.id===c.sourceId&&x.flags===4));
     if(!cities.some(c=>c.id===origin.value))opts(origin,cities.map(c=>({id:c.id,name:cityName(w,s,c.id)})));
-    const c=w.cities.find(x=>x.id===origin.value),roster=c?orderedRoster(w,s,c.id).filter(g=>g.kingId===w.playerKingId&&g.runtime?.firstTroops!==null&&g.runtime?.secondTroops!==null):[];
+    const c=w.cities.find(x=>x.id===origin.value),roster=c?orderedRoster(w,s,c.id).filter(g=>g.kingId===w.playerKingId&&!!g.runtime&&g.runtime.hp>0&&g.runtime.firstTroops!==null&&g.runtime?.secondTroops!==null):[];
     const key=JSON.stringify([w.worldId,origin.value,cities.map(c=>c.id),roster.map(g=>g.id),c?.money,w.cities.map(c=>c.ownerId)]);
     if(key!==draftKey){
       draftKey=key;opts(origin,cities.map(c=>({id:c.id,name:cityName(w,s,c.id)})));
@@ -79,7 +80,7 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
         }
       }
       for(const e of w.strategy.encounters){
-        const b=document.createElement('button');b.className='roster-entry';b.textContent=(e.kind==='city'?'攻城':'军团交战')+' · '+(e.state==='preparation'?'战前准备':playerEncounter(w,e.id)?'等待处理':'NPC遭遇（待战斗模块）');b.disabled=!playerEncounter(w,e.id);
+        const b=document.createElement('button');b.className='roster-entry';b.textContent=(e.kind==='city'?'攻城':'军团交战')+' · '+(e.state==='preparation'?'战前准备':playerEncounter(w,e.id)?'等待处理':'NPC遭遇（自动结算）');b.disabled=!playerEncounter(w,e.id);
         b.addEventListener('click',()=>{pause();selectedEncounter=e.id;selectedArmy=null;armyKey='';render()});encounters.append(b);
       }
       if(selectedEncounter){
@@ -108,13 +109,14 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
     lastEncounterCount=w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length;
     el('strategy-clock').textContent='逻辑时间 '+w.strategy.tick+' · 军团 '+w.strategy.armies.length+(w.civic.yearDue?' · 年度待结算':'');
     if(w.civic.yearDue)pause();
-    button('strategy-run').disabled=w.civic.yearDue;button('strategy-step').disabled=w.civic.yearDue;
+    const held=w.strategy.encounters.some(e=>playerEncounter(w,e.id));if(held)pause();
+    button('strategy-run').disabled=w.civic.yearDue||held;button('strategy-step').disabled=w.civic.yearDue||held;
     updateDraft();renderArmies(w,s);
   }
   function tick(steps:number){
-    const {world:w,scenario:s}=get();if(!w||!s)return;
+    const {world:w,scenario:s,catalog}=get();if(!w||!s)return;
     try{
-      const next=advanceCampaign(w,s,steps);
+      const next=advanceCampaign(w,s,steps,catalog??undefined);
       if(next.civic.yearDue){pause();status('年度到期，请执行年度结算')}
       const changed=w.strategy.armies.length!==next.strategy.armies.length||w.cities.some((c,i)=>c.ownerId!==next.cities[i].ownerId||c.money!==next.cities[i].money);
       set(next,!changed);

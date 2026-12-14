@@ -1,5 +1,6 @@
+import {blankSettlement,createSettlement,validateSettlement,type SettlementState} from './settlement.ts';
 import {validateBattle,migrateBattleSkills,migrateV6Battle,type BattleState} from './battle.ts';
-import {blankCivic,createCivic,validateCivic,type CivicState} from './civic.ts';
+import {blankCivic,createCivic,validateCivic,playerEncounter,type CivicState} from './civic.ts';
 import {emptyStrategy,validateStrategy,type StrategyState} from './strategy.ts';
 import {buildContent,generalConfiguration,initialStats,openingRuntime,validRuntime,type GeneralConfiguration,type InitialStats,type GeneralRuntime} from './general.ts';
 import {grouped,single,numberField,fields,type SourceBundle,type SourceSection} from '../data/source.ts';
@@ -41,14 +42,14 @@ export function contentCounts(bundle:SourceBundle){
 }
 export const OPENING_RULES='gdd-r60-c1-arithmetic-owner-source-selection-v1';
 export type CampaignGeneral={id:string;sourceId:string;cityId:string|null;armyId:string|null;kingId:string|null;status:string;admission:'source-initial'|'locked-source'|'unresolved';runtime:GeneralRuntime|null};
-export type CampaignWorld={worldId:string;revision:number;scenarioId:string;sourceFingerprint:string;ruleset:string;playerKingId:string;year:number;kings:{id:string;sourceId:string;type:number}[];cities:{id:string;sourceId:string;ownerId:string|null;money:number;population:number;defense:number}[];generals:CampaignGeneral[];strategy:StrategyState;civic:CivicState;battle:BattleState|null};
+export type CampaignWorld={worldId:string;revision:number;scenarioId:string;sourceFingerprint:string;ruleset:string;playerKingId:string;year:number;kings:{id:string;sourceId:string;type:number}[];cities:{id:string;sourceId:string;ownerId:string|null;money:number;population:number;defense:number}[];generals:CampaignGeneral[];strategy:StrategyState;civic:CivicState;battle:BattleState|null;settlement:SettlementState};
 // Source-backed opening world, using the reviewed A59 arithmetic domain.
 // Source-selected formation is an explicit product policy, not observed C1/owner parity.
 // Locked/missing FLAGS retain source metadata without publishing a live general.
 export function startCampaign(bundle:SourceBundle,s:ScenarioSource,selectedKing:string,worldId:string):CampaignWorld{
   if(!worldId||!s.kings.some(k=>k.id===selectedKing&&k.selectable))throw Error('invalid player king');
   const id=(sourceId:string)=>worldId+'/'+sourceId;
-  const w:CampaignWorld={worldId,revision:0,scenarioId:s.id,sourceFingerprint:bundle.fingerprint,ruleset:OPENING_RULES,playerKingId:id(selectedKing),year:s.year,strategy:emptyStrategy(),civic:blankCivic(),battle:null,
+  const w:CampaignWorld={worldId,revision:0,scenarioId:s.id,sourceFingerprint:bundle.fingerprint,ruleset:OPENING_RULES,playerKingId:id(selectedKing),year:s.year,strategy:emptyStrategy(),civic:blankCivic(),battle:null,settlement:blankSettlement(),
     kings:s.kings.map(k=>({id:id(k.id),sourceId:k.id,type:k.type})),
     cities:s.cities.map(c=>({id:id(c.id),sourceId:c.id,ownerId:c.ownerId===null?null:id(c.ownerId),money:c.money,population:c.population,defense:c.defense})),
     generals:s.generals.map(g=>{
@@ -59,7 +60,7 @@ export function startCampaign(bundle:SourceBundle,s:ScenarioSource,selectedKing:
       if(runtime&&owner!==null){runtime.firstTroops=runtime.firstCapacity;runtime.secondTroops=runtime.secondCapacity}
       return {id:id(g.id),sourceId:g.id,cityId:g.cityId===null?null:id(g.cityId),armyId:null,kingId:owner===null?null:id(owner),status:g.status,admission,runtime};
     })};
-  w.civic=createCivic(w,s);return w;
+  w.civic=createCivic(w,s);w.settlement=createSettlement(w,s);return w;
 }
 // A roster query reads current runtime records; it never reinitializes them.
 export function cityRoster(w:CampaignWorld,cityId:string){
@@ -95,7 +96,7 @@ export function validateCampaign(value:unknown,bundle:SourceBundle,s:ScenarioSou
     &&w.generals.every(g=>{
       const src=sourceById.get(g.sourceId);
       const admission=src?.flags===null?'unresolved':src?.flags!==0?'locked-source':'source-initial';
-      return !!src&&(g.cityId===null||cities.has(g.cityId))&&(g.kingId===null||kings.has(g.kingId))&&(g.armyId===null||typeof g.armyId==='string'&&g.cityId===null)&&['登','野','未'].includes(g.status)&&g.admission===admission
+      return !!src&&(g.cityId===null||cities.has(g.cityId))&&(g.kingId===null||kings.has(g.kingId))&&(g.armyId===null||typeof g.armyId==='string'&&g.cityId===null)&&['登','野','未','俘'].includes(g.status)&&g.admission===admission
         &&(g.status==='登'||g.kingId===null)
         &&(g.kingId===null||g.admission==='source-initial'&&(g.armyId!==null&&g.cityId===null||g.armyId===null&&g.cityId!==null&&w.cities.find(c=>c.id===g.cityId)?.ownerId===g.kingId))
         &&(admission==='source-initial'?validRuntime(g.runtime,catalog)
@@ -104,10 +105,11 @@ export function validateCampaign(value:unknown,bundle:SourceBundle,s:ScenarioSou
           &&(g.runtime.forceSelected===src.configuration.forceSelected||(g.runtime.forceAllowed!==null&&(g.runtime.forceAllowed&g.runtime.forceSelected)!==0))
           &&(g.runtime.formationSelected===src.configuration.ownerFormation||(g.runtime.formationAllowed&g.runtime.formationSelected)!==0)
           :g.runtime===null&&g.kingId===null&&g.armyId===null);
-    })&&validateStrategy(w,s)&&validateCivic(w,s,catalog)&&validateBattle(w,s,catalog);
+    })&&validateStrategy(w,s)&&validateCivic(w,s,catalog)&&(!w.battle||playerEncounter(w,w.battle.encounterId))&&validateBattle(w,s,catalog)&&validateSettlement(w,s);
 }
-export const CAMPAIGN_SAVE='sango2-remake.campaign.v9';
-export const LEGACY_CAMPAIGN_SAVE='sango2-remake.campaign.v8';
+export const CAMPAIGN_SAVE='sango2-remake.campaign.v10';
+export const LEGACY_CAMPAIGN_SAVE='sango2-remake.campaign.v9';
+export const LEGACY_V8_SAVE='sango2-remake.campaign.v8';
 export const LEGACY_V7_SAVE='sango2-remake.campaign.v7';
 export const LEGACY_V6_SAVE='sango2-remake.campaign.v6';
 export const LEGACY_V5_SAVE='sango2-remake.campaign.v5';
@@ -115,10 +117,10 @@ export const LEGACY_V4_SAVE='sango2-remake.campaign.v4';
 export const LEGACY_V3_SAVE='sango2-remake.campaign.v3';
 export const LEGACY_V2_SAVE='sango2-remake.campaign.v2';
 export function encodeCampaign(w:CampaignWorld,bundle:SourceBundle,s:ScenarioSource):string{
-  if(!validateCampaign(w,bundle,s))throw Error('invalid campaign');return JSON.stringify({format:'sango2-remake-campaign',version:9,world:w});
+  if(!validateCampaign(w,bundle,s))throw Error('invalid campaign');return JSON.stringify({format:'sango2-remake-campaign',version:10,world:w});
 }
 export function decodeCampaign(raw:string,bundle:SourceBundle,list:readonly ScenarioSource[]):CampaignWorld{
-  const p=JSON.parse(raw);if(p?.format!=='sango2-remake-campaign'||![2,3,4,5,6,7,8,9].includes(p?.version))throw Error('invalid save format');
+  const p=JSON.parse(raw);if(p?.format!=='sango2-remake-campaign'||![2,3,4,5,6,7,8,9,10].includes(p?.version))throw Error('invalid save format');
   if(p.version===2){
     if(!p.world||!Array.isArray(p.world.generals))throw Error('invalid legacy save');
     // V2 had no active armies. Preserve current attributes/selection; only add missing strategic fields.
@@ -133,5 +135,5 @@ export function decodeCampaign(raw:string,bundle:SourceBundle,list:readonly Scen
     }
   }
   if(p.version<5&&p.world&&typeof p.world==='object')p.world.battle=null;
-  const s=list.find(x=>x.id===p.world?.scenarioId);if(s&&p.version<4){p.world.civic=createCivic(p.world,s)}if(s&&p.version===5&&p.world.battle)migrateBattleSkills(p.world,s,buildContent(bundle));if(s&&(p.version===6||p.version===7||p.version===8)&&p.world.battle)migrateV6Battle(p.world,s,buildContent(bundle),p.version);if(!s||!validateCampaign(p.world,bundle,s))throw Error('invalid save identity or references');return structuredClone(p.world);
+  const s=list.find(x=>x.id===p.world?.scenarioId);if(s&&p.version<10){p.world.settlement=createSettlement(p.world,s);if(p.version===9&&p.world.battle?.skills?.tactics?.base)p.world.battle.skills.tactics.base=p.world.battle.skills.tactics.base.map((base:{morale:number;loyalty:number;ruler:boolean;maxHP:number;maxMP:number})=>({morale:base.morale,loyalty:base.loyalty,fatigue:0,ruler:base.ruler,maxHP:base.maxHP,maxMP:base.maxMP}))}if(s&&p.version<4){p.world.civic=createCivic(p.world,s)}if(s&&p.version===5&&p.world.battle)migrateBattleSkills(p.world,s,buildContent(bundle));if(s&&(p.version===6||p.version===7||p.version===8)&&p.world.battle)migrateV6Battle(p.world,s,buildContent(bundle),p.version);if(!s||!validateCampaign(p.world,bundle,s))throw Error('invalid save identity or references');return structuredClone(p.world);
 }

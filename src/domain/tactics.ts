@@ -4,7 +4,7 @@ import {single} from '../data/source.ts';
 
 const other=(s:Side):Side=>s===0?1:0;
 const clamp=(x:number,min:number,max:number)=>Math.min(max,Math.max(min,x));
-export type TacticBase={morale:number;loyalty:number;ruler:boolean;maxHP:number;maxMP:number};
+export type TacticBase={morale:number;loyalty:number;fatigue:number;ruler:boolean;maxHP:number;maxMP:number};
 export type TacticState={base:[TacticBase,TacticBase];persuasion:[number|null,number|null];reselected:[boolean,boolean]};
 export const rawWise=(b:BattleState,s:Side)=>b.skills.books[s].wise.find(e=>e.sequence===b.skills.wiseUsed[s])?.execute??0;
 // Both choices remain recorded; counter-tactics cancel the opposing effective choice.
@@ -17,7 +17,8 @@ export function makeTactics(w:CampaignWorld,s:ScenarioSource,b:BattleState):Tact
   const g=w.generals.find(g=>g.id===side.generalId),src=s.generals.find(x=>x.id===g?.sourceId),r=g?.runtime;
   const value=(key:string)=>{const v=src?.record?single(src.record,key):undefined;return v!==undefined&&/^\d+$/.test(v)?clamp(Number(v),0,100):70};
   const king=s.kings.find(k=>w.worldId+'/'+k.id===side.kingId);
-  return {morale:value('SPIRIT'),loyalty:value('LOYAL'),ruler:!!king&&!!src&&king.name===src.name,maxHP:r?.maxHP??side.maxHP,maxMP:r?.maxMP??side.maxMP};
+  const progress=w.settlement?.officers.find(x=>x.generalId===side.generalId);
+  return {morale:progress?.morale??value('SPIRIT'),loyalty:progress?.loyalty??value('LOYAL'),fatigue:progress?.fatigue??0,ruler:!!king&&!!src&&king.name===src.name,maxHP:r?.maxHP??side.maxHP,maxMP:r?.maxMP??side.maxMP};
  }) as [TacticBase,TacticBase];
  return {base,persuasion:[null,null],reselected:[false,false]};
 }
@@ -26,7 +27,7 @@ export function sideTactics(b:BattleState,s:Side):SideTactics{
  const own=effectiveWise(b,s),enemy=effectiveWise(b,other(s)),base=b.skills.tactics.base[s];
  const morale=clamp(base.morale+(own>=4&&own<=6?[15,25,40][own-4]:0)-(enemy>=1&&enemy<=3?[15,25,40][enemy-1]:0),0,100);
  const loyalty=clamp(base.loyalty-(enemy>=30&&enemy<=32?[8,15,25][enemy-30]:0),0,100);
- return {morale,loyalty,fatigue:(enemy>=9&&enemy<=11?enemy-8:0)-(own>=12&&own<=14?own-11:0),
+ return {morale,loyalty,fatigue:clamp(Math.min(3,Math.floor(base.fatigue/30))+(enemy>=9&&enemy<=11?enemy-8:0)-(own>=12&&own<=14?own-11:0),-3,3),
   experienceBonusPct:own>=53&&own<=55?[30,50,100][own-53]:0,
   persuaded:enemy===33&&b.skills.tactics.persuasion[other(s)]===0,
   guard:own===46,escape:own===56,feint:own===45,reselect:own===34,counter:own===57,
@@ -44,7 +45,7 @@ export function validateTactics(w:CampaignWorld,b:BattleState,s?:ScenarioSource)
  if(s&&JSON.stringify(t.base)!==JSON.stringify(makeTactics(w,s,b).base))return false;
  for(const side of [0,1] as const){
   const r=w.generals.find(g=>g.id===b.sides[side].generalId)?.runtime,v=t.base[side],roll=t.persuasion[side];
-  if(!v||!r||v.maxHP!==r.maxHP||v.maxMP!==r.maxMP||typeof v.ruler!=='boolean'||![v.morale,v.loyalty].every(n=>Number.isInteger(n)&&n>=0&&n<=100)||typeof t.reselected[side]!=='boolean')return false;
+  if(!v||!r||v.maxHP!==r.maxHP||v.maxMP!==r.maxMP||typeof v.ruler!=='boolean'||![v.morale,v.loyalty,v.fatigue].every(n=>Number.isInteger(n)&&n>=0&&n<=100)||typeof t.reselected[side]!=='boolean')return false;
   if(rawWise(b,side)===33&&persuasionEligible(b,side)){if(roll===null||!Number.isInteger(roll)||roll<0||roll>2)return false}else if(roll!==null)return false;
   if(t.reselected[side]&&(rawWise(b,side)!==34||side!==b.playerSide&&b.tick===0))return false;
  }
@@ -53,7 +54,7 @@ export function validateTactics(w:CampaignWorld,b:BattleState,s?:ScenarioSource)
 // Typed M6 handoff. No campaign mutation during combat.
 export function battleSettlementModifiers(b:BattleState,side:Side){
  const t=sideTactics(b,side),base=b.skills.tactics.base[side];
- return {generalId:b.sides[side].generalId,moraleDelta:t.morale-base.morale,loyaltyDelta:t.loyalty-base.loyalty,fatigueDelta:t.fatigue,experienceBonusPct:t.experienceBonusPct,persuasionAccepted:t.persuaded,escaped:t.escape&&b.result?.reason==='withdrawal'&&b.result.winner===other(side)};
+ return {generalId:b.sides[side].generalId,moraleDelta:t.morale-base.morale,loyaltyDelta:t.loyalty-base.loyalty,fatigueDelta:(effectiveWise(b,other(side))>=9&&effectiveWise(b,other(side))<=11?effectiveWise(b,other(side))-8:0)-(effectiveWise(b,side)>=12&&effectiveWise(b,side)<=14?effectiveWise(b,side)-11:0),experienceBonusPct:t.experienceBonusPct,persuasionAccepted:t.persuaded,escaped:t.escape&&b.result?.reason==='withdrawal'&&b.result.winner===other(side)};
 }
 export function experienceWithTactics(base:number,b:BattleState,side:Side){
  if(!Number.isSafeInteger(base)||base<0||base>1073741823)throw Error('experience outside supported domain');

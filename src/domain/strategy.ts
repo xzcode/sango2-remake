@@ -7,7 +7,7 @@ import {single} from '../data/source.ts';
 export const STRATEGY_RULES='m2-path-a32-capacity-a55-engineering-tick-v1';
 export const MOVE_UNITS=4000; // 4 map pixels per logical tick, thousandths of a pixel
 export type RoutePlan={cityIds:string[];routeIds:string[];weight:number};
-export type Army={id:string;serial:number;kingId:string;originCityId:string;destinationCityId:string;memberIds:string[];commanderId:string;money:number;plan:RoutePlan;leg:number;progress:number;state:'marching'|'waiting-capacity'|'contact'|'blocked';reason:string|null};
+export type Army={id:string;serial:number;kingId:string;originCityId:string;destinationCityId:string;memberIds:string[];commanderId:string;money:number;plan:RoutePlan;leg:number;progress:number;state:'marching'|'waiting-capacity'|'contact'|'blocked';reason:string|null;retreat?:boolean};
 export type Encounter={id:string;kind:'city'|'army';attackerId:string;targetId:string;state:'pending'|'preparation'};
 export type StrategyState={rules:string;tick:number;nextSerial:number;armies:Army[];encounters:Encounter[]};
 export const emptyStrategy=():StrategyState=>({rules:STRATEGY_RULES,tick:0,nextSerial:1,armies:[],encounters:[]});
@@ -91,7 +91,7 @@ export function dispatchArmy(w:CampaignWorld,s:ScenarioSource,c:DispatchCommand)
   const from=runtimeCity(w,c.fromCityId),fromSrc=sourceCity(w,s,c.fromCityId),dest=sourceCity(w,s,c.destinationCityId);
   if(!from||!fromSrc||fromSrc.flags!==4||from.ownerId!==c.issuerKingId||!dest||dest.flags!==4)throw Error('invalid origin or target city');
   if(c.memberIds.length<1||c.memberIds.length>5||new Set(c.memberIds).size!==c.memberIds.length||!int(c.money,0,Math.min(from.money,2147483647)))throw Error('invalid expedition members or money');
-  const selected=new Set(c.memberIds),members=orderedRoster(w,s,from.id).filter(g=>selected.has(g.id)&&g.kingId===c.issuerKingId&&g.runtime?.firstTroops!==null&&g.runtime?.secondTroops!==null);
+  const selected=new Set(c.memberIds),members=orderedRoster(w,s,from.id).filter(g=>selected.has(g.id)&&g.kingId===c.issuerKingId&&!!g.runtime&&g.runtime.hp>0&&g.runtime.firstTroops!==null&&g.runtime?.secondTroops!==null);
   if(members.length!==selected.size)throw Error('member unavailable');
   const plan=planRoute(s,fromSrc.id,dest.id);if(!plan)throw Error('destination unreachable');
   const serial=w.strategy.nextSerial;if(!int(serial,1,Number.MAX_SAFE_INTEGER-1))throw Error('army serial exhausted');
@@ -117,7 +117,7 @@ function arrive(w:CampaignWorld,s:ScenarioSource,a:Army){
   w.strategy.armies=w.strategy.armies.filter(x=>x.id!==a.id);
 }
 function roadContact(s:ScenarioSource,a:Army,b:Army,oldA:Army,oldB:Army):boolean{
-  if(a.kingId===b.kingId||a.plan.routeIds[a.leg]!==b.plan.routeIds[b.leg])return false;
+  if(a.retreat||b.retreat||a.kingId===b.kingId||a.plan.routeIds[a.leg]!==b.plan.routeIds[b.leg])return false;
   const canonical=(x:Army)=>routeBy(s,x.plan.routeIds[x.leg])!.from===x.plan.cityIds[x.leg]?x.progress:legDistance(s,x.plan,x.leg)-x.progress;
   const previous=canonical(oldA)-canonical(oldB),now=canonical(a)-canonical(b);
   return Math.abs(now)<=2000||previous*now<0;
@@ -142,13 +142,13 @@ export function advanceStrategy(w:CampaignWorld,s:ScenarioSource,steps=1):Campai
   }
   return commit(w,next);
 }
-export function inspectEncounter(w:CampaignWorld,encounterId:string){
+export function inspectEncounter(w:CampaignWorld,encounterId:string,allowNpc=false){
   const e=w.strategy.encounters.find(x=>x.id===encounterId);if(!e)throw Error('stale encounter');
   const a=w.strategy.armies.find(x=>x.id===e.attackerId);
   const target=e.kind==='city'?runtimeCity(w,e.targetId):w.strategy.armies.find(x=>x.id===e.targetId);
   if(!a||a.state!=='contact'||!target)throw Error('stale encounter references');
   const enemy='ownerId' in target?target.ownerId:target.kingId;
-  if(enemy===null||enemy===a.kingId||(a.kingId!==w.playerKingId&&enemy!==w.playerKingId))throw Error('not a current player encounter');
+  if(enemy===null||enemy===a.kingId||(!allowNpc&&a.kingId!==w.playerKingId&&enemy!==w.playerKingId))throw Error('not a current player encounter');
   const attackers=a.memberIds.map(key=>w.generals.find(g=>g.id===key)!);
   const defenders=e.kind==='city'?resident(w,e.targetId):('memberIds' in target?target.memberIds.map(key=>w.generals.find(g=>g.id===key)!):[]);
   return {encounter:e,attacker:a,target,attackers,defenders};
@@ -165,7 +165,7 @@ export function redirectArmy(w:CampaignWorld,s:ScenarioSource,c:Envelope&{armyId
   if(conflict?.kind==='army')throw Error('road encounter held until battle resolution');
   if(conflict&&runtimeCity(w,c.destinationCityId)?.ownerId!==a.kingId)throw Error('retreat target must be friendly');
   const from=a.plan.cityIds[a.leg+1],plan=planRoute(s,from,dest.id);if(!plan)throw Error('redirect unreachable');
-  return commit(w,{...w,strategy:{...w.strategy,armies:w.strategy.armies.map(x=>x.id===a.id?{...x,destinationCityId:c.destinationCityId,plan,leg:0,progress:0,state:'marching',reason:null}:x),encounters:w.strategy.encounters.filter(e=>e.id!==conflict?.id)}});
+  return commit(w,{...w,strategy:{...w.strategy,armies:w.strategy.armies.map(x=>x.id===a.id?{...x,destinationCityId:c.destinationCityId,plan,leg:0,progress:0,state:'marching',reason:null,retreat:false}:x),encounters:w.strategy.encounters.filter(e=>e.id!==conflict?.id)}});
 }
 export function validateStrategy(w:CampaignWorld,s:ScenarioSource):boolean{
   try{
@@ -177,7 +177,7 @@ export function validateStrategy(w:CampaignWorld,s:ScenarioSource):boolean{
       const p=a.plan;if(!p||!Array.isArray(p.cityIds)||!Array.isArray(p.routeIds)||p.cityIds.length!==p.routeIds.length+1||p.routeIds.length<1||p.cityIds.length>64||new Set(p.cityIds).size!==p.cityIds.length||id(w,p.cityIds.at(-1)!)!==a.destinationCityId||!int(a.leg,0,p.routeIds.length-1)||!int(p.weight,0,65535))return false;
       let cost=0;for(let i=0;i<p.routeIds.length;i++){orientedPoints(s,p,i);cost+=routeBy(s,p.routeIds[i])!.length}if(cost!==p.weight)return false;
       const distance=legDistance(s,p,a.leg);
-      if(!int(a.progress,0,distance)||!['marching','waiting-capacity','contact','blocked'].includes(a.state))return false;
+      if(a.retreat!==undefined&&typeof a.retreat!=='boolean'||!int(a.progress,0,distance)||!['marching','waiting-capacity','contact','blocked'].includes(a.state))return false;
       if(a.state==='marching'?a.reason!==null:a.state==='waiting-capacity'?a.reason!=='city-full':a.state==='contact'?!['hostile-city','hostile-army'].includes(a.reason??''):!['unresolved-city-owner','money-overflow'].includes(a.reason??''))return false;
       if(['waiting-capacity','blocked'].includes(a.state)&&(a.progress!==distance||a.leg!==p.routeIds.length-1))return false;
       for(const key of a.memberIds){const g=w.generals.find(x=>x.id===key);if(members.has(key)||!g||g.armyId!==a.id||g.cityId!==null||g.kingId!==a.kingId||g.status!=='登'||g.admission!=='source-initial'||!g.runtime||g.runtime.firstTroops===null||g.runtime.secondTroops===null)return false;members.add(key)}

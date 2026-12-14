@@ -1,3 +1,4 @@
+import {blankSettlement} from '../src/domain/settlement.ts';
 import {blankCivic} from '../src/domain/civic.ts';
 import {emptyStrategy} from '../src/domain/strategy.ts';
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ const initial:InitialStats={level:2,experience:200,str:70,int:50,maxHP:90,maxMP:
 const config:GeneralConfiguration={forceAllowed:3,forceSelected:1,formationAllowed:3,ownerFormation:1,candidateFormation:2,formationConflict:true,skills:[],wiseSkills:[],weaponName:'fixture',horseName:'fixture',thingName:''};
 test('current selection commits only to a controlled resident general and preserves prior revision',()=>{
   const runtime=openingRuntime(initial,config);
-  const world:CampaignWorld={worldId:'fixture',revision:0,scenarioId:'fixture',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,strategy:emptyStrategy(),civic:blankCivic(),battle:null,playerKingId:'k1',year:1,kings:[{id:'k1',sourceId:'1',type:1},{id:'k2',sourceId:'2',type:1}],cities:[{id:'c1',sourceId:'1',ownerId:'k1',money:0,population:0,defense:0},{id:'c2',sourceId:'2',ownerId:'k2',money:0,population:0,defense:0}],generals:[{id:'g1',sourceId:'1',cityId:'c1',armyId:null,kingId:'k1',status:'登',admission:'source-initial',runtime},{id:'g2',sourceId:'2',cityId:'c2',armyId:null,kingId:'k2',status:'登',admission:'source-initial',runtime:structuredClone(runtime)}]};
+  const world:CampaignWorld={worldId:'fixture',revision:0,scenarioId:'fixture',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,strategy:emptyStrategy(),civic:blankCivic(),battle:null,settlement:blankSettlement(),playerKingId:'k1',year:1,kings:[{id:'k1',sourceId:'1',type:1},{id:'k2',sourceId:'2',type:1}],cities:[{id:'c1',sourceId:'1',ownerId:'k1',money:0,population:0,defense:0},{id:'c2',sourceId:'2',ownerId:'k2',money:0,population:0,defense:0}],generals:[{id:'g1',sourceId:'1',cityId:'c1',armyId:null,kingId:'k1',status:'登',admission:'source-initial',runtime},{id:'g2',sourceId:'2',cityId:'c2',armyId:null,kingId:'k2',status:'登',admission:'source-initial',runtime:structuredClone(runtime)}]};
   const cmd={worldId:'fixture',expectedRevision:0,generalId:'g1',kind:'formation' as const,mask:2};
   const next=selectGeneralConfiguration(world,cmd);
   assert.equal(next.revision,1);assert.equal(cityRoster(next,'c1')[0].runtime?.formationSelected,2);
