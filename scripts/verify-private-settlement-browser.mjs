@@ -28,40 +28,42 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});page.setDefaultTimeout(30000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'networkidle'});
+ const tab=async(name)=>{const b=page.locator('[data-workspace-tab="'+name+'"]');if(await b.isVisible()&&await b.isEnabled()&&await b.getAttribute('aria-pressed')!=='true')await b.click()};
+ const menu=()=>tab('menu');
  await page.locator('#source-folder').setInputFiles(root);
  await page.waitForFunction(()=>document.querySelector('#campaign-new')?.disabled===false);
- await page.locator('#campaign-new').click();await page.waitForFunction(()=>!document.querySelector('.strategy-panel')?.hidden);
+ await menu();await page.locator('#campaign-new').click();await page.waitForFunction(()=>!document.querySelector('.strategy-panel')?.hidden);
  const webgl=await page.evaluate(()=>{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))});
  if(webgl)await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  else if(process.env.SANGO2_ALLOW_NO_WEBGL!=='1')throw Error('WebGL unavailable');
- const choose=async(id,suffix)=>{const v=await page.locator(id+' option').evaluateAll((opts,s)=>opts.find(o=>o.value.endsWith('/'+s))?.value,suffix);assert.ok(v);await page.locator(id).selectOption(v)};
+ const choose=async(id,suffix)=>{await tab(id.startsWith('#civic')?'civic':'orders');const v=await page.locator(id+' option').evaluateAll((opts,s)=>opts.find(o=>o.value.endsWith('/'+s))?.value,suffix);assert.ok(v);await page.locator(id).selectOption(v)};
  await choose('#dispatch-origin',target.from.sourceId);await choose('#dispatch-target',target.to.sourceId);
- await page.locator('#dispatch-members input').first().check();await page.locator('#dispatch-submit').click();
- await page.locator('#strategy-speed').selectOption('4');await page.locator('#strategy-run').click();
+ await tab('orders');await page.locator('#dispatch-members input').first().check();await tab('orders');await page.locator('#dispatch-submit').click();
+ await tab('orders');await page.locator('#strategy-speed').selectOption('4');await tab('orders');await page.locator('#strategy-run').click();
  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#encounter-list button')).some(b=>!b.disabled),undefined,{timeout:60000});
- await page.locator('#encounter-list button:enabled').first().click();
+ await tab('orders');await page.locator('#encounter-list button:enabled').first().click();
  await page.getByRole('button',{name:'进入战前准备',exact:true}).click();
- await page.locator('#battle-start').click();await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
- await page.locator('#battle-orders button[data-order=charge]').click();await page.locator('#battle-group').selectOption('0');await page.locator('#battle-orders button[data-order=advance]').click();
- await page.locator('#battle-step').click();assert.match(await page.locator('#battle-timer').innerText(),/战斗时间 1 /);
- await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
+ await tab('battle');await page.locator('#battle-start').click();await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
+ await tab('battle');await page.locator('#battle-orders button[data-order=charge]').click();await tab('battle');await page.locator('#battle-group').selectOption('0');await tab('battle');await page.locator('#battle-orders button[data-order=advance]').click();
+ await tab('battle');await page.locator('#battle-step').click();await tab('battle');assert.match(await page.locator('#battle-timer').innerText(),/战斗时间 1 /);
+ await menu();await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
  assert.equal(saved.battle.tick,1);assert.ok(saved.battle.units.length>2);
- await page.locator('#campaign-new').click();await page.locator('#campaign-load').click();
+ await menu();await page.locator('#campaign-new').click();await menu();await page.locator('#campaign-load').click();
  await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
- assert.match(await page.locator('#battle-timer').innerText(),/战斗时间 1 /);
+ await tab('battle');assert.match(await page.locator('#battle-timer').innerText(),/战斗时间 1 /);
  if(webgl)for(const mode of ['classic-2d','hybrid-2.5d','full-3d']){
    await page.locator('#render-mode').selectOption(mode);await page.waitForFunction(mode=>{const c=document.querySelector('#game-canvas');return c?.dataset.ready==='true'&&c.dataset.scene==='battle'&&c.dataset.mode===mode},mode);
  }
- await page.locator('#battle-speed').selectOption('12');await page.locator('#battle-run').click();
+ await tab('battle');await page.locator('#battle-speed').selectOption('12');await tab('battle');await page.locator('#battle-run').click();
  await page.waitForFunction(()=>document.querySelector('#battle-result')?.textContent?.includes('确认后结算当前回合'),undefined,{timeout:60000});
- await page.locator('#campaign-save').click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
+ await menu();await page.locator('#campaign-save').click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
  assert.equal(after.worldId,saved.worldId);assert.ok(after.battle.result);assert.deepEqual(after.strategy,saved.strategy);assert.deepEqual(after.generals,saved.generals);
  // M6: submit the actual outcome once, and resume the same strategic world.
  const battleId=after.battle.id,originalTick=after.strategy.tick,initialReceiptCount=after.settlement.totalRounds;
- await page.locator('#battle-settle').click();
+ await tab('battle');await page.locator('#battle-settle').click();
  await page.waitForFunction(()=>document.querySelector('#battle-active')?.hidden);
- await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
+ await menu();await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
  let settled=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
  assert.equal(settled.battle,null);assert.equal(settled.worldId,after.worldId);assert.equal(settled.strategy.tick,originalTick);
  assert.equal(settled.settlement.totalRounds,initialReceiptCount+1);
@@ -69,31 +71,31 @@ try{
  assert.equal(settled.settlement.receipts.at(-1).round.length,2);
  if(webgl)await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true'&&document.querySelector('#game-canvas')?.dataset.scene==='strategy');
  const old=settled;
- await page.locator('#campaign-new').click();await page.locator('#campaign-load').click();
+ await menu();await page.locator('#campaign-new').click();await menu();await page.locator('#campaign-load').click();
  await page.waitForFunction(()=>!document.querySelector('.settlement-panel')?.hidden);
- await page.locator('#campaign-save').click();
+ await menu();await page.locator('#campaign-save').click();
  settled=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);assert.deepEqual(settled,old);
  // If the first duel did not end the encounter, the next roster is now available.
  if(settled.settlement.receipts.at(-1).resolution==='continue'){
   assert.equal(await page.locator('#battle-start').isEnabled(),true);
-  await page.locator('#battle-start').click();await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
-  await page.locator('#battle-withdraw').click();await page.locator('#battle-speed').selectOption('12');await page.locator('#battle-run').click();
+  await tab('battle');await page.locator('#battle-start').click();await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
+  await tab('battle');await page.locator('#battle-withdraw').click();await tab('battle');await page.locator('#battle-speed').selectOption('12');await tab('battle');await page.locator('#battle-run').click();
   await page.waitForFunction(()=>!document.querySelector('#battle-settle')?.hidden,undefined,{timeout:60000});
-  await page.locator('#battle-settle').click();await page.locator('#campaign-save').click();
+  await tab('battle');await page.locator('#battle-settle').click();await menu();await page.locator('#campaign-save').click();
   settled=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
   assert.equal(settled.battle,null);assert.equal(settled.settlement.totalRounds,initialReceiptCount+2);
  }
  assert.ok(settled.settlement.receipts.at(-1).resolution!=='continue');
  const cap=settled.settlement.prisoners.find(p=>p.captorKingId===settled.playerKingId);
  if(cap&&await page.locator('#prisoner-release').isEnabled()){
-  await page.locator('#prisoner-choice').selectOption(cap.generalId);await page.locator('#prisoner-release').click();await page.locator('#campaign-save').click();
+  await tab('settlement');await page.locator('#prisoner-choice').selectOption(cap.generalId);await tab('settlement');await page.locator('#prisoner-release').click();await menu();await page.locator('#campaign-save').click();
   const released=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
   assert.ok(!released.settlement.prisoners.some(p=>p.generalId===cap.generalId));assert.equal(released.generals.find(g=>g.id===cap.generalId).status,'野');
   settled=released;
  }
  assert.ok(!settled.strategy.encounters.some(e=>e.id===after.battle.encounterId));
  if(await page.locator('#strategy-step').isEnabled()){
-  await page.locator('#strategy-step').click();await page.locator('#campaign-save').click();
+  await tab('orders');await page.locator('#strategy-step').click();await menu();await page.locator('#campaign-save').click();
   const continued=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
   assert.equal(continued.worldId,settled.worldId);assert.equal(continued.strategy.tick,settled.strategy.tick+1);
  }

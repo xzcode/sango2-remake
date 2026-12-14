@@ -9,12 +9,13 @@ try{
  let ready=false;
  for(let i=0;i<60;i++){if(server.exitCode!==null)throw Error('preview exited');try{if((await fetch(url)).ok){ready=true;break}}catch{}await delay(250)}
  if(!ready)throw Error('preview unavailable');
- browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'networkidle'});
  const canvas=page.locator('#game-canvas');
  await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
+ await page.locator('.fixture-tools summary').click();
  const identity=await page.locator('#identity').innerText();
  const roster=await page.locator('#roster').innerText();
  for(const scene of ['strategy','battle-preview']){

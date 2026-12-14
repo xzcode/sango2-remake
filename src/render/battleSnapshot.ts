@@ -1,3 +1,5 @@
+import {battleCounts} from '../domain/battle.ts';
+import type {HudSide} from '../sceneHud.ts';
 import type {CampaignWorld,ScenarioSource} from '../domain/campaign.ts';
 import type {RenderSnapshot,RenderEffect} from './contracts.ts';
 export function battleSnapshot(w:CampaignWorld,s:ScenarioSource):RenderSnapshot{
@@ -16,7 +18,8 @@ export function battleSnapshot(w:CampaignWorld,s:ScenarioSource):RenderSnapshot{
   const g=b.units.find(u=>u.side===side&&u.kind==='general')!;
   effects.push({id:b.id+'/freeze/'+side,kind:'freeze',x:(g.x-35)*.56,z:(6.5-g.y)*1.35,side:side===b.playerSide?0:1});
  }
- return {worldId:w.worldId,revision:w.revision,scene:'battle',sceneId:b.id,terrain:b.terrain,effects,routes:[],entities:b.units.map(u=>{
+ const sideHud=(side:0|1):HudSide=>{const v=b.sides[side];return {name:names[side],level:v.level,hp:v.hp,maxHP:v.maxHP,mp:v.mp,maxMP:v.maxMP,troops:battleCounts(b,side).total,capacity:Math.min(100,v.level*5)+Math.min(100,Math.max(0,(v.level-20)*5))}};
+ return {hud:{title:b.terrain==='city'?'城池攻防':'军团遭遇',subtitle:'即时战斗 · '+w.year+'年',stats:[],sides:[sideHud(b.playerSide),sideHud(b.playerSide===0?1:0)],timer:{tick:b.tick,limit:b.limit}},worldId:w.worldId,revision:w.revision,scene:'battle',sceneId:b.id,terrain:b.terrain,effects,routes:[],entities:b.units.map(u=>{
   const name=names[u.side];
   return {id:u.id,kind:u.kind,name:u.kind==='general'?name:'士兵 '+u.slot,x:(u.x-35)*.56,z:(6.5-u.y)*1.35,side:u.side===b.playerSide?0:1,action:u.action,visible:u.alive||u.deathTick!==null&&b.tick-u.deathTick<6,troopClass:u.troopClass};
  })};

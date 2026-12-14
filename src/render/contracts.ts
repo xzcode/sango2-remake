@@ -1,3 +1,4 @@
+import type {SceneHud} from '../sceneHud.ts';
 /** Renderer-neutral presentation data. All coordinates are presentation units, not original game logic. */
 export type RenderMode = 'classic-2d' | 'hybrid-2.5d' | 'full-3d';
 export type SceneKind = 'strategy' | 'battle-preview' | 'battle';
@@ -9,6 +10,9 @@ export interface RenderEntity {
   readonly x:number;
   readonly z:number;
   readonly side:0|1|2;
+  readonly factionKey?:string;
+  readonly factionName?:string;
+  readonly auxiliary?:boolean;
   readonly action?:'idle'|'move'|'attack'|'pain'|'dead';
   readonly visible?:boolean;
   readonly troopClass?:0|1|2;
@@ -21,6 +25,7 @@ export interface RenderSnapshot {
   readonly scene:SceneKind;
   readonly sceneId?:string;
   readonly terrain?:'city'|'field';
+  readonly hud?:SceneHud;
   readonly effects?:readonly RenderEffect[];
   readonly entities:readonly RenderEntity[];
   readonly routes:readonly RenderRoute[];
@@ -29,6 +34,9 @@ export interface SceneRenderer {
   setMode(mode:RenderMode):void;
   setSnapshot(snapshot:RenderSnapshot):void;
   resize():void;
+  zoom?(factor:number):void;
+  resetView?():void;
+  selectEntity?(id:string|null):void;
   dispose():void;
 }
 /** Resource keys are independent of renderer and gameplay identities. */

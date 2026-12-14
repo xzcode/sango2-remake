@@ -1,3 +1,5 @@
+import {mountWorkspace} from './workspace.ts';
+import {playerEncounter} from './domain/civic.ts';
 import {mountChroniclePanel} from './chroniclePanel.ts';
 import {campaignEnded,currentLeader} from './domain/chronicle.ts';
 import {mountSettlementPanel} from './settlementPanel.ts';
@@ -15,7 +17,7 @@ import type {RenderSnapshot} from './render/contracts.ts';
 export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|null)=>void,status:(message:string)=>void){
   const panel=document.createElement('div');
   panel.className='source-panel';
-  panel.innerHTML='<h2>历史战役</h2><label for="source-folder">导入本地原版配置目录</label><input type="file" id="source-folder" webkitdirectory multiple><p id="source-info" class="muted">配置只在本地读取，需匹配冻结版来源。</p><label for="scenario-select">剧本</label><select id="scenario-select" disabled></select><label for="ruler-select">势力</label><select id="ruler-select" disabled></select><label for="campaign-slot">战役存档槽</label><select id="campaign-slot"><option value="1">存档 1</option><option value="2">存档 2</option><option value="3">存档 3</option></select><p class="muted" id="slot-info"></p><div class="actions"><button id="campaign-new" disabled>开始新局</button><button id="campaign-load" disabled>读取战役</button><button id="campaign-save" disabled>保存战役</button><button id="campaign-exit" disabled>返回演示</button></div><div class="actions"><button id="campaign-export" disabled>导出存档 JSON</button><label class="import-save">导入存档 JSON <input type="file" accept=".json,application/json" id="campaign-import" disabled></label></div><div id="campaign-info"></div><label id="campaign-search-label" for="campaign-search" hidden>武将搜索</label><input id="campaign-search" type="search" hidden><div id="campaign-city"></div><div id="campaign-roster"></div><div id="general-details"></div>';
+  panel.innerHTML='<h2>历史战役</h2><label for="source-folder">导入本地原版配置目录</label><input type="file" id="source-folder" webkitdirectory multiple><p id="source-info" class="muted">配置只在本地读取，需匹配冻结版来源。</p><label for="scenario-select">剧本</label><select id="scenario-select" disabled></select><div id="scenario-cards" class="scenario-cards"></div><label for="ruler-select">势力</label><select id="ruler-select" disabled></select><label for="campaign-slot">战役存档槽</label><select id="campaign-slot"><option value="1">存档 1</option><option value="2">存档 2</option><option value="3">存档 3</option></select><p class="muted" id="slot-info"></p><div class="actions"><button id="campaign-new" disabled>开始新局</button><button id="campaign-load" disabled>读取战役</button><button id="campaign-save" disabled>保存战役</button><button id="campaign-exit" disabled>返回演示</button></div><div class="actions"><button id="campaign-export" disabled>导出存档 JSON</button><label class="import-save">导入存档 JSON <input type="file" accept=".json,application/json" id="campaign-import" disabled></label></div><div id="campaign-info"></div><label id="campaign-search-label" for="campaign-search" hidden>武将搜索</label><input id="campaign-search" type="search" hidden><div id="campaign-city"></div><div id="campaign-roster"></div><div id="general-details"></div>';
   parent.prepend(panel);
   const el=<T extends HTMLElement=HTMLElement>(id:string)=>panel.querySelector<T>('#'+id)!;
   const input=el<HTMLInputElement>('source-folder'),scenario=el<HTMLSelectElement>('scenario-select'),ruler=el<HTMLSelectElement>('ruler-select'),search=el<HTMLInputElement>('campaign-search');
@@ -36,7 +38,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
   slot.onchange=refreshSlot;
   const strategy=mountStrategyPanel(panel,()=>({world,scenario:active(),catalog:currentCatalog}),(next,light)=>{
     world=next;
-    if(light&&!campaignEnded(next)){const s=active();if(s){change(campaignSnapshot(next,s));strategy.render();civic.render();settlement.render();chronicle.render();const rev=el('campaign-revision');if(rev)rev.textContent='世界 '+next.worldId.slice(0,8)+' · revision '+next.revision+' · 60城/地点 · 116路线'}}
+    if(light&&!campaignEnded(next)){const s=active();if(s){change(campaignSnapshot(next,s));strategy.render();civic.render();battle.render();settlement.render();chronicle.render();syncWorkspace();const rev=el('campaign-revision');if(rev)rev.textContent='世界 '+next.worldId.slice(0,8)+' · revision '+next.revision+' · 60城/地点 · 116路线'}}
     else render();
   },status);
   const civic=mountCivicPanel(panel,()=>({world,scenario:active(),catalog:currentCatalog}),next=>{world=next;render()},()=>strategy.pause(),status);
@@ -47,11 +49,16 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
   },()=>strategy.pause(),status);
   const settlement=mountSettlementPanel(panel,()=>({world,scenario:active(),catalog:currentCatalog}),next=>{world=next;render()},()=>strategy.pause(),status);
   const chronicle=mountChroniclePanel(panel,()=>({world,scenario:active()}));
+  const workspace=mountWorkspace(panel,id=>{if(id==='menu'){strategy.pause();battle.pause()}});
+  function syncWorkspace(){
+   workspace.render({worldId:world?.worldId??null,scene:world?.battle?'battle':'strategy',prepared:!!world?.strategy.encounters.some(e=>e.state==='preparation'&&playerEncounter(world!,e.id)),ended:!!world&&campaignEnded(world)});
+  }
   const text=(p:HTMLElement,tag:string,value:string)=>{const node=document.createElement(tag);node.textContent=value;p.append(node)};
   function options<T>(select:HTMLSelectElement,items:readonly T[],label:(x:T)=>string,value:(x:T)=>string){
     select.replaceChildren();for(const item of items){const o=document.createElement('option');o.value=value(item);o.textContent=label(item);select.append(o)}select.disabled=!items.length;
   }
-  function fillRulers(){const s=list.find(x=>x.id===scenario.value);options(ruler,s?.kings.filter(k=>k.selectable)??[],k=>k.name,k=>k.id);btn('campaign-new').disabled=ruler.disabled}
+  function fillRulers(){const s=list.find(x=>x.id===scenario.value);options(ruler,s?.kings.filter(k=>k.selectable)??[],k=>k.name,k=>k.id);btn('campaign-new').disabled=ruler.disabled;for(const card of Array.from(el('scenario-cards').querySelectorAll<HTMLButtonElement>('button'))){card.classList.toggle('selected',card.value===scenario.value);card.setAttribute('aria-pressed',String(card.value===scenario.value))}}
+  function scenarioCards(){const root=el('scenario-cards');root.replaceChildren();for(const s of list){const b=document.createElement('button');b.type='button';b.value=s.id;b.className='scenario-card';const year=document.createElement('span');year.textContent=String(s.year);const name=document.createElement('strong');name.textContent=s.name;const factions=document.createElement('small');factions.textContent=s.kings.filter(k=>k.selectable).length+' 势力';b.append(year,name,factions);b.onclick=()=>{scenario.value=s.id;fillRulers()};root.append(b)}}
   function generalDetails(id:string){
     const p=el('general-details');p.replaceChildren();
     const s=active(),w=world;if(!w||!s||!bundle)return;
@@ -115,7 +122,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
       if(selectedCity&&!world.battle)selectCity(selectedCity,false);
       if(selectedGeneral&&!world.battle)generalDetails(selectedGeneral);else el('general-details').replaceChildren();
     }else {el('general-details').replaceChildren();change(null)}
-    strategy.render();civic.render();battle.render();settlement.render();chronicle.render();
+    strategy.render();civic.render();battle.render();settlement.render();chronicle.render();syncWorkspace();
   }
   input.addEventListener('change',async()=>{
     const seq=++sequence,files=Array.from(input.files??[]);if(!files.length)return;
@@ -125,7 +132,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
       const next=scenarios(candidate);if(seq!==sequence)return;bundle=candidate;list=next;currentCatalog=buildContent(candidate);
       const c=contentCounts(bundle);
       el('source-info').textContent='配置 '+Object.keys(bundle.documents).length+'；剧本5；道具 '+c.items+'；武将技 '+c.magic+'；军师技 '+c.wise+'。';
-      options(scenario,list,s=>s.name+' · '+s.year,s=>s.id);fillRulers();btn('campaign-load').disabled=false;importSave.disabled=false;refreshSlot();status('导入成功');
+      options(scenario,list,s=>s.name+' · '+s.year,s=>s.id);scenarioCards();fillRulers();btn('campaign-load').disabled=false;importSave.disabled=false;refreshSlot();status('导入成功');
     }catch(e){if(seq===sequence)status('导入失败：'+(e instanceof Error?e.message:'无效来源'))}
   });
   scenario.addEventListener('change',fillRulers);
@@ -159,5 +166,5 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     if(src.flags===4)text(p,'p','金钱 '+c.money+' · 人口 '+c.population+' · 城防 '+c.defense+' · 驻将 '+cityRoster(world,c.id).length+'/'+cityCapacity(c.population));
     if(filter){strategy.selectCity(id);civic.selectCity(id);selectedCity=id;selectedGeneral=null;el('general-details').replaceChildren();roster()}
   }
-  return {selectCity,selectEntity(id:string){if(world?.battle){battle.selectUnit(id);return}if(world?.strategy.armies.some(a=>a.id===id))strategy.selectArmy(id);else selectCity(id)}};
+  return {openMenu(){strategy.pause();battle.pause();workspace.select('menu')},selectCity,selectEntity(id:string){if(world?.battle){workspace.select('battle');battle.selectUnit(id);return}if(world?.strategy.armies.some(a=>a.id===id)){workspace.select('orders');strategy.selectArmy(id)}else{workspace.select('roster');selectCity(id)}}};
 }

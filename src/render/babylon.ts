@@ -1,9 +1,10 @@
+import {paintEntity,paintTerrain,entityColor,TEAM_COLORS} from './art.ts';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix,Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
@@ -13,8 +14,7 @@ import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
 import '@babylonjs/core/Culling/ray';
 import type {RenderEntity,RenderEffect,RenderMode,RenderSnapshot,SceneRenderer} from './contracts.ts';
 
-const TEAMS=['#77b6a5','#d78a71','#b6ad91'] as const;
-const teamColor=(side:0|1|2)=>Color3.FromHexString(TEAMS[side]);
+const teamColor=(side:0|1|2)=>Color3.FromHexString(TEAM_COLORS[side]);
 export class BabylonSceneRenderer implements SceneRenderer {
   private readonly engine:Engine;
   private scene:Scene|null=null;
@@ -22,6 +22,20 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private mode:RenderMode='hybrid-2.5d';
   private snapshot:RenderSnapshot|null=null;
   private key='';
+  private viewKey='';
+  private readonly labelLayer:HTMLDivElement;
+  private labels=new Map<string,HTMLButtonElement>();
+  private lastLabelTick=0;
+  private identityMatrix=Matrix.Identity();
+  private zoomFactor=1;
+  private selectedId:string|null=null;
+  private selectionRing:Mesh|null=null;
+  private drag:{id:number;x:number;y:number}|null=null;
+  private readonly wheel=(e:WheelEvent)=>{if(!this.camera||this.mode==='full-3d'&&e.target===this.canvas)return;e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0018))};
+  private readonly context=(e:MouseEvent)=>e.preventDefault();
+  private readonly down=(e:PointerEvent)=>{if(e.button!==2||this.mode==='full-3d'||!this.camera)return;this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);e.preventDefault()};
+  private readonly move=(e:PointerEvent)=>{if(!this.drag||this.drag.id!==e.pointerId||!this.camera)return;const d=this.drag,scale=(this.camera.orthoTop??16)*2/Math.max(1,this.canvas.clientHeight);this.camera.target.x=Math.max(-24,Math.min(24,this.camera.target.x-(e.clientX-d.x)*scale));this.camera.target.z=Math.max(-17,Math.min(17,this.camera.target.z+(e.clientY-d.y)*scale/Math.max(.65,Math.cos(this.camera.beta))));d.x=e.clientX;d.y=e.clientY;this.camera.setTarget(this.camera.target)};
+  private readonly up=(e:PointerEvent)=>{if(this.drag?.id===e.pointerId){this.drag=null;if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId)}};
   private motion=new Map<string,{x:number;z:number;tx:number;tz:number;meshes:Mesh[];scales:Vector3[]}>();
   private troopTemplates=new Map<string,Mesh>();
   private effectMeshes=new Map<string,Mesh>();
@@ -29,13 +43,17 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private readonly observer:ResizeObserver;
   constructor(private readonly canvas:HTMLCanvasElement,private readonly onSelect:(id:string)=>void){
     this.engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
+    this.labelLayer=document.createElement('div');this.labelLayer.className='map-label-layer';
+    if(canvas.parentElement){if(getComputedStyle(canvas.parentElement).position==='static')canvas.parentElement.style.position='relative';canvas.parentElement.append(this.labelLayer)}
     this.observer=new ResizeObserver(()=>this.resize());
     this.observer.observe(canvas.parentElement??canvas);
-    this.engine.runRenderLoop(()=>{if(this.scene){this.animateArmies();this.scene.render();if(this.scene.isReady())this.canvas.dataset.ready='true'}});
+    const host=canvas.parentElement??canvas;host.addEventListener('wheel',this.wheel,{passive:false});host.addEventListener('contextmenu',this.context);
+    host.addEventListener('pointerdown',this.down);host.addEventListener('pointermove',this.move);host.addEventListener('pointerup',this.up);host.addEventListener('pointercancel',this.up);
+    this.engine.runRenderLoop(()=>{if(this.scene){this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();if(this.scene.isReady())this.canvas.dataset.ready='true'}});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
-    this.mode=mode;this.rebuild();
+    this.mode=mode;this.viewKey='';this.zoomFactor=1;this.drag=null;this.rebuild();
   }
   setSnapshot(snapshot:RenderSnapshot){
     if(this.disposed)return;
@@ -79,13 +97,66 @@ export class BabylonSceneRenderer implements SceneRenderer {
     this.engine.resize();
     if(this.camera&&this.camera.mode===Camera.ORTHOGRAPHIC_CAMERA){
       const aspect=Math.max(0.01,this.engine.getRenderWidth()/Math.max(1,this.engine.getRenderHeight()));
-      const h=Math.max(12,(this.snapshot?.scene==='battle'?22:19)/aspect);
+      const h=Math.max(14,(this.snapshot?.scene==='battle'?22:23)/aspect)/this.zoomFactor;
       this.camera.orthoTop=h;this.camera.orthoBottom=-h;this.camera.orthoLeft=-h*aspect;this.camera.orthoRight=h*aspect;
+    }
+  }
+  zoom(factor:number){
+    if(!this.camera||!Number.isFinite(factor)||factor<=0)return;
+    if(this.mode==='full-3d')this.camera.radius=Math.max(15,Math.min(70,this.camera.radius/factor));
+    else {this.zoomFactor=Math.max(.65,Math.min(3.6,this.zoomFactor*factor));this.resize()}
+  }
+  resetView(){
+    if(!this.camera)return;this.zoomFactor=1;this.camera.alpha=-Math.PI/2;this.camera.beta=this.mode==='classic-2d'?.001:this.mode==='full-3d'?1.0:.67;
+    this.camera.radius=this.mode==='full-3d'?(this.snapshot?.scene==='battle'?46:45):32;this.camera.setTarget(Vector3.Zero());this.resize();
+  }
+  selectEntity(id:string|null){this.selectedId=id;this.updateSelection();this.updateLabels(true)}
+  private updateSelection(){
+    if(!this.scene||!this.snapshot)return;
+    const e=this.snapshot.entities.find(e=>e.id===this.selectedId&&e.visible!==false&&e.action!=='dead');
+    if(!e){this.selectionRing?.setEnabled(false);return}
+    if(!this.selectionRing){const m=MeshBuilder.CreateTorus('selection',{diameter:1.5,thickness:.045,tessellation:40},this.scene);const mat=this.material(this.scene,'selection-gold',new Color3(.92,.74,.3));mat.emissiveColor=new Color3(.55,.4,.08);m.material=mat;m.isPickable=false;this.selectionRing=m}
+    const m=this.motion.get(e.id),r=this.selectionRing;r.setEnabled(true);r.position.set(m?.x??e.x,.09,m?.z??e.z);
+    r.scaling.setAll(e.kind==='city'?1.12:e.kind==='general'?1:.64);
+  }
+  private updateLabels(force=false){
+    if(!this.scene||!this.camera||!this.snapshot)return;
+    const now=performance.now();if(!force&&now-this.lastLabelTick<90)return;this.lastLabelTick=now;
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight,rw=this.engine.getRenderWidth(),rh=this.engine.getRenderHeight();
+    if(!w||!h||!rw||!rh)return;
+    this.labelLayer.style.width=w+'px';this.labelLayer.style.height=h+'px';
+    const list=this.snapshot.entities.filter(e=>e.visible!==false&&e.action!=='dead'&&e.kind!=='soldier');
+    const ids=new Set(list.map(e=>e.id));for(const [id,b] of this.labels)if(!ids.has(id)){b.remove();this.labels.delete(id)}
+    const visible=list.sort((a,b)=>Number(b.id===this.selectedId)-Number(a.id===this.selectedId)||Number(b.kind==='army')-Number(a.kind==='army')||Number(a.auxiliary??false)-Number(b.auxiliary??false)||a.side-b.side||a.id.localeCompare(b.id));
+    const occupied:{l:number;r:number;t:number;b:number}[]=[];
+    for(const e of visible){
+      let b=this.labels.get(e.id);
+      if(!b){b=document.createElement('button');b.type='button';b.className='map-label';b.dataset.entityId=e.id;b.onclick=()=>{this.onSelect(e.id);this.selectEntity(e.id)};this.labels.set(e.id,b);this.labelLayer.append(b)}
+      if(b.textContent!==e.name)b.textContent=e.name;
+      b.title=e.name+(e.factionName?' · '+e.factionName:'');b.style.setProperty('--faction',entityColor(e));b.classList.toggle('aux',!!e.auxiliary);b.classList.toggle('selected',e.id===this.selectedId);
+      const m=this.motion.get(e.id),x=m?.x??e.x,z=m?.z??e.z;
+      const pos=Vector3.Project(new Vector3(x,e.kind==='general'?1.5:e.kind==='army'?1.2:.12,z),this.identityMatrix,this.scene.getTransformMatrix(),this.camera.viewport.toGlobal(rw,rh));
+      const sx=pos.x*w/rw,sy=pos.y*h/rh+(e.kind==='city'?10:e.kind==='army'?1:-14);
+      if(!Number.isFinite(sx)||!Number.isFinite(sy)||pos.z<0||pos.z>1||sx<5||sx>w-5||sy<0||sy>h-20){b.hidden=true;continue}
+      if(e.auxiliary&&e.id!==this.selectedId&&this.zoomFactor<1.3&&this.mode!=='full-3d'){b.hidden=true;continue}
+      b.hidden=false;b.style.left=sx+'px';b.style.top=sy+'px';
+      const bw=b.offsetWidth,bh=b.offsetHeight;
+      const rect={l:sx-bw/2-2,r:sx+bw/2+2,t:sy-2,b:sy+bh+2};
+      if(e.id!==this.selectedId&&(rect.l<0||rect.r>w||occupied.some(q=>rect.l<q.r&&rect.r>q.l&&rect.t<q.b&&rect.b>q.t))){b.hidden=true;continue}
+      occupied.push(rect);
+    }
+  }
+  private animateEffects(){
+    const t=performance.now()/1000;
+    for(const m of this.effectMeshes.values()){
+      if(m.metadata?.pulse){const scale=1+.09*Math.sin(t*5+(m.metadata.phase??0));m.scaling.set(scale,1,scale)}
+      if(m.metadata?.spin)m.rotation.y=t*1.7;
     }
   }
   dispose(){
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
-    this.engine.stopRenderLoop();this.scene?.dispose();this.engine.dispose();
+    const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
+    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
   private material(scene:Scene,name:string,color:Color3){
@@ -95,66 +166,58 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private billboard(scene:Scene,e:RenderEntity,labelOnly=false){
     const city=e.kind==='city', army=e.kind==='army', general=e.kind==='general';
     const dense=city&&(this.snapshot?.entities.length??0)>10;
-    const size=labelOnly?(dense?1.65:3.3):city?(dense?1.75:4.6):army?2.2:general?3.2:1.8;
+    const size=labelOnly?(dense?1.95:2.55):city?(dense?(e.auxiliary?1.48:2.0):4.6):army?2.1:general?3.15:1.8;
     const texture=new DynamicTexture('sprite:'+e.id,{width:256,height:256},scene,false);
     texture.hasAlpha=true;
     const ctx=texture.getContext() as unknown as CanvasRenderingContext2D;
-    ctx.clearRect(0,0,256,256);
-    const color=TEAMS[e.side];
-    if(!labelOnly){
-      ctx.fillStyle='rgba(12,19,15,0.70)';ctx.beginPath();ctx.ellipse(128,190,city?100:60,16,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=color;
-      if(city){
-        ctx.fillRect(42,91,172,86);ctx.fillStyle='#d1bc88';ctx.fillRect(55,71,33,34);ctx.fillRect(168,71,33,34);
-        ctx.fillStyle='#27362c';ctx.fillRect(111,129,34,48);
-        ctx.fillStyle='#b79a65';ctx.beginPath();ctx.moveTo(29,92);ctx.lineTo(128,37);ctx.lineTo(227,92);ctx.closePath();ctx.fill();
-      }else if(army){
-        ctx.fillStyle='#e2d4a4';ctx.fillRect(73,44,9,148);
-        ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(82,45);ctx.lineTo(217,63);ctx.lineTo(178,120);ctx.lineTo(82,111);ctx.closePath();ctx.fill();
-        ctx.fillStyle='#e2d4a4';ctx.fillRect(116,144,79,36);
-      }else{
-        ctx.beginPath();ctx.arc(128,74,general?29:24,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle=general?'#cbb178':color;ctx.fillRect(91,103,74,72);
-        ctx.fillStyle='#e6dbba';ctx.fillRect(161,79,8,97);
-        ctx.beginPath();ctx.moveTo(150,80);ctx.lineTo(165,45);ctx.lineTo(180,80);ctx.closePath();ctx.fill();
-      }
-    }
-    if(city||general||army||labelOnly){
-      ctx.fillStyle='rgba(15,24,19,.86)';ctx.fillRect(8,203,240,40);
-      ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f0e5cb';ctx.fillText(e.name,128,223,228);
-    }
+    paintEntity(ctx,e,labelOnly,false);
     texture.update();
     const mat=new StandardMaterial('sprite-material:'+e.id,scene);
-    mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.emissiveColor=Color3.Black();mat.disableLighting=true;mat.backFaceCulling=false;
+    mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.diffuseColor=Color3.Black();mat.emissiveColor=Color3.White();mat.disableLighting=true;mat.backFaceCulling=false;
     const mesh=MeshBuilder.CreatePlane('sprite:'+e.id,{size},scene);
     mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;mesh.material=mat;
-    mesh.position.set(e.x,labelOnly?(dense?1.5:3.6):city?(dense?.9:2.3):army?1.2:general?1.6:0.9,e.z);
+    mesh.position.set(e.x,labelOnly?(dense?1.45:e.kind==='general'?2.1:1.6):city?(dense?.9:2.3):army?1.2:general?1.6:0.9,e.z);
     return this.tag(mesh,e);
   }
   private model(scene:Scene,e:RenderEntity){
     const scale=e.kind==='city'&&(this.snapshot?.entities.length??0)>10?.38:1;
-    const team=this.material(scene,'team:'+e.id,teamColor(e.side));
+    const team=this.material(scene,'team:'+e.id,Color3.FromHexString(entityColor(e)));
     const trim=this.material(scene,'trim:'+e.id,new Color3(.65,.54,.34));
     const block=(name:string,w:number,h:number,d:number,x:number,y:number,z:number,m:StandardMaterial)=>{
       const mesh=this.tag(MeshBuilder.CreateBox(name,{width:w*scale,height:h*scale,depth:d*scale},scene),e);
       mesh.position.set(e.x+x*scale,y*scale,e.z+z*scale);mesh.material=m;return mesh;
     };
     if(e.kind==='city'){
-      block('city-body',2.8,1.5,2.3,0,.75,0,team);
-      block('city-roof',3.2,.38,2.7,0,1.68,0,trim);
-      for(const x of [-1.2,1.2])for(const z of [-1,1])block('city-tower',.65,2.0,.65,x,1,z,trim);
-      this.billboard(scene,e,true);
+      if(e.auxiliary){block('waypoint',.85,.25,.85,0,.125,0,trim);block('waypoint-post',.18,.75,.18,0,.5,0,team)}
+      else{
+       const stone=this.material(scene,'stone:'+e.id,new Color3(.62,.58,.45)),tile=this.material(scene,'tile:'+e.id,new Color3(.18,.31,.28));
+       block('city-foundation',3.25,.28,2.75,0,.14,0,stone);
+       block('city-wall-north',3.1,.8,.23,0,.65,1.24,stone);block('city-wall-south',3.1,.8,.23,0,.65,-1.24,stone);
+       for(const x of [-1.42,1.42])block('city-wall-side',.23,.8,2.45,x,.65,0,stone);
+       block('keep',1.6,1.12,1.25,0,.86,0,trim);block('upper-keep',1.0,.65,.85,0,1.7,0,trim);
+       for(const [y,w,h] of [[1.56,2.3,.52],[2.23,1.6,.43]]){
+        const roof=this.tag(MeshBuilder.CreateCylinder('hip-roof',{diameterTop:w*.27*scale,diameterBottom:w*scale,height:h*scale,tessellation:4},scene),e);
+        roof.rotation.y=Math.PI/4;roof.position.set(e.x,y*scale,e.z);roof.material=tile;
+       }
+       for(const x of [-1.25,1.25])for(const z of [-1,1])block('city-tower',.56,1.23,.56,x,.72,z,stone);
+       block('city-flagpole',.07,1.7,.07,1.12,1.5,.2,trim);block('city-banner',.65,.42,.05,1.43,2.1,.2,team);
+      }
     }else if(e.kind==='army'){
       block('army-base',1.0,.28,.7,0,.14,0,team);
       block('army-pole',.08,1.6,.08,0,.8,0,trim);
-      block('army-flag',1,.55,.07,.5,1.25,0,team);this.billboard(scene,e,true);
+      block('army-flag',1,.55,.07,.5,1.25,0,team);
     }else{
-      const general=e.kind==='general';const h=general?1.4:1.0;
-      block('unit-body',general?.74:.5,h,.48,0,h/2,0,team);
-      const head=this.tag(MeshBuilder.CreateSphere('unit-head',{diameter:general?.55:.38,segments:8},scene),e);
-      head.position.set(e.x,h+.23,e.z);head.material=trim;
-      block('unit-weapon',.08,1.5,.08,.45,.85,0,trim);
-      if(general)this.billboard(scene,e,true);
+      const general=e.kind==='general';const h=general?1.05:.7;
+      const dark=this.material(scene,'armor:'+e.id,new Color3(.20,.24,.22));
+      block('unit-body',.65,h*.72,.43,0,.65,0,team);block('armor-belt',.71,.14,.48,0,.4,0,trim);
+      for(const x of [-.18,.18])block('leg',.26,.45,.29,x,.23,0,dark);
+      for(const x of [-.4,.4])block('shoulder',.34,.27,.5,x,.95,0,trim);
+      const head=this.tag(MeshBuilder.CreateSphere('unit-head',{diameter:.42,segments:8},scene),e);
+      head.position.set(e.x,1.26,e.z);head.material=trim;
+      const helm=this.tag(MeshBuilder.CreateCylinder('helmet',{diameterTop:.18,diameterBottom:.46,height:.22,tessellation:8},scene),e);helm.position.set(e.x,1.46,e.z);helm.material=dark;
+      block('unit-weapon',.055,1.62,.055,.55,.85,0,trim);
+      const spear=this.tag(MeshBuilder.CreateCylinder('spear-tip',{diameterTop:0,diameterBottom:.18,height:.33,tessellation:4},scene),e);spear.position.set(e.x+.55,1.82,e.z);spear.material=trim;
+
     }
   }
   private battleModel(scene:Scene,e:RenderEntity,full:boolean){
@@ -166,9 +229,14 @@ export class BabylonSceneRenderer implements SceneRenderer {
     let mesh:Mesh;
     if(template){mesh=template.clone('soldier:'+e.id,null,true);mesh.setEnabled(true);mesh.scaling.setAll(full?1:.42)}
     else if(full){
-      mesh=MeshBuilder.CreateBox('soldier:'+e.id,{width:.28,height:.55,depth:.38},scene);
+      const parts:Mesh[]=[];
+      const box=(w:number,h:number,d:number,x:number,y:number,z:number)=>{const m=MeshBuilder.CreateBox('troop-part',{width:w,height:h,depth:d},scene);m.position.set(x,y,z);parts.push(m)};
+      box(.27,.28,.21,0,.35,0);box(.12,.24,.15,-.075,.12,0);box(.12,.24,.15,.075,.12,0);
+      const head=MeshBuilder.CreateSphere('troop-head',{diameter:.18,segments:6},scene);head.position.y=.55;parts.push(head);
+      box(.035,.65,.035,.18,.39,0);if(e.troopClass===2)box(.17,.24,.06,-.18,.35,.06);
+      mesh=Mesh.MergeMeshes(parts,true,true,undefined,false,false)!;mesh.name='soldier:'+e.id;
       mesh.material=this.material(scene,'soldier-team:'+key,teamColor(e.side));
-      mesh.position.y=.275;this.troopTemplates.set(key,mesh);
+      this.troopTemplates.set(key,mesh);
     }else{
       mesh=this.billboard(scene,e);mesh.scaling.setAll(.42);mesh.position.y=.42;this.troopTemplates.set(key,mesh);
     }
@@ -192,7 +260,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       if(!m){
         m=e.kind==='hazard'?MeshBuilder.CreateTorus('skill:'+e.id,{diameter:3.2,thickness:.15,tessellation:32},this.scene):e.kind==='charge'?MeshBuilder.CreateBox('skill:'+e.id,{width:1.05,height:.45,depth:.72},this.scene):e.kind==='duel'?MeshBuilder.CreateBox('skill:'+e.id,{width:.14,height:1.1,depth:.14},this.scene):e.kind==='trap'?MeshBuilder.CreateBox('skill:'+e.id,{width:.72,height:.26,depth:.72},this.scene):e.kind==='volley'?MeshBuilder.CreateBox('skill:'+e.id,{width:.85,height:.12,depth:.12},this.scene):e.kind==='projectile'||e.kind==='sweep'?MeshBuilder.CreateSphere('skill:'+e.id,{diameter:.36,segments:8},this.scene):MeshBuilder.CreateTorus('skill:'+e.id,{diameter:e.kind==='freeze'?2.8:e.kind==='summon'?2.1:e.kind==='area'||e.kind==='strike'||e.kind==='burst'||e.kind==='combo'||e.kind==='orbit'?2.4:1.5,thickness:.12,tessellation:24},this.scene);
         const color=e.kind==='heal'?new Color3(.35,1,.55):e.kind==='freeze'?new Color3(.4,.8,1):e.kind==='trap'?new Color3(.62,.42,.22):e.kind==='hazard'?new Color3(.95,.22,.08):e.kind==='charge'?new Color3(.85,.42,.1):e.kind==='duel'?new Color3(.7,.9,1):e.kind==='orbit'?new Color3(1,.42,.72):e.kind==='combo'?new Color3(.95,.3,1):e.kind==='burst'?new Color3(1,.45,.12):e.kind==='volley'?new Color3(1,.85,.42):e.kind==='sweep'||e.kind==='strike'?new Color3(1,.32,.12):e.kind==='area'?new Color3(.75,.48,1):e.kind==='projectile'?new Color3(1,.65,.18):new Color3(.98,.88,.45);
-        const mat=new StandardMaterial('skill-material:'+e.id,this.scene);mat.emissiveColor=color;mat.disableLighting=true;mat.alpha=.8;m.material=mat;m.isPickable=false;this.effectMeshes.set(e.id,m);
+        const mat=new StandardMaterial('skill-material:'+e.id,this.scene);mat.emissiveColor=color;mat.disableLighting=true;mat.alpha=.84;m.material=mat;m.isPickable=false;m.metadata={pulse:['cast','heal','summon','freeze','area','burst','combo','orbit','hazard'].includes(e.kind),spin:['orbit','combo','cast'].includes(e.kind),phase:this.effectMeshes.size*.45};this.effectMeshes.set(e.id,m);
       }
       m.position.set(e.x,e.kind==='projectile'||e.kind==='sweep'||e.kind==='volley'?.65:e.kind==='trap'?.13:e.kind==='charge'?.24:e.kind==='duel'?.55:.08,e.z);
     }
@@ -200,46 +268,47 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private rebuild(){
     if(this.disposed||!this.snapshot)return;
     this.canvas.dataset.ready='false';
-    this.scene?.dispose();this.motion.clear();this.troopTemplates.clear();this.effectMeshes.clear();
+    const identity=[this.snapshot.worldId,this.snapshot.scene,this.snapshot.sceneId??'',this.mode].join('/');
+    const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
+    if(!prior){this.zoomFactor=1;this.selectedId=null}
+    this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
+    this.scene?.dispose();this.motion.clear();this.troopTemplates.clear();this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);
-    s.clearColor=new Color4(.07,.11,.085,1);
+    s.clearColor=new Color4(.075,.105,.092,1);
     const classic=this.mode==='classic-2d', full=this.mode==='full-3d';
     this.canvas.dataset.mode=this.mode;this.canvas.dataset.scene=this.snapshot.scene;
-    const camera=this.camera=new ArcRotateCamera('presentation-camera',-Math.PI/2,classic?.001:full?1.0:.67,full?(this.snapshot.scene==='battle'?42:36):32,Vector3.Zero(),s);
+    const camera=this.camera=new ArcRotateCamera('presentation-camera',-Math.PI/2,classic?.001:full?1.0:.67,full?(this.snapshot.scene==='battle'?46:45):32,Vector3.Zero(),s);
     camera.minZ=.05;camera.maxZ=180;
-    camera.lowerRadiusLimit=15;camera.upperRadiusLimit=55;
+    camera.lowerRadiusLimit=15;camera.upperRadiusLimit=70;
     if(!full)camera.mode=Camera.ORTHOGRAPHIC_CAMERA;
-    if(full){camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.35;camera.wheelPrecision=12;camera.attachControl(this.canvas,true)}
+    if(full){camera.lowerBetaLimit=.35;camera.upperBetaLimit=1.35;camera.wheelPrecision=12;camera.panningSensibility=85;camera.attachControl(this.canvas,true)}
+    if(prior){camera.setTarget(prior.target);camera.alpha=prior.alpha;camera.beta=prior.beta;camera.radius=prior.radius}
     const light=new HemisphericLight('ambient',new Vector3(.3,1,.4),s);light.intensity=.94;
     const strategy=this.snapshot.scene==='strategy',battle=this.snapshot.scene==='battle';
-    const ground=MeshBuilder.CreateGround('ground',{width:44,height:28},s);ground.isPickable=false;
-    ground.material=this.material(s,'terrain',battle?(this.snapshot.terrain==='city'?new Color3(.24,.21,.16):new Color3(.18,.25,.15)):new Color3(.105,.18,.135));
-    if(battle&&this.snapshot.terrain==='city'){const wall=MeshBuilder.CreateBox('distant-city-wall',{width:1.5,height:2,depth:25},s);wall.position.set(22.6,1,0);wall.material=this.material(s,'wall',new Color3(.38,.34,.26));wall.isPickable=false}
-    const gridColor=new Color3(.18,.27,.20);
-    for(let x=-20;x<=20;x+=2){
-      const line=MeshBuilder.CreateLines('grid-x',{points:[new Vector3(x,.012,-13),new Vector3(x,.012,13)]},s);line.color=gridColor;line.isPickable=false;
+    const ground=MeshBuilder.CreateGround('ground',{width:46,height:30},s);ground.isPickable=false;
+    const terrain=new DynamicTexture('painted-terrain',{width:1024,height:768},s,false);
+    paintTerrain(terrain.getContext() as unknown as CanvasRenderingContext2D,1024,768,strategy?'strategy':this.snapshot.terrain==='city'?'city':'field');terrain.update();
+    const terrainMat=new StandardMaterial('terrain-art',s);terrainMat.diffuseColor=Color3.Black();terrainMat.emissiveTexture=terrain;terrainMat.emissiveColor=Color3.White();terrainMat.specularColor=Color3.Black();terrainMat.disableLighting=true;ground.material=terrainMat;
+    if(battle&&this.snapshot.terrain==='city'){
+      const wallMat=this.material(s,'fort-wall',new Color3(.48,.44,.33)),roofMat=this.material(s,'fort-tile',new Color3(.22,.30,.27));
+      const wall=MeshBuilder.CreateBox('distant-city-wall',{width:1.1,height:1.75,depth:26},s);wall.position.set(22.7,.875,0);wall.material=wallMat;wall.isPickable=false;
+      for(let z=-12;z<=12;z+=3){const b=MeshBuilder.CreateBox('battlement',{width:1.35,height:.42,depth:1.1},s);b.position.set(22.7,1.88,z);b.material=wallMat;b.isPickable=false}
+      for(const z of [-10,10]){const tower=MeshBuilder.CreateBox('watchtower',{width:2.1,height:2.6,depth:2},s);tower.position.set(22.7,1.3,z);tower.material=wallMat;tower.isPickable=false;const roof=MeshBuilder.CreateCylinder('watchtower-roof',{diameterTop:.65,diameterBottom:2.8,height:.7,tessellation:4},s);roof.rotation.y=Math.PI/4;roof.position.set(22.7,2.93,z);roof.material=roofMat;roof.isPickable=false}
     }
-    for(let z=-12;z<=12;z+=2){
-      const line=MeshBuilder.CreateLines('grid-z',{points:[new Vector3(-21,.012,z),new Vector3(21,.012,z)]},s);line.color=gridColor;line.isPickable=false;
-    }
-    if(!classic&&strategy){
-      const hillMat=this.material(s,'hill',new Color3(.18,.29,.21));
-      for(const [x,z,h] of [[-15,7,2.5],[-11,8,3.2],[12,-7,2],[15,-5,3.5]]){
-        const hill=MeshBuilder.CreateCylinder('terrain-relief',{diameterTop:0,diameterBottom:5,height:h,tessellation:7},s);
-        hill.position.set(x,h/2,z);hill.material=hillMat;hill.isPickable=false;
-      }
-    }
+    const roadMaterial=this.material(s,'road-brass',new Color3(.71,.62,.39));
+    const roadBed=this.material(s,'road-bed',new Color3(.24,.32,.27));
     const entities=this.snapshot.entities;
     for(const route of this.snapshot.routes){
       const from=entities.find(e=>e.id===route.from),to=entities.find(e=>e.id===route.to);
       if(!from||!to)continue;
-      const path=MeshBuilder.CreateTube('route',{path:route.points&&route.points.length>1?route.points.map(p=>new Vector3(p.x,.06,p.z)):[new Vector3(from.x,.06,from.z),new Vector3(to.x,.06,to.z)],radius:.12,tessellation:6},s);
-      path.material=this.material(s,'road',new Color3(.68,.53,.29));path.isPickable=false;
+      const pts=route.points&&route.points.length>1?route.points.map(p=>new Vector3(p.x,.055,p.z)):[new Vector3(from.x,.055,from.z),new Vector3(to.x,.055,to.z)];
+      const bed=MeshBuilder.CreateTube('route-bed',{path:pts,radius:.085,tessellation:5},s);bed.material=roadBed;bed.isPickable=false;
+      const path=MeshBuilder.CreateTube('route',{path:pts.map(p=>new Vector3(p.x,.105,p.z)),radius:.044,tessellation:5},s);path.material=roadMaterial;path.isPickable=false;
     }
     for(const e of entities)this.addMotionEntity(s,e,full,battle);
     if(battle)this.syncEffects(this.snapshot.effects??[]);
     s.onPointerObservable.add(info=>{
-      if(info.type!==PointerEventTypes.POINTERPICK)return;
+      if(info.type!==PointerEventTypes.POINTERPICK||info.event.button!==0)return;
       const id=info.pickInfo?.pickedMesh?.metadata?.entityId;
       if(typeof id==='string'&&this.snapshot?.entities.some(e=>e.id===id&&e.visible!==false&&e.action!=='dead'))this.onSelect(id);
     });
