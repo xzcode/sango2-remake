@@ -1,7 +1,8 @@
+import {sideTactics,effectiveWise,battleSettlementModifiers} from './domain/tactics.ts';
 import {magicUnavailable} from './domain/skills.ts';
 import type {ContentCatalog} from './domain/general.ts';
 import type {CampaignWorld,ScenarioSource} from './domain/campaign.ts';
-import {battleRoster,startBattle,advanceBattle,setBattleOrder,battleCounts,castBattleMagic,useBattleWise,type Order,type Side} from './domain/battle.ts';
+import {battleRoster,startBattle,reformBattle,advanceBattle,setBattleOrder,battleCounts,castBattleMagic,useBattleWise,type Order,type Side} from './domain/battle.ts';
 import {FORMATION_ALIASES,FORCE_ALIASES} from './domain/general.ts';
 import {playerEncounter} from './domain/civic.ts';
 
@@ -9,12 +10,12 @@ const ORDER_NAMES:Record<Order,string>={hold:'待命',advance:'前进',charge:'�
 const RESULT_NAMES={'general-defeat':'主将败阵','withdrawal':'撤离','time-limit':'时间到'};
 export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld|null;scenario:ScenarioSource|undefined;catalog:ContentCatalog|null},set:(w:CampaignWorld,light?:boolean)=>void,pauseStrategy:()=>void,status:(message:string)=>void){
  const root=document.createElement('section');root.className='battle-panel';root.hidden=true;
- root.innerHTML='<h2>战术战斗</h2><div id="battle-prepare"><label for="battle-encounter">战前遭遇</label><select id="battle-encounter"></select><p id="battle-enemy"></p><label for="battle-general">己方出战武将</label><select id="battle-general"></select><label for="battle-formation">出战阵型</label><select id="battle-formation"></select><p id="battle-preview-info"></p><button id="battle-start">进入战场</button></div><div id="battle-active" hidden><p id="battle-timer"></p><div id="battle-sides"></div><div class="actions"><button id="battle-run">开始战斗时间</button><button id="battle-step">推进一步</button></div><label for="battle-speed">战斗速度</label><select id="battle-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="12">12×</option></select><label for="battle-group">指挥对象</label><select id="battle-group"><option value="all-soldiers">全体士兵</option><option value="0">主将</option><option value="1">第1组</option><option value="2">第2组</option><option value="3">第3组</option><option value="4">第4组</option><option value="5">第5组</option><option value="6">第6组</option><option value="7">第7组</option></select><div class="battle-orders" id="battle-orders"></div><button id="battle-withdraw">全侧撤离</button><section class="battle-skills"><h3>军师技与武将技</h3><p id="battle-advisor"></p><label for="wise-choice">军师技（开战前一次）</label><select id="wise-choice"></select><button id="wise-use">施展军师技</button><label for="magic-choice">武将技</label><select id="magic-choice"></select><button id="magic-cast">施展武将技</button><p id="magic-state"></p><div id="skill-history"></div><p class="muted">未接入执行主体的技能保持不可用，不扣技力；技能时间、碰撞与视觉为重制规则。</p></section><p id="battle-unit"></p><p id="battle-result" role="status"></p><p class="muted">战斗结果独立保留，M6 接入战略结算；当前不会自动夺城或永久扣除兵力。</p></div>';
+ root.innerHTML='<h2>战术战斗</h2><div id="battle-prepare"><label for="battle-encounter">战前遭遇</label><select id="battle-encounter"></select><p id="battle-enemy"></p><label for="battle-general">己方出战武将</label><select id="battle-general"></select><label for="battle-formation">出战阵型</label><select id="battle-formation"></select><p id="battle-preview-info"></p><button id="battle-start">进入战场</button></div><div id="battle-active" hidden><p id="battle-timer"></p><div id="battle-sides"></div><div class="actions"><button id="battle-run">开始战斗时间</button><button id="battle-step">推进一步</button></div><label for="battle-speed">战斗速度</label><select id="battle-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="12">12×</option></select><label for="battle-group">指挥对象</label><select id="battle-group"><option value="all-soldiers">全体士兵</option><option value="0">主将</option><option value="1">第1组</option><option value="2">第2组</option><option value="3">第3组</option><option value="4">第4组</option><option value="5">第5组</option><option value="6">第6组</option><option value="7">第7组</option></select><div class="battle-orders" id="battle-orders"></div><button id="battle-withdraw">全侧撤离</button><section class="battle-skills"><h3>军师技与武将技</h3><p id="battle-advisor"></p><label for="wise-choice">军师技（开战前一次）</label><select id="wise-choice"></select><button id="wise-use">施展军师技</button><div id="late-formation" hidden><label for="late-formation-choice">后选阵型</label><select id="late-formation-choice"></select><button id="late-formation-use">确认重新布阵</button></div><label for="magic-choice">武将技</label><select id="magic-choice"></select><button id="magic-cast">施展武将技</button><p id="magic-state"></p><div id="skill-history"></div><p class="muted">已接入110个武将技和67个军师技的重制机制；时间、碰撞及视觉为重制规则。</p></section><p id="battle-unit"></p><p id="battle-result" role="status"></p><p class="muted">战斗结果独立保留，M6 接入战略结算；当前不会自动夺城或永久扣除兵力。</p></div>';
  parent.append(root);
  const el=<T extends HTMLElement=HTMLElement>(id:string)=>root.querySelector<T>('#'+id)!;
  const encounter=el<HTMLSelectElement>('battle-encounter'),general=el<HTMLSelectElement>('battle-general'),formation=el<HTMLSelectElement>('battle-formation'),group=el<HTMLSelectElement>('battle-group'),speed=el<HTMLSelectElement>('battle-speed');
  const btn=(id:string)=>el<HTMLButtonElement>(id);
- const magicSelect=el<HTMLSelectElement>('magic-choice'),wiseSelect=el<HTMLSelectElement>('wise-choice');
+ const magicSelect=el<HTMLSelectElement>('magic-choice'),wiseSelect=el<HTMLSelectElement>('wise-choice'),lateFormation=el<HTMLSelectElement>('late-formation-choice');
  let running=false,key='',battleKey='',selectedUnit:string|null=null,skillKey='';
  const orders=el('battle-orders');
  for(const order of ['hold','advance','charge','back','spread','converge','follow'] as Order[]){
@@ -65,6 +66,7 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
    line(box,'strong',(side===b.playerSide?'己方 ':'敌方 ')+name(w,s,info.generalId));
    const meter=document.createElement('progress');meter.max=info.maxHP;meter.value=info.hp;meter.setAttribute('aria-label','生命');box.append(meter);
    line(box,'p','HP '+info.hp+'/'+info.maxHP+' · MP '+info.mp+'/'+info.maxMP+' · 兵 '+counts.total+'/'+(Math.min(100,info.level*5)+Math.min(100,Math.max(0,(info.level-20)*5)))+'（'+counts.first+'/'+counts.second+'）');
+   const t=sideTactics(b,side);line(box,'p','士气 '+t.morale+' · 忠诚 '+t.loyalty+' · 疲劳修正 '+t.fatigue);
    sides.append(box);
   }
   const book=b.skills.books[b.playerSide];
@@ -84,11 +86,19 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
   const reason=chosen?magicUnavailable(b,b.playerSide,chosen):'没有可用技能';
   btn('magic-cast').disabled=!!reason;
   btn('wise-use').disabled=!!b.result||b.tick!==0||b.skills.casts.length>0||b.skills.wiseUsed[b.playerSide]!==null||!wise?.supported;
+  const canReform=sideTactics(b,b.playerSide).reselect&&b.tick===0&&!b.result&&!b.skills.casts.length&&!b.skills.tactics.reselected[b.playerSide];
+  el('late-formation').hidden=!canReform;
+  if(canReform){
+   const r=w.generals.find(g=>g.id===b.sides[b.playerSide].generalId)?.runtime;
+   options(lateFormation,r?FORMATION_ALIASES.map((name,i)=>({id:String(1<<i),name})).filter(x=>Number(x.id)===r.formationSelected||!!(Number(x.id)&r.formationAllowed)):[],lateFormation.value||String(b.sides[b.playerSide].formation));
+  }
+  btn('late-formation-use').disabled=!canReform||lateFormation.disabled;
   const task=b.skills.tasks.find(t=>t.role==='root'),cast=task?b.skills.casts.find(c=>c.serial===task.serial):null;
   el('magic-state').textContent=cast?'施法中：'+nameFor('magic',cast.sequence)+' · '+(cast.side===b.playerSide?'己方':'敌方')+' · '+cast.affected:'技能状态：'+(reason??'可以施展');
   const history=el('skill-history');history.replaceChildren();
-  const own=b.skills.recovery[b.playerSide];line(history,'p','己方机关 '+b.skills.traps.filter(t=>t.side===b.playerSide).length+' · 被动恢复 HP '+own.hpRestored+' / MP '+own.mpRestored);
-  for(const c of b.skills.casts.slice(-3).reverse())line(history,'p',(c.side===b.playerSide?'己方 ':'敌方 ')+nameFor('magic',c.sequence)+' · '+({active:'执行中',completed:'完成','no-effect':'无效果',interrupted:'中断'}[c.status])+' · MP -'+c.paid+' · 效果 '+c.affected+(c.drain?' · 敌方MP -'+c.drain.amount:''));
+  const own=b.skills.recovery[b.playerSide];line(history,'p','己方机关 '+b.skills.traps.filter(t=>t.side===b.playerSide).length+' · 持续阵 '+b.skills.hazards.filter(t=>t.side===b.playerSide).length+' · 被动恢复 HP '+own.hpRestored+' / MP '+own.mpRestored);
+  const tac=sideTactics(b,b.playerSide);line(history,'p','当前计策 '+(effectiveWise(b,b.playerSide)||'无')+(tac.persuaded?' · 已接受劝降':'')+' · 战后经验奖励 +'+tac.experienceBonusPct+'%');
+  for(const c of b.skills.casts.slice(-3).reverse())line(history,'p',(c.side===b.playerSide?'己方 ':'敌方 ')+nameFor('magic',c.sequence)+' · '+({active:'执行中',completed:'完成','no-effect':'无效果',interrupted:'中断'}[c.status])+' · MP -'+c.paid+' · 效果 '+c.affected+(c.drain?' · 敌方MP -'+c.drain.amount:'')+(c.hazardHits!==undefined?' · 留场效果 '+c.hazardHits:''));
   const withdrawing=b.sides[b.playerSide].orders[0]==='withdraw';
   btn('battle-run').disabled=!!b.result;btn('battle-step').disabled=!!b.result;
   btn('battle-withdraw').disabled=!!b.result||withdrawing;group.disabled=!!b.result||withdrawing;
@@ -100,7 +110,7 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
   }
   const u=b.units.find(x=>x.id===selectedUnit);
   el('battle-unit').textContent=u?(u.side===b.playerSide?'己方':'敌方')+' '+(u.kind==='general'?'主将':'第'+u.group+'组士兵')+' · 格点 '+u.x+','+u.y+' · '+(u.alive?u.action:'阵亡'):'';
-  if(b.result){pause();el('battle-result').textContent=(b.result.winner===null?'平局':b.result.winner===b.playerSide?'本场胜利':'本场失败')+' · '+RESULT_NAMES[b.result.reason]+'；已记录待结算战果。'}
+  if(b.result){pause();el('battle-result').textContent=(b.result.winner===null?'平局':b.result.winner===b.playerSide?'本场胜利':'本场失败')+' · '+RESULT_NAMES[b.result.reason]+'；已记录待结算战果。'+(battleSettlementModifiers(b,b.playerSide).experienceBonusPct?' 经验奖励 +'+battleSettlementModifiers(b,b.playerSide).experienceBonusPct+'%':'')}
   else el('battle-result').textContent=withdrawing?'正在撤离':'';
  }
  function tick(steps:number){
@@ -118,6 +128,7 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
  magicSelect.onchange=render;wiseSelect.onchange=render;
  btn('magic-cast').onclick=()=>{const {world:w}=get();if(!w?.battle)return;try{set(castBattleMagic(w,{...envelope(w),battleId:w.battle.id,sequence:Number(magicSelect.value)}),true);status('武将技已支付并进入执行队列')}catch(e){status(e instanceof Error?e.message:'施法失败')}};
  btn('wise-use').onclick=()=>{const {world:w}=get();if(!w?.battle)return;try{set(useBattleWise(w,{...envelope(w),battleId:w.battle.id,sequence:Number(wiseSelect.value)}),true);status('军师技已执行（封印类结果见战斗记录）')}catch(e){status(e instanceof Error?e.message:'军师技失败')}};
+ btn('late-formation-use').onclick=()=>{const {world:w}=get();if(!w?.battle)return;try{set(reformBattle(w,{...envelope(w),battleId:w.battle.id,formation:Number(lateFormation.value)}),true);status('后选阵型已应用')}catch(e){status(e instanceof Error?e.message:'重新布阵失败')}};
  group.onchange=render;
  const timer=window.setInterval(()=>{if(running)tick(Number(speed.value))},100);
  window.addEventListener('pagehide',e=>{pause();if(!e.persisted)window.clearInterval(timer)});

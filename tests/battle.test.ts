@@ -1,3 +1,4 @@
+import {sideTactics,tacticalHitAdjustment,tacticalBlocked,tacticalOrder,tacticalDamage,battleSettlementModifiers,experienceWithTactics,effectiveWise} from '../src/domain/tactics.ts';
 import {numericWait,namedWait,magicKind,wiseSupported,applyWiseEffect,battleRandom,magicUnavailable} from '../src/domain/skills.ts';
 import {MAGIC_BINDINGS} from '../src/domain/skillBindings.ts';
 import test from 'node:test';
@@ -6,7 +7,7 @@ import {parseIni} from '../src/data/source.ts';
 import {OPENING_RULES,type CampaignWorld,type ScenarioSource} from '../src/domain/campaign.ts';
 import {emptyStrategy,dispatchArmy,advanceStrategy,prepareEncounter} from '../src/domain/strategy.ts';
 import {blankCivic,advanceCampaign} from '../src/domain/civic.ts';
-import {formationCells,startBattle,setBattleOrder,advanceBattle,battleCounts,validateBattle,castBattleMagic,useBattleWise,hitThreshold,COLS,ROWS,type BattleState} from '../src/domain/battle.ts';
+import {formationCells,startBattle,setBattleOrder,advanceBattle,battleCounts,validateBattle,castBattleMagic,useBattleWise,reformBattle,hitThreshold,COLS,ROWS,type BattleState} from '../src/domain/battle.ts';
 import {battleSnapshot} from '../src/render/battleSnapshot.ts';
 import type {GeneralRuntime} from '../src/domain/general.ts';
 const rec=parseIni('synthetic','synthetic','[CITY]\nMAJOR=\n').sections[0];
@@ -76,8 +77,8 @@ function skillFixture(sequence:number,mp=20,attack=30,empty=false,injured=false)
 const cast=(w:CampaignWorld,sequence:number)=>castBattleMagic(w,{...env(w),battleId:w.battle!.id,sequence});
 test('skill binding directory, numeric immediate wait and exact global root-name barrier',()=>{
  assert.equal(MAGIC_BINDINGS.length,110);assert.equal(new Set(MAGIC_BINDINGS.map(x=>x[2])).size,44);
- assert.equal(MAGIC_BINDINGS.filter(x=>magicKind(x[0])!=='unsupported').length,72);
- assert.equal(Array.from({length:67},(_,i)=>i+1).filter(wiseSupported).length,37);
+ assert.equal(MAGIC_BINDINGS.filter(x=>magicKind(x[0])!=='unsupported').length,110);
+ assert.equal(Array.from({length:67},(_,i)=>i+1).filter(wiseSupported).length,67);
  const t={delay:1};assert.equal(numericWait(t),true);assert.equal(t.delay,0);assert.equal(numericWait(t),false);
  assert.equal(numericWait({delay:-1}),false);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'ProduceSoldier'),true);assert.equal(namedWait([{rootName:'ProduceSoldier'}],'producesoldier'),false);
 });
@@ -91,7 +92,7 @@ test('magic fee and task lifecycle: learned guard, atomic payment, unsupported r
  for(let i=0;i<100&&n.battle!.skills.casts[0].status==='active';i++)n=tick(n,1);
  assert.equal(n.battle!.skills.casts[0].status,'completed');assert.equal(n.battle!.skills.casts[0].affected,30);
  assert.ok(validateBattle(n));const bad=structuredClone(n);bad.battle!.sides[0].mp++;assert.equal(validateBattle(bad),false);
- const u=skillFixture(53).w;assert.throws(()=>cast(u,53),/尚未实现/);
+ assert.throws(()=>cast(w,111),/未学习/);
 });
 test('summon uses source capacity, unique new units and paid full-capacity no-effect branch',()=>{
  let n=skillFixture(5,21,0,true).w;n=cast(n,5);
@@ -207,4 +208,91 @@ test('preparation debit ratios shorten readiness, not MP cost; seal consumes one
   else{assert.equal(magicUnavailable(b,0,b.skills.books[0].magic[0]),null);assert.equal(cast(w,1).battle!.sides[0].mp,40)}
  }
  assert.equal(observed.size,3);
+});
+test('lingering wall survives root completion, applies independent pulses and expires without a strategic write',()=>{
+ let {w,s}=skillFixture(99,45,8);w.battle!.sides[1].orders.fill('hold');
+ const original=JSON.stringify(w.generals);
+ w=cast(w,99);
+ let sawPersistent=false;
+ for(let i=0;i<70&&!w.battle!.result;i++){
+  w=tick(w);const b=w.battle!;
+  if(!b.skills.tasks.length&&b.skills.hazards.length){sawPersistent=true;assert.equal(battleSnapshot(w,s).effects!.filter(e=>e.kind==='hazard').length,1);assert.deepEqual(tick(structuredClone(w)),tick(w));}
+  assert.ok(validateBattle(w));
+  if(b.skills.casts[0].status!=='active'&&!b.skills.hazards.length)break;
+ }
+ const b=w.battle!;
+ assert.ok(sawPersistent);assert.equal(b.skills.hazards.length,0);assert.equal(b.skills.casts[0].hazardHits,8);assert.equal(b.sides[1].hp,82);assert.equal(JSON.stringify(w.generals),original);
+});
+test('new tactical wise modifiers have consumers and stable M6 handoff without changing the campaign',()=>{
+ const {w}=skillFixture(1),b=w.battle!,before=JSON.stringify(w.generals);
+ const own=b.skills.tactics.base[0],enemy=b.skills.tactics.base[1],soldier=b.units.find(u=>u.side===0&&u.kind==='soldier')!,major=b.units.find(u=>u.side===0&&u.kind==='general')!;
+ for(const [execute,expected] of [[4,15],[5,25],[6,40]] as const){
+  const n=structuredClone(b);n.skills.books[0].wise=[{sequence:execute,execute,supported:true}];applyWiseEffect(n,0,execute);
+  assert.equal(sideTactics(n,0).morale,Math.min(100,own.morale+expected));assert.equal(tacticalHitAdjustment(n,sideTactics(n,0),soldier),Math.trunc((Math.min(100,own.morale+expected)-own.morale)/2));
+ }
+ for(const [execute,expected] of [[1,15],[2,25],[3,40],[30,8],[31,15],[32,25]] as const){
+  const n=structuredClone(b);n.skills.books[0].wise=[{sequence:execute,execute,supported:true}];applyWiseEffect(n,0,execute);
+  if(execute<=3)assert.equal(sideTactics(n,1).morale,Math.max(0,enemy.morale-expected));
+  else assert.equal(battleSettlementModifiers(n,1).loyaltyDelta,Math.max(0,enemy.loyalty-expected)-enemy.loyalty);
+ }
+ for(const execute of [9,10,11,12,13,14]){
+  const n=structuredClone(b);const side=execute<=11?1:0;n.skills.books[side].wise=[{sequence:execute,execute,supported:true}];applyWiseEffect(n,side as 0|1,execute);
+  const t=sideTactics(n,0);assert.equal(t.fatigue,execute<=11?execute-8:11-execute);
+  if(t.fatigue>0)assert.equal(tacticalBlocked(t,major,6-t.fatigue),true);else assert.equal(tacticalHitAdjustment(n,t,major),-t.fatigue*5);
+ }
+ for(const [execute,pct] of [[53,30],[54,50],[55,100]] as const){
+  const n=structuredClone(b);n.skills.books[0].wise=[{sequence:execute,execute,supported:true}];applyWiseEffect(n,0,execute);
+  assert.equal(battleSettlementModifiers(n,0).experienceBonusPct,pct);assert.equal(experienceWithTactics(101,n,0),101+Math.trunc(101*pct/100));
+ }
+ assert.equal(JSON.stringify(w.generals),before);
+});
+test('counter-tactics reverses opening casualties, resource bonuses and seal flags',()=>{
+ for(const execute of [17,20,23,60,64]){
+  let {w}=skillFixture(1),b=w.battle!;
+  b.skills.books[1].wise=[{sequence:execute,execute,supported:true}];applyWiseEffect(b,1,execute);
+  b.skills.books[0].wise=[{sequence:57,execute:57,supported:true}];w=useBattleWise(w,{...env(w),battleId:b.id,sequence:57});
+  const n=w.battle!;assert.equal(effectiveWise(n,1),0);assert.equal(n.skills.wiseUsed[1],execute);
+  assert.equal(battleCounts(n,0).total,10);assert.equal(n.sides[1].maxHP,90);assert.equal(n.sides[1].maxMP,60);assert.equal(n.sides[1].attackIndex,150);assert.equal(magicUnavailable(n,0,n.skills.books[0].magic[0]),null);assert.ok(validateBattle(w));
+ }
+});
+test('opening formations, ambush, feint, guard, withdrawal and late formation re-selection use real battle units',()=>{
+ for(const execute of [7,8,44,45,46,47,48,49,56]){
+  let {w}=skillFixture(1);const b=w.battle!;b.sides[1].orders.fill('hold');
+  b.skills.books[0].wise=[{sequence:execute,execute,supported:true}];w=useBattleWise(w,{...env(w),battleId:b.id,sequence:execute});
+  const t=sideTactics(w.battle!,0),enemy=sideTactics(w.battle!,1),soldier=w.battle!.units.find(u=>u.side===0&&u.kind==='soldier')!,foe=w.battle!.units.find(u=>u.side===1&&u.kind==='soldier')!;
+  if(execute===45){assert.equal(tacticalOrder(t,soldier,'hold',1),'back');assert.equal(tacticalOrder(t,soldier,'hold',9),'charge')}
+  if(execute===46){
+   const g=w.battle!.units.find(u=>u.side===0&&u.kind==='general')!;soldier.x=g.x+1;soldier.y=g.y;assert.equal(tacticalDamage(w.battle!,g,20),10);
+  }
+  if(execute===44||execute===48)assert.ok(tacticalBlocked(enemy,foe,1));
+  if(execute===56)assert.ok(t.escape);
+  const before=w.battle!.units.map(u=>[u.x,u.y]);w=tick(w);assert.ok(validateBattle(w));
+  if([7,8,47,49].includes(execute))assert.notDeepEqual(w.battle!.units.map(u=>[u.x,u.y]),before);
+ }
+ let {w}=skillFixture(1);const b=w.battle!;b.skills.books[0].wise=[{sequence:34,execute:34,supported:true}];
+ w=useBattleWise(w,{...env(w),battleId:b.id,sequence:34});const prior=w.battle!.units.map(u=>[u.x,u.y]);
+ w=reformBattle(w,{...env(w),battleId:b.id,formation:8});
+ assert.equal(w.battle!.sides[0].formation,8);assert.notDeepEqual(w.battle!.units.map(u=>[u.x,u.y]),prior);assert.ok(validateBattle(w));assert.throws(()=>reformBattle(w,{...env(w),battleId:b.id,formation:16}));
+});
+test('persuasion checks ruler/loyalty, records accepted withdrawal and never transfers the general in battle',()=>{
+ let {w}=skillFixture(1);let b=w.battle!;const before=JSON.stringify(w.generals);
+ b.skills.books[0].wise=[{sequence:33,execute:33,supported:true}];
+ // The two synthetic leaders are rulers; the guarded branch consumes no draw.
+ const seed=[...b.rng];applyWiseEffect(b,0,33);assert.equal(b.skills.tactics.persuasion[0],null);assert.deepEqual(b.rng,seed);
+ ({w}=skillFixture(1));b=w.battle!;b.skills.tactics.base[1].ruler=false;b.skills.tactics.base[1].loyalty=60;
+ b.skills.books[0].wise=[{sequence:33,execute:33,supported:true}];
+ for(let a=1;a<1000;a++){b.rng=[a,123];if(battleRandom(structuredClone(b),3)===0)break}
+ w=useBattleWise(w,{...env(w),battleId:b.id,sequence:33});assert.equal(w.battle!.skills.tactics.persuasion[0],0);
+ assert.ok(battleSettlementModifiers(w.battle!,1).persuasionAccepted);
+ w=tick(w,6);assert.equal(w.battle!.result?.reason,'withdrawal');assert.equal(w.battle!.result?.winner,0);assert.equal(JSON.stringify(w.generals),before);assert.ok(validateBattle(w));
+});
+test('NPC late-formation tactic chooses an allowed alternate before opening and respects counter-tactics',()=>{
+ for(const counter of [false,true]){
+  let {w}=skillFixture(1);const b=w.battle!;b.skills.books[1].wise=[{sequence:34,execute:34,supported:true}];applyWiseEffect(b,1,34);
+  if(counter){b.skills.books[0].wise=[{sequence:57,execute:57,supported:true}];w=useBattleWise(w,{...env(w),battleId:b.id,sequence:57})}
+  const before=w.battle!.sides[1].formation;w=tick(w);
+  assert.equal(w.battle!.skills.tactics.reselected[1],!counter);
+  if(!counter)assert.notEqual(w.battle!.sides[1].formation,before);else assert.equal(w.battle!.sides[1].formation,before);
+  assert.ok(validateBattle(w));
+ }
 });

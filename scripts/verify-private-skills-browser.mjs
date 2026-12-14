@@ -10,6 +10,7 @@ import {scenarios,startCampaign,cityRoster} from '../src/domain/campaign.ts';
 import {planRoute} from '../src/domain/strategy.ts';
 import {buildContent,learningSlot} from '../src/domain/general.ts';
 import {buildSkillDirectory} from '../src/domain/skills.ts';
+import {isBatch4Magic} from '../src/domain/skillProfiles.ts';
 const root=process.argv[2];if(!root)throw Error('provide authorized configuration directory');
 const bundle=await loadSource(REQUIRED_INI.map(name=>({name,async bytes(){const b=await fs.readFile(path.join(root,name));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}})));
 const catalog=buildContent(bundle),directory=buildSkillDirectory(catalog);
@@ -21,11 +22,17 @@ for(const s of scenarios(bundle)){
   const candidates=cityRoster(w,from.id).flatMap(g=>{
    const src=s.generals.find(x=>x.id===g.sourceId),ids=[];
    for(let lv=1;lv<=g.runtime.level;lv++){const seq=learningSlot(src.configuration.skills,lv);if(seq!==null)ids.push(seq)}
-   const entry=directory.magic.find(e=>['volley','burst','combo'].includes(e.kind)&&e.mp<=g.runtime.mp&&ids.includes(e.sequence));
+   const entry=directory.magic.find(e=>isBatch4Magic(e.sequence)&&e.mp<=g.runtime.mp&&ids.includes(e.sequence));
    return entry?[{g,entry}]:[];
   });
   if(!candidates.length)continue;
   for(const to of w.cities.filter(c=>c.ownerId&&c.ownerId!==from.ownerId&&cityRoster(w,c.id).some(g=>g.runtime.hp>0)&&s.cities.find(x=>x.id===c.sourceId)?.flags===4)){
+   const defenders=cityRoster(w,to.id).filter(g=>g.runtime.hp>0);
+   const advisor=defenders.find(g=>g.id===w.civic.cities.find(c=>c.cityId===to.id)?.advisorId)??[...defenders].sort((a,b)=>b.runtime.int-a.runtime.int||a.id.localeCompare(b.id))[0];
+   const src=s.generals.find(g=>g.id===advisor?.sourceId);
+   const firstWise=src?Array.from({length:advisor.runtime.level},(_,i)=>learningSlot(src.configuration.wiseSkills,i+1)).filter(id=>id!==null)[0]:null;
+   const exec=directory.wise.find(e=>e.sequence===firstWise)?.execute;
+   if(exec===33||exec===64)continue;
    const p=planRoute(s,from.sourceId,to.sourceId);if(!p||p.cityIds.slice(1,-1).some(id=>w.cities.some(c=>c.sourceId===id&&c.ownerId&&c.ownerId!==from.ownerId&&s.cities.find(x=>x.id===id)?.flags===4)))continue;
    plans.push({s,king,from,to,p,...candidates[0]});
   }
@@ -64,7 +71,7 @@ try{
  await page.locator('#magic-cast').click();assert.match(await page.locator('#status').innerText(),/已支付/);
  await page.locator('#battle-step').click();assert.match(await page.locator('#battle-timer').innerText(),/战斗时间 1 /);
  await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
- const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v8')).world);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v9')).world);
  assert.equal(saved.battle.tick,1);assert.equal(saved.battle.skills.casts[0].paid,target.entry.mp);assert.equal(saved.battle.skills.casts[0].status,'active');
  await page.locator('#campaign-new').click();await page.locator('#campaign-load').click();
  await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
@@ -76,14 +83,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#skill-history')?.textContent?.match(/完成|无效果|中断/),undefined,{timeout:60000});
  if(await page.locator('#battle-run').isEnabled()&&await page.locator('#battle-run').innerText()==='暂停战斗时间')await page.locator('#battle-run').click();
  await page.locator('#campaign-save').click();
- const afterSkill=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v8')).world);
+ const afterSkill=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v9')).world);
  assert.notEqual(afterSkill.battle.skills.casts[0].status,'active');assert.equal(afterSkill.battle.skills.casts[0].paid,target.entry.mp);
  if(!afterSkill.battle.result){
   await page.locator('#battle-group').selectOption('all-soldiers');await page.locator('#battle-orders button[data-order=charge]').click();await page.locator('#battle-group').selectOption('0');await page.locator('#battle-orders button[data-order=advance]').click();
   await page.locator('#battle-run').click();
  }
  await page.waitForFunction(()=>document.querySelector('#battle-result')?.textContent?.includes('待结算战果'),undefined,{timeout:60000});
- await page.locator('#campaign-save').click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v8')).world);
+ await page.locator('#campaign-save').click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v9')).world);
  assert.equal(after.worldId,saved.worldId);assert.ok(after.battle.result);assert.deepEqual(after.strategy,saved.strategy);assert.deepEqual(after.generals,saved.generals);
- assert.deepEqual(errors,[]);console.log('Private M5 browser PASS: natural learned skill, payment, active task V8 restore, task completion and battle result; '+(webgl?'three modes':'DOM ONLY, WebGL unavailable'));
+ assert.deepEqual(errors,[]);console.log('Private M5 browser PASS: natural learned skill, payment, active task V9 restore, task completion and battle result; '+(webgl?'three modes':'DOM ONLY, WebGL unavailable'));
 }finally{await browser?.close();server.kill()}

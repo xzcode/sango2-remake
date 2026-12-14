@@ -1,9 +1,10 @@
-import {newSkills,battleRandom,queueMagic,advanceSkillTasks,advanceTraps,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
+import {sideTactics,openingTactics,tacticalOrder,tacticalBlocked,tacticalHitAdjustment,tacticalDamage} from './tactics.ts';
+import {newSkills,battleRandom,queueMagic,advanceSkillTasks,advanceTraps,advanceHazards,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
 import type {ContentCatalog} from './general.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import {inspectEncounter} from './strategy.ts';
 
-export const BATTLE_RULES='m5-grid-skill-tasks-v3';
+export const BATTLE_RULES='m5-grid-skill-tasks-v4';
 export const COLS=71,ROWS=14,MAX_SOLDIERS=200,BATTLE_LIMIT=1200;
 export type Side=0|1;
 export type Order='hold'|'advance'|'charge'|'back'|'spread'|'converge'|'follow'|'withdraw';
@@ -75,10 +76,28 @@ export function battleCounts(b:BattleState,side:Side){
 export function setBattleOrder(w:CampaignWorld,c:Envelope&{battleId:string;group:number|'all-soldiers'|'all';order:Order}):CampaignWorld{
  guard(w,c);const b=w.battle;if(!b||b.id!==c.battleId||b.result||!ORDERS.includes(c.order))throw Error('battle command unavailable');
  const groups=c.group==='all-soldiers'?[1,2,3,4,5,6,7]:c.group==='all'?[0,1,2,3,4,5,6,7]:int(c.group,0,7)?[c.group]:[];
- if(b.sides[b.playerSide].orders[0]==='withdraw')throw Error('withdrawal already committed');
+ if(b.sides[b.playerSide].orders[0]==='withdraw'||sideTactics(b,b.playerSide).persuaded)throw Error('withdrawal already committed');
  if(!groups.length||c.order==='withdraw'&&c.group!=='all'||c.order!=='withdraw'&&c.group==='all'||c.group===0&&['follow','spread','converge'].includes(c.order))throw Error('unsupported order/group');
  const battle=structuredClone(b);
  for(const g of groups)battle.sides[b.playerSide].orders[g]=c.order;
+ return {...w,revision:w.revision+1,battle};
+}
+function reformUnits(battle:BattleState,side:Side,formation:number){
+ const data=battle.sides[side];data.formation=formation;
+ const cells=formationCells(formation,side,data.initialFirst+data.initialSecond);
+ for(const u of battle.units.filter(u=>u.side===side&&u.kind==='soldier')){
+  const cell=cells[u.slot-1];u.x=cell.x;u.y=cell.y;u.group=cell.group;
+ }
+ battle.skills.tactics.reselected[side]=true;
+}
+// Late selection is an explicit remake consumer of WISE34: re-form the selected
+// officer's opening troops once, after seeing the opponent. No new unit identities.
+export function reformBattle(w:CampaignWorld,c:Envelope&{battleId:string;formation:number}):CampaignWorld{
+ guard(w,c);const b=w.battle;
+ if(!b||b.id!==c.battleId||b.tick!==0||b.result||b.skills.casts.length||!sideTactics(b,b.playerSide).reselect||b.skills.tactics.reselected[b.playerSide])throw Error('无法后选出阵');
+ const side=b.playerSide,r=w.generals.find(g=>g.id===b.sides[side].generalId)?.runtime;
+ if(!r||!singleBit(c.formation,256)||(c.formation!==r.formationSelected&&!(r.formationAllowed&c.formation)))throw Error('阵型未学习');
+ const battle=structuredClone(b);reformUnits(battle,side,c.formation);
  return {...w,revision:w.revision+1,battle};
 }
 export function castBattleMagic(w:CampaignWorld,c:Envelope&{battleId:string;sequence:number}):CampaignWorld{
@@ -98,7 +117,7 @@ export function migrateBattleSkills(w:CampaignWorld,s:ScenarioSource,catalog:Con
 }
 export function migrateV6Battle(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog,version=6){
  const b=w.battle;if(!b)return;
- if(b.rules!==(version===6?'m5-grid-skill-tasks-v1':'m5-grid-skill-tasks-v2'))throw Error('invalid legacy battle rules');
+ if(b.rules!==(version===6?'m5-grid-skill-tasks-v1':version===7?'m5-grid-skill-tasks-v2':'m5-grid-skill-tasks-v3'))throw Error('invalid legacy battle rules');
  upgradeSkillState(w,s,b,catalog);b.rules=BATTLE_RULES;
 }
 const rand=battleRandom;
@@ -107,7 +126,7 @@ export function hitThreshold(attacker:Unit,target:Unit,sides:BattleState['sides'
  if(attacker.kind==='general')t+=a.hitBonus;
  return target.action==='move'?Math.trunc(t*2/3):t;
 }
-function hits(b:BattleState,a:Unit,t:Unit){const n=hitThreshold(a,t,b.sides);return rand(b,300)<n||(a.kind==='soldier'&&a.troopClass===2&&rand(b,300)<Math.trunc(n*2/3))}
+function hits(b:BattleState,a:Unit,t:Unit){const n=hitThreshold(a,t,b.sides)+tacticalHitAdjustment(b,sideTactics(b,a.side),a);return rand(b,300)<n||(a.kind==='soldier'&&a.troopClass===2&&rand(b,300)<Math.trunc(n*2/3))}
 function damage(b:BattleState,a:Unit){
  const side=b.sides[a.side];
  if(a.kind==='general'){const h=Math.trunc(side.str/2);return Math.max(1,Math.trunc((h+rand(b,side.str-h))/10))}
@@ -121,7 +140,7 @@ function kill(b:BattleState,u:Unit,occupied:Map<number,Unit>){
 function strike(b:BattleState,a:Unit,t:Unit,occupied:Map<number,Unit>){
  if(!hits(b,a,t))return;
  if(t.kind==='soldier'){kill(b,t,occupied);return}
- const s=b.sides[t.side];s.hp=Math.max(0,s.hp-damage(b,a));t.action='pain';
+ const s=b.sides[t.side];s.hp=Math.max(0,s.hp-tacticalDamage(b,t,damage(b,a)));t.action='pain';
  if(s.hp===0)kill(b,t,occupied);
 }
 const range=(b:BattleState,u:Unit)=>u.kind==='soldier'&&[8,2048].includes(b.sides[u.side].force)?3:1;
@@ -145,12 +164,13 @@ function move(u:Unit,goal:{x:number;y:number},occupied:Map<number,Unit>){
 }
 function step(b:BattleState){
  b.tick++;
+ if(b.tick===1)openingTactics(b);
  advanceRecovery(b);
  const hurt=(target:Unit,amount:number)=>{
   if(!target.alive||amount<=0)return;
   const occupied=new Map(b.units.filter(u=>u.alive).map(u=>[pos(u.x,u.y),u]));
   if(target.kind==='soldier'){kill(b,target,occupied);return}
-  const s=b.sides[target.side];s.hp=Math.max(0,s.hp-amount);target.action='pain';
+  const s=b.sides[target.side];s.hp=Math.max(0,s.hp-tacticalDamage(b,target,amount));target.action='pain';
   if(s.hp===0)kill(b,target,occupied);
  };
  advanceSkillTasks(b,hurt);
@@ -158,12 +178,13 @@ function step(b:BattleState){
  maybeNpcMagic(b);
  const active=b.units.filter(u=>u.alive),occupied=new Map(active.map(u=>[pos(u.x,u.y),u]));
  const byId=new Map(b.units.map(u=>[u.id,u])),sides=[active.filter(u=>u.side===0),active.filter(u=>u.side===1)];
+ const tactics=[sideTactics(b,0),sideTactics(b,1)] as const;
  const order=[...active].sort((a,c)=>((a.side+b.tick)%2)-((c.side+b.tick)%2)||a.slot-c.slot);
  for(const u of order){
   if(!u.alive||b.result)continue;
-  const side=b.sides[u.side],command=side.orders[u.group],enemy=sides[opposite(u.side)];
+  const side=b.sides[u.side],tactic=tactics[u.side],command=tacticalOrder(tactic,u,side.orders[u.group],b.tick),enemy=sides[opposite(u.side)];
   const withdrawing=command==='withdraw';
-  if(u.kind==='soldier'&&b.tick<b.skills.freezeUntil[u.side]){
+  if(u.kind==='soldier'&&b.tick<b.skills.freezeUntil[u.side]||!withdrawing&&tacticalBlocked(tactic,u,b.tick)){
    u.targetId=null;u.action='idle';continue;
   }
   if(u.targetId!==null){
@@ -177,7 +198,7 @@ function step(b:BattleState){
   if(withdrawing||command==='back'){
    const x=u.side===0?0:COLS-1;
    if(withdrawing&&u.kind==='general'&&u.x===x){b.result={winner:opposite(u.side),reason:'withdrawal',tick:b.tick};note(b,'主将撤离战场');break}
-   move(u,{x,y:u.y},occupied);continue;
+   move(u,{x,y:u.y},occupied);if(withdrawing&&tactic.escape)move(u,{x,y:u.y},occupied);continue;
   }
   const t=nearest(b,u,enemy,command==='charge');
   if(t&&distance(u,t)<=range(b,u)){u.targetId=t.id;u.action='attack';continue}
@@ -190,13 +211,28 @@ function step(b:BattleState){
   else if(command==='follow'&&general&&distance(u,general)>2)move(u,general,occupied);
  }
  if(!b.result)advanceTraps(b,hurt);
+ if(!b.result)advanceHazards(b,hurt);
  if(!b.result&&b.tick>=b.limit){b.result={winner:null,reason:'time-limit',tick:b.tick};note(b,'战斗时间到')}
  if(b.result)interruptSkills(b);
 }
 export function advanceBattle(w:CampaignWorld,c:Envelope&{battleId:string;steps:number}):CampaignWorld{
  guard(w,c);const b=w.battle;if(!b||b.id!==c.battleId||!int(c.steps,1,120))throw Error('invalid battle step');
  if(b.result)return w;
- const battle=structuredClone(b);for(let i=0;i<c.steps&&!battle.result;i++)step(battle);
+ const battle=structuredClone(b);
+ if(battle.tick===0){
+  const npc=opposite(battle.playerSide);
+  if(sideTactics(battle,npc).reselect&&!battle.skills.tactics.reselected[npc]){
+   const r=w.generals.find(g=>g.id===battle.sides[npc].generalId)?.runtime;
+   if(r){
+    const enemyIndex=Math.log2(battle.sides[battle.playerSide].formation);
+    const options=Array.from({length:9},(_,i)=>1<<((enemyIndex+4+i)%9)).filter(mask=>mask!==battle.sides[npc].formation&&(r.formationAllowed&mask)!==0);
+    if(options.length)reformUnits(battle,npc,options[0]);
+    else battle.skills.tactics.reselected[npc]=true;
+    note(battle,'敌将已完成后选阵型');
+   }
+  }
+ }
+ for(let i=0;i<c.steps&&!battle.result;i++)step(battle);
  return {...w,revision:w.revision+1,battle};
 }
 // M4 deliberately keeps result in the current world until M6 settlement. No strategic writes on combat ticks.

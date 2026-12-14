@@ -1,0 +1,1775 @@
+{
+  "milestone": "M5",
+  "status": "engine-execution-coverage-complete",
+  "saveVersion": 9,
+  "sourceParityClaim": false,
+  "originalAssetsIncluded": false,
+  "magic": [
+    {
+      "sequence": 1,
+      "callSign": 501,
+      "family": 1,
+      "executor": "heal",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 2,
+      "callSign": 502,
+      "family": 2,
+      "executor": "projectile",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 3,
+      "callSign": 504,
+      "family": 3,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 3,
+        "radius": 1,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 4,
+      "callSign": 503,
+      "family": 4,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 5,
+      "callSign": 509,
+      "family": 5,
+      "executor": "summon",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 6,
+      "callSign": 506,
+      "family": 6,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 7,
+      "callSign": 508,
+      "family": 7,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 1,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 8,
+      "callSign": 505,
+      "family": 8,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 3,
+        "radius": 1,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 9,
+      "callSign": 510,
+      "family": 9,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 2,
+        "radius": 1,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 10,
+      "callSign": 512,
+      "family": 10,
+      "executor": "sweep",
+      "profile": {
+        "kind": "sweep",
+        "pulses": 1,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 11,
+      "callSign": 507,
+      "family": 11,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 3,
+        "radius": 1,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 12,
+      "callSign": 513,
+      "family": 12,
+      "executor": "trap",
+      "profile": {
+        "kind": "trap",
+        "pulses": 8,
+        "radius": 0,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 13,
+      "callSign": 514,
+      "family": 2,
+      "executor": "projectile",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 14,
+      "callSign": 511,
+      "family": 9,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 3,
+        "radius": 1,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 15,
+      "callSign": 515,
+      "family": 4,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 16,
+      "callSign": 519,
+      "family": 7,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 17,
+      "callSign": 523,
+      "family": 5,
+      "executor": "summon",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 18,
+      "callSign": 516,
+      "family": 3,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 4,
+        "radius": 1,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 19,
+      "callSign": 524,
+      "family": 13,
+      "executor": "summon",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 20,
+      "callSign": 518,
+      "family": 6,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 21,
+      "callSign": 520,
+      "family": 10,
+      "executor": "sweep",
+      "profile": {
+        "kind": "sweep",
+        "pulses": 1,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 22,
+      "callSign": 522,
+      "family": 9,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 4,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 23,
+      "callSign": 531,
+      "family": 7,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 3,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 24,
+      "callSign": 517,
+      "family": 8,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 4,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 25,
+      "callSign": 526,
+      "family": 14,
+      "executor": "strike",
+      "profile": {
+        "kind": "strike",
+        "pulses": 1,
+        "radius": 2,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 26,
+      "callSign": 532,
+      "family": 3,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 5,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 27,
+      "callSign": 527,
+      "family": 12,
+      "executor": "trap",
+      "profile": {
+        "kind": "trap",
+        "pulses": 8,
+        "radius": 0,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 28,
+      "callSign": 525,
+      "family": 9,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 5,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 29,
+      "callSign": 528,
+      "family": 10,
+      "executor": "sweep",
+      "profile": {
+        "kind": "sweep",
+        "pulses": 1,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 30,
+      "callSign": 534,
+      "family": 4,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 4,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 31,
+      "callSign": 533,
+      "family": 13,
+      "executor": "summon",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 32,
+      "callSign": 530,
+      "family": 8,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 5,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 33,
+      "callSign": 536,
+      "family": 10,
+      "executor": "sweep",
+      "profile": {
+        "kind": "sweep",
+        "pulses": 1,
+        "radius": 3,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 34,
+      "callSign": 521,
+      "family": 11,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 4,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 35,
+      "callSign": 535,
+      "family": 6,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 4,
+        "radius": 3,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 36,
+      "callSign": 529,
+      "family": 11,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 5,
+        "radius": 3,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 37,
+      "callSign": 541,
+      "family": 13,
+      "executor": "summon",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 38,
+      "callSign": 540,
+      "family": 15,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 4,
+        "radius": 3,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 39,
+      "callSign": 538,
+      "family": 9,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 6,
+        "radius": 3,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 40,
+      "callSign": 539,
+      "family": 12,
+      "executor": "trap",
+      "profile": {
+        "kind": "trap",
+        "pulses": 8,
+        "radius": 0,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 41,
+      "callSign": 542,
+      "family": 10,
+      "executor": "sweep",
+      "profile": {
+        "kind": "sweep",
+        "pulses": 1,
+        "radius": 4,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 42,
+      "callSign": 537,
+      "family": 16,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 1,
+        "radius": 0,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 43,
+      "callSign": 543,
+      "family": 17,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 6,
+        "radius": 0,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 44,
+      "callSign": 544,
+      "family": 18,
+      "executor": "combo",
+      "profile": {
+        "kind": "combo",
+        "pulses": 3,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 45,
+      "callSign": 545,
+      "family": 4,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 0,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 46,
+      "callSign": 546,
+      "family": 19,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 0,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 47,
+      "callSign": 548,
+      "family": 20,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 2,
+        "radius": 1,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 48,
+      "callSign": 547,
+      "family": 21,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 3,
+        "radius": 1,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 49,
+      "callSign": 553,
+      "family": 22,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 3,
+        "radius": 1,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 50,
+      "callSign": 550,
+      "family": 23,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 1,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 51,
+      "callSign": 554,
+      "family": 24,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 3,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 52,
+      "callSign": 552,
+      "family": 2,
+      "executor": "projectile",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 53,
+      "callSign": 556,
+      "family": 25,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 4,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 54,
+      "callSign": 549,
+      "family": 26,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 4,
+        "radius": 1,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 55,
+      "callSign": 575,
+      "family": 20,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 3,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 56,
+      "callSign": 557,
+      "family": 27,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 3,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 57,
+      "callSign": 565,
+      "family": 5,
+      "executor": "summon",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 58,
+      "callSign": 585,
+      "family": 28,
+      "executor": "freeze",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 59,
+      "callSign": 558,
+      "family": 2,
+      "executor": "projectile",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 60,
+      "callSign": 563,
+      "family": 1,
+      "executor": "heal",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 61,
+      "callSign": 562,
+      "family": 29,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 3,
+        "radius": 1,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 62,
+      "callSign": 564,
+      "family": 19,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 0,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 63,
+      "callSign": 551,
+      "family": 30,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 3,
+        "radius": 1,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 64,
+      "callSign": 593,
+      "family": 20,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 4,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 65,
+      "callSign": 567,
+      "family": 31,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 1,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 66,
+      "callSign": 561,
+      "family": 32,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 67,
+      "callSign": 568,
+      "family": 25,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 6,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 68,
+      "callSign": 555,
+      "family": 33,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 2,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 69,
+      "callSign": 560,
+      "family": 34,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 70,
+      "callSign": 559,
+      "family": 35,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 2,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 71,
+      "callSign": 566,
+      "family": 36,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 4,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 72,
+      "callSign": 572,
+      "family": 4,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 73,
+      "callSign": 582,
+      "family": 29,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 4,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 74,
+      "callSign": 578,
+      "family": 34,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 75,
+      "callSign": 580,
+      "family": 24,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 4,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 76,
+      "callSign": 579,
+      "family": 30,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 4,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 77,
+      "callSign": 569,
+      "family": 26,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 5,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 78,
+      "callSign": 573,
+      "family": 27,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 5,
+        "radius": 3,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 79,
+      "callSign": 576,
+      "family": 33,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 3,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 80,
+      "callSign": 594,
+      "family": 37,
+      "executor": "hazard",
+      "profile": {
+        "kind": "hazard",
+        "pulses": 4,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 81,
+      "callSign": 584,
+      "family": 5,
+      "executor": "summon",
+      "profile": null,
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 82,
+      "callSign": 586,
+      "family": 31,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 4,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 83,
+      "callSign": 577,
+      "family": 23,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 2,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 84,
+      "callSign": 570,
+      "family": 32,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 85,
+      "callSign": 587,
+      "family": 19,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 4,
+        "radius": 0,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 86,
+      "callSign": 581,
+      "family": 22,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 5,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 87,
+      "callSign": 590,
+      "family": 4,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 4,
+        "radius": 1,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 88,
+      "callSign": 592,
+      "family": 38,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 3,
+        "radius": 2,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 89,
+      "callSign": 571,
+      "family": 26,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 6,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 90,
+      "callSign": 599,
+      "family": 34,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 4,
+        "radius": 3,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 91,
+      "callSign": 583,
+      "family": 21,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 4,
+        "radius": 2,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 92,
+      "callSign": 574,
+      "family": 35,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 3,
+        "radius": 3,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 93,
+      "callSign": 603,
+      "family": 29,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 6,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 94,
+      "callSign": 597,
+      "family": 33,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 4,
+        "radius": 3,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 95,
+      "callSign": 606,
+      "family": 39,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 6,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 96,
+      "callSign": 598,
+      "family": 40,
+      "executor": "duel",
+      "profile": {
+        "kind": "duel",
+        "pulses": 5,
+        "radius": 0,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 97,
+      "callSign": 601,
+      "family": 30,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 6,
+        "radius": 2,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 98,
+      "callSign": 595,
+      "family": 32,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 5,
+        "radius": 2,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 99,
+      "callSign": 600,
+      "family": 41,
+      "executor": "hazard",
+      "profile": {
+        "kind": "hazard",
+        "pulses": 4,
+        "radius": 0,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 100,
+      "callSign": 588,
+      "family": 24,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 5,
+        "radius": 3,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 101,
+      "callSign": 589,
+      "family": 36,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 5,
+        "radius": 3,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 102,
+      "callSign": 607,
+      "family": 42,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 4,
+        "radius": 2,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 103,
+      "callSign": 591,
+      "family": 26,
+      "executor": "orbit",
+      "profile": {
+        "kind": "orbit",
+        "pulses": 8,
+        "radius": 3,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 104,
+      "callSign": 605,
+      "family": 43,
+      "executor": "duel",
+      "profile": {
+        "kind": "duel",
+        "pulses": 8,
+        "radius": 0,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 105,
+      "callSign": 604,
+      "family": 21,
+      "executor": "area",
+      "profile": {
+        "kind": "area",
+        "pulses": 5,
+        "radius": 3,
+        "target": "soldier"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 106,
+      "callSign": 608,
+      "family": 41,
+      "executor": "hazard",
+      "profile": {
+        "kind": "hazard",
+        "pulses": 6,
+        "radius": 0,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 107,
+      "callSign": 602,
+      "family": 23,
+      "executor": "volley",
+      "profile": {
+        "kind": "volley",
+        "pulses": 3,
+        "radius": 3,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 108,
+      "callSign": 596,
+      "family": 35,
+      "executor": "charge",
+      "profile": {
+        "kind": "charge",
+        "pulses": 4,
+        "radius": 4,
+        "target": "lane"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 109,
+      "callSign": 609,
+      "family": 38,
+      "executor": "burst",
+      "profile": {
+        "kind": "burst",
+        "pulses": 5,
+        "radius": 3,
+        "target": "general"
+      },
+      "scope": "bounded-remake"
+    },
+    {
+      "sequence": 110,
+      "callSign": 610,
+      "family": 44,
+      "executor": "combo",
+      "profile": {
+        "kind": "combo",
+        "pulses": 3,
+        "radius": 3,
+        "target": "field"
+      },
+      "scope": "bounded-remake"
+    }
+  ],
+  "wise": [
+    {
+      "execute": 1,
+      "executor": "morale",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 2,
+      "executor": "morale",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 3,
+      "executor": "morale",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 4,
+      "executor": "morale",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 5,
+      "executor": "morale",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 6,
+      "executor": "morale",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 7,
+      "executor": "formation",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 8,
+      "executor": "formation",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 9,
+      "executor": "fatigue",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 10,
+      "executor": "fatigue",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 11,
+      "executor": "fatigue",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 12,
+      "executor": "fatigue",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 13,
+      "executor": "fatigue",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 14,
+      "executor": "fatigue",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 15,
+      "executor": "hp-cap",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 16,
+      "executor": "hp-cap",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 17,
+      "executor": "hp-cap",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 18,
+      "executor": "mp-cap",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 19,
+      "executor": "mp-cap",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 20,
+      "executor": "mp-cap",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 21,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 22,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 23,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 24,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 25,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 26,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 27,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 28,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 29,
+      "executor": "attack-index",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 30,
+      "executor": "loyalty-handoff",
+      "supported": true,
+      "scope": "settlement-modifier-handoff"
+    },
+    {
+      "execute": 31,
+      "executor": "loyalty-handoff",
+      "supported": true,
+      "scope": "settlement-modifier-handoff"
+    },
+    {
+      "execute": 32,
+      "executor": "loyalty-handoff",
+      "supported": true,
+      "scope": "settlement-modifier-handoff"
+    },
+    {
+      "execute": 33,
+      "executor": "persuasion",
+      "supported": true,
+      "scope": "tactical-withdrawal-and-settlement-handoff"
+    },
+    {
+      "execute": 34,
+      "executor": "late-formation",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 35,
+      "executor": "resource-recovery",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 36,
+      "executor": "resource-recovery",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 37,
+      "executor": "resource-recovery",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 38,
+      "executor": "resource-recovery",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 39,
+      "executor": "resource-recovery",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 40,
+      "executor": "resource-recovery",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 41,
+      "executor": "hit-bonus",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 42,
+      "executor": "hit-bonus",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 43,
+      "executor": "hit-bonus",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 44,
+      "executor": "ambush",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 45,
+      "executor": "feint",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 46,
+      "executor": "guard",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 47,
+      "executor": "opening-tactics",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 48,
+      "executor": "opening-tactics",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 49,
+      "executor": "opening-tactics",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 50,
+      "executor": "preparation-rate",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 51,
+      "executor": "preparation-rate",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 52,
+      "executor": "preparation-rate",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 53,
+      "executor": "experience-handoff",
+      "supported": true,
+      "scope": "settlement-modifier-handoff"
+    },
+    {
+      "execute": 54,
+      "executor": "experience-handoff",
+      "supported": true,
+      "scope": "settlement-modifier-handoff"
+    },
+    {
+      "execute": 55,
+      "executor": "experience-handoff",
+      "supported": true,
+      "scope": "settlement-modifier-handoff"
+    },
+    {
+      "execute": 56,
+      "executor": "escape",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 57,
+      "executor": "counter-tactics",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 58,
+      "executor": "initial-troop-loss",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 59,
+      "executor": "initial-troop-loss",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 60,
+      "executor": "initial-troop-loss",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 61,
+      "executor": "preparation-retention",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 62,
+      "executor": "preparation-retention",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 63,
+      "executor": "preparation-retention",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 64,
+      "executor": "seal",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 65,
+      "executor": "preparation-rate",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 66,
+      "executor": "preparation-rate",
+      "supported": true,
+      "scope": "bounded-remake"
+    },
+    {
+      "execute": 67,
+      "executor": "preparation-rate",
+      "supported": true,
+      "scope": "bounded-remake"
+    }
+  ],
+  "settlementConsumer": "M6",
+  "note": "IDs and engineering profiles only; no proprietary source table or script bytes."
+}
