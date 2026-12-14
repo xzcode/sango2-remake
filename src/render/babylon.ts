@@ -1,3 +1,4 @@
+import {TouchGesture} from '../presentation/gestures.ts';
 import {animationFrame,artHash,poseFor,skillArt,unitVisualKey,type UnitAction} from './visualProfiles.ts';
 import {paintCharacter,paintSkill} from './characterArt.ts';
 import {makeUnitPose} from './unitModels.ts';
@@ -39,6 +40,49 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private readonly down=(e:PointerEvent)=>{if(e.button!==2||this.mode==='full-3d'||!this.camera)return;this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);e.preventDefault()};
   private readonly move=(e:PointerEvent)=>{if(!this.drag||this.drag.id!==e.pointerId||!this.camera)return;const d=this.drag,scale=(this.camera.orthoTop??16)*2/Math.max(1,this.canvas.clientHeight);this.camera.target.x=Math.max(-24,Math.min(24,this.camera.target.x-(e.clientX-d.x)*scale));this.camera.target.z=Math.max(-17,Math.min(17,this.camera.target.z+(e.clientY-d.y)*scale/Math.max(.65,Math.cos(this.camera.beta))));d.x=e.clientX;d.y=e.clientY;this.camera.setTarget(this.camera.target)};
   private readonly up=(e:PointerEvent)=>{if(this.drag?.id===e.pointerId){this.drag=null;if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId)}};
+  private touch=new TouchGesture();
+  private touchIds=new Set<number>();
+  private lastTouchEnd=-Infinity;
+  private readonly touchDown=(e:PointerEvent)=>{
+    if(e.pointerType!=='touch'||!this.camera||!(e.target===this.canvas||(e.target instanceof Element&&e.target.closest('.map-label'))))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const label=e.target instanceof HTMLElement?e.target.closest<HTMLElement>('.map-label')?.dataset.entityId??null:null;
+    if(this.touch.down(e.pointerId,{x:e.clientX,y:e.clientY},label)){
+      this.touchIds.add(e.pointerId);try{this.canvas.setPointerCapture(e.pointerId)}catch{}
+    }
+  };
+  private readonly touchMove=(e:PointerEvent)=>{
+    if(e.pointerType!=='touch'||!this.touchIds.has(e.pointerId))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const d=this.touch.move(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(d){this.pan(d.dx,d.dy);if(d.scale!==1)this.zoom(d.scale)}
+  };
+  private readonly touchUp=(e:PointerEvent)=>{
+    if(e.pointerType!=='touch'||!this.touchIds.has(e.pointerId))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    this.touchIds.delete(e.pointerId);
+    const end=this.touch.up(e.pointerId,{x:e.clientX,y:e.clientY},e.type!=='pointerup');
+    this.lastTouchEnd=performance.now();
+    if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
+    if(end?.tap&&this.scene&&this.snapshot){
+      const rect=this.canvas.getBoundingClientRect();
+      const id=end.label??this.scene.pick(end.point.x-rect.left,end.point.y-rect.top)?.pickedMesh?.metadata?.entityId;
+      if(typeof id==='string'&&this.snapshot.entities.some(x=>x.id===id&&x.visible!==false&&x.action!=='dead')){this.onSelect(id);this.selectEntity(id)}
+    }
+  };
+  private clearTouch(){
+    const ids=[...this.touchIds];this.touchIds.clear();this.touch.clear();
+    for(const id of ids)if(this.canvas.hasPointerCapture(id))try{this.canvas.releasePointerCapture(id)}catch{}
+  }
+  private pan(dx:number,dy:number){
+    const c=this.camera;if(!c||!Number.isFinite(dx+dy))return;
+    const scale=(c.mode===Camera.ORTHOGRAPHIC_CAMERA?(c.orthoTop??16)*2:2*c.radius*Math.tan(c.fov/2))/Math.max(1,this.canvas.clientHeight);
+    const vertical=dy*scale/Math.max(.45,Math.cos(c.beta)),horizontal=dx*scale;
+    const target=c.target.clone();
+    target.x=Math.max(-24,Math.min(24,target.x+Math.sin(c.alpha)*horizontal-Math.cos(c.alpha)*vertical));
+    target.z=Math.max(-17,Math.min(17,target.z-Math.cos(c.alpha)*horizontal-Math.sin(c.alpha)*vertical));
+    c.setTarget(target);
+  }
   private motion=new Map<string,Motion>();
   private spriteFrames=new Map<string,StandardMaterial>();
   private modelFrames=new Map<string,Mesh>();
@@ -55,12 +99,13 @@ export class BabylonSceneRenderer implements SceneRenderer {
     this.observer=new ResizeObserver(()=>this.resize());
     this.observer.observe(canvas.parentElement??canvas);
     const host=canvas.parentElement??canvas;host.addEventListener('wheel',this.wheel,{passive:false});host.addEventListener('contextmenu',this.context);
+    host.addEventListener('pointerdown',this.touchDown,{capture:true,passive:false});host.addEventListener('pointermove',this.touchMove,{capture:true,passive:false});host.addEventListener('pointerup',this.touchUp,{capture:true,passive:false});host.addEventListener('pointercancel',this.touchUp,{capture:true,passive:false});host.addEventListener('lostpointercapture',this.touchUp,true);
     host.addEventListener('pointerdown',this.down);host.addEventListener('pointermove',this.move);host.addEventListener('pointerup',this.up);host.addEventListener('pointercancel',this.up);
     this.engine.runRenderLoop(()=>{if(this.scene){this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();if(this.scene.isReady())this.canvas.dataset.ready='true'}});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
-    this.mode=mode;this.viewKey='';this.zoomFactor=1;this.drag=null;this.rebuild();
+    this.clearTouch();this.mode=mode;this.viewKey='';this.zoomFactor=1;this.drag=null;this.rebuild();
   }
   setSnapshot(snapshot:RenderSnapshot){
     if(this.disposed)return;
@@ -137,6 +182,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       this.updatePose(m,now);
     }
   }
+  reloadAssets(){if(!this.disposed&&this.snapshot)this.rebuild()}
   resize(){
     if(this.disposed)return;
     this.engine.resize();
@@ -176,7 +222,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const occupied:{l:number;r:number;t:number;b:number}[]=[];
     for(const e of visible){
       let b=this.labels.get(e.id);
-      if(!b){b=document.createElement('button');b.type='button';b.className='map-label';b.dataset.entityId=e.id;b.onclick=()=>{this.onSelect(e.id);this.selectEntity(e.id)};this.labels.set(e.id,b);this.labelLayer.append(b)}
+      if(!b){b=document.createElement('button');b.type='button';b.className='map-label';b.dataset.entityId=e.id;b.onclick=(event)=>{if(event.detail!==0&&performance.now()-this.lastTouchEnd<400)return;this.onSelect(e.id);this.selectEntity(e.id)};this.labels.set(e.id,b);this.labelLayer.append(b)}
       if(b.textContent!==e.name)b.textContent=e.name;
       b.title=e.name+(e.factionName?' · '+e.factionName:'');b.style.setProperty('--faction',entityColor(e));b.classList.toggle('aux',!!e.auxiliary);b.classList.toggle('selected',e.id===this.selectedId);
       const m=this.motion.get(e.id),x=m?.x??e.x,z=m?.z??e.z;
@@ -201,6 +247,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   dispose(){
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
+    host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
     this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
@@ -319,7 +366,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     this.canvas.dataset.ready='false';
     const identity=[this.snapshot.worldId,this.snapshot.scene,this.snapshot.sceneId??'',this.mode].join('/');
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
-    if(!prior){this.zoomFactor=1;this.selectedId=null}
+    if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
     this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);

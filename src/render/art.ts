@@ -1,3 +1,4 @@
+import {drawAsset} from './assetPack.ts';
 import type {RenderEntity} from './contracts.ts';
 export const TEAM_COLORS=['#4ea99a','#bc6a55','#afaa91'] as const;
 const RIVAL_COLORS=['#b86b57','#bf9347','#8376aa','#5c8bb0','#ad7294','#7f9a55','#a96b39','#839ba1','#96775f','#bd7772','#7695c1','#8b9361'] as const;
@@ -92,6 +93,7 @@ export function paintEntity(ctx:CanvasRenderingContext2D,e:RenderEntity,labelOnl
 function rng(seed:number){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
 /** New decorative artwork. Map city positions and routes are authoritative, relief is not a reconstruction of ancient geography. */
 export function paintTerrain(ctx:CanvasRenderingContext2D,width:number,height:number,kind:'strategy'|'field'|'city'){
+ if(drawAsset(ctx,'terrain.'+kind,width,height,0,1,true))return;
  const random=rng(kind==='strategy'?3817:891);
  ctx.save();ctx.scale(width/1024,height/768);
  const base=ctx.createLinearGradient(0,0,1024,768);

@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {audioPreferences,DEFAULT_AUDIO,musicStep,musicTheme,snapshotCues} from '../src/presentation/cues.ts';
+import {TouchGesture} from '../src/presentation/gestures.ts';
+import {parsePackManifest,rasterMime} from '../src/render/assetPack.ts';
+import type {RenderSnapshot} from '../src/render/contracts.ts';
+const base:RenderSnapshot={worldId:'test',revision:1,scene:'strategy',entities:[],routes:[]};
+test('sound preferences are finite and independent; original motifs loop in all three themes',()=>{
+ assert.deepEqual(audioPreferences(null),DEFAULT_AUDIO);
+ assert.deepEqual(audioPreferences({enabled:true,music:-3,effects:2,master:NaN}),{enabled:true,music:0,effects:1,master:.7});
+ for(const t of ['menu','strategy','battle'] as const){
+  assert.deepEqual(musicStep(t,16),musicStep(t,0));
+  assert.ok(Array.from({length:16},(_,i)=>musicStep(t,i)).every(n=>n.duration>0));
+ }
+ assert.equal(musicTheme(base,false),'menu');assert.equal(musicTheme(base,true),'strategy');assert.equal(musicTheme({...base,scene:'battle'},true),'battle');
+});
+test('snapshot sound edges deduplicate attacks, avoid replay on restore, and use explicit result',()=>{
+ const battle:RenderSnapshot={...base,revision:2,scene:'battle',sceneId:'one'};
+ assert.deepEqual(snapshotCues(base,battle),['battle']);
+ const entities=Array.from({length:200},(_,i)=>({id:String(i),kind:'soldier' as const,name:'test',x:0,z:0,side:0 as const,action:'attack' as const}));
+ const next:RenderSnapshot={...battle,revision:3,entities,effects:[{id:'cast',kind:'cast',x:0,z:0,side:0},{id:'heal',kind:'heal',x:0,z:0,side:0}]};
+ assert.deepEqual(snapshotCues(battle,next),['cast','heal','clash']);
+ assert.deepEqual(snapshotCues(next,next),[]);assert.deepEqual(snapshotCues(null,next),[]);assert.deepEqual(snapshotCues(next,battle),[]);
+ assert.deepEqual(snapshotCues(next,{...next,revision:4,battleOutcome:'win'}),['win']);
+ assert.deepEqual(snapshotCues(next,{...next,worldId:'another'}),[]);
+});
+test('tap, one-finger pan and pinch retain pointer identities without accidental selection',()=>{
+ const g=new TouchGesture();
+ g.down(1,{x:20,y:20},'city');assert.equal(g.move(1,{x:23,y:22}),null);
+ assert.deepEqual(g.up(1,{x:23,y:22}),{tap:true,point:{x:23,y:22},label:'city'});
+ g.down(1,{x:0,y:0});assert.deepEqual(g.move(1,{x:10,y:0}),{dx:10,dy:0,scale:1});assert.equal(g.up(1,{x:10,y:0})?.tap,false);
+ g.down(1,{x:0,y:0});g.down(2,{x:100,y:0});assert.equal(g.down(3,{x:30,y:0}),false);
+ assert.deepEqual(g.move(2,{x:150,y:0}),{dx:25,dy:0,scale:1.5});
+ assert.equal(g.up(2,{x:150,y:0}),null);assert.equal(g.up(1,{x:0,y:0})?.tap,false);
+ g.down(5,{x:0,y:0});assert.equal(g.up(5,{x:0,y:0},true)?.tap,false);
+});
+test('art pack schema only permits local raster keys and known action strip lengths',()=>{
+ const manifest={format:'sango2-art-pack',version:1,name:'Fixture',assets:[{key:'terrain.strategy',file:'terrain.png'},{key:'unit.troop.8.move',file:'sprites/bow.png',frames:4},{key:'portrait.123',file:'officer.webp'},{key:'effect.44',file:'fx.jpg'}]};
+ assert.equal(parsePackManifest(manifest).assets.length,4);
+ for(const bad of [{key:'terrain.strategy',file:'https://example.com/evil.png'},{key:'portrait.1',file:'../test.png'},{key:'unit.troop.3.move',file:'x.png'},{key:'unit.troop.8.move',file:'x.png',frames:3},{key:'effect.45',file:'x.png'},{key:'effect.1',file:'x.svg'}]){
+  assert.throws(()=>parsePackManifest({...manifest,assets:[bad]}));
+ }
+ assert.throws(()=>parsePackManifest({...manifest,assets:[manifest.assets[0],manifest.assets[0]]}));
+ assert.equal(rasterMime(Uint8Array.from([137,80,78,71,13,10,26,10])),'image/png');
+ assert.equal(rasterMime(Uint8Array.from([255,216,255])),'image/jpeg');
+ assert.equal(rasterMime(new TextEncoder().encode('<svg/>')),null);
+});

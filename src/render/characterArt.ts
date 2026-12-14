@@ -1,3 +1,4 @@
+import {drawAsset,hasAsset} from './assetPack.ts';
 import type {RenderEntity} from './contracts.ts';
 import {troopArt,officerArt,poseFor,type Pose,type OfficerArt,type SkillArt,type WeaponArt} from './visualProfiles.ts';
 import {entityColor} from './art.ts';
@@ -68,6 +69,8 @@ function weapon(c:CanvasRenderingContext2D,type:WeaponArt,accent:string,swing:nu
  c.restore();
 }
 export function paintCharacter(c:CanvasRenderingContext2D,e:RenderEntity,pose:Pose=poseFor(e.action??'idle',0,e.facing??1)){
+ const key=e.kind==='general'&&e.officer?'unit.general.'+e.officer.key+'.'+pose.action:e.kind==='soldier'?'unit.troop.'+(e.forceMask??1)+'.'+pose.action:null;
+ if(key&&drawAsset(c,key,256,256,pose.frame,pose.facing))return;
  c.clearRect(0,0,256,256);c.save();
  const general=e.kind==='general',troop=troopArt(e.forceMask),o=e.officer??officerArt(e.id,70,50),accent=general?o.accent:troop.accent,team=entityColor(e);
  oval(c,128,213,58,13,'rgba(13,23,19,.36)');
@@ -89,6 +92,7 @@ export function paintCharacter(c:CanvasRenderingContext2D,e:RenderEntity,pose:Po
 }
 /** Original stylized archetype busts. Stable visual identity, not historical likeness. */
 export function paintPortrait(c:CanvasRenderingContext2D,p:OfficerArt,team:string,w:number,h:number){
+ if(drawAsset(c,'portrait.'+p.key,w,h))return;
  c.clearRect(0,0,w,h);c.save();c.scale(w/256,h/256);
  const bg=c.createLinearGradient(0,0,256,256);bg.addColorStop(0,'#53645a');bg.addColorStop(.5,'#35473f');bg.addColorStop(1,'#202d27');rect(c,0,0,256,256,'#34463b');c.fillStyle=bg;c.fillRect(0,0,256,256);
  const glow=c.createRadialGradient(128,83,10,128,100,132);glow.addColorStop(0,'#e2cda642');glow.addColorStop(1,'#121d1700');c.fillStyle=glow;c.fillRect(0,0,256,256);
@@ -104,7 +108,7 @@ export function paintPortrait(c:CanvasRenderingContext2D,p:OfficerArt,team:strin
  rect(c,0,231,256,25,'#1d2b23dc');c.font='600 10px sans-serif';c.fillStyle='#d6c6a2';c.textAlign='center';c.fillText(p.archetype==='strategist'?'谋略 · 典型造型':p.archetype==='warrior'?'武勇 · 典型造型':'统御 · 典型造型',128,247,238);c.restore();
 }
 export function portraitCanvas(p:OfficerArt,team:string,size=128){
- const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;canvas.className='officer-portrait';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','自主绘制的类型化武将头像');const c=canvas.getContext('2d');if(c)paintPortrait(c,p,team,size,size);return canvas;
+ const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;canvas.className='officer-portrait';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',hasAsset('portrait.'+p.key)?'本地素材包武将头像':'自主绘制的类型化武将头像');const c=canvas.getContext('2d');if(c)paintPortrait(c,p,team,size,size);return canvas;
 }
 function glow(c:CanvasRenderingContext2D,x:number,y:number,r:number,color:string){const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,color+'c9');g.addColorStop(.27,color+'65');g.addColorStop(1,color+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
 function bolt(c:CanvasRenderingContext2D,x:number,y:number,dx:number,dy:number,p:SkillArt){const pts:Pt[]=[[x,y],[x+dx*.22-13,y+dy*.25],[x+dx*.44+11,y+dy*.45],[x+dx*.6-8,y+dy*.65],[x+dx,y+dy]];line(c,pts,p.primary,13);line(c,pts,p.secondary,3.5)}
@@ -112,6 +116,7 @@ function flame(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,p:
  c.beginPath();c.moveTo(x-w,y);c.bezierCurveTo(x-w*1.3,y-h*.36,x-w*.25,y-h*.55,x-w*.1,y-h);c.bezierCurveTo(x+w*.06,y-h*.54,x+w*.52,y-h*.74,x+w*.95,y-h*.37);c.quadraticCurveTo(x+w*1.25,y-h*.1,x+w,y);c.closePath();const g=c.createLinearGradient(x,y-h,x,y);g.addColorStop(0,p.secondary);g.addColorStop(.38,p.primary);g.addColorStop(1,p.primary+'44');c.fillStyle=g;c.fill();
 }
 export function paintSkill(c:CanvasRenderingContext2D,p:SkillArt){
+ if(drawAsset(c,'effect.'+p.family,256,256))return;
  c.clearRect(0,0,256,256);c.save();
  glow(c,128,139,115,p.primary);
  const n=p.count,center=128;

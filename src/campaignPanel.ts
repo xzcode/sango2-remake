@@ -1,3 +1,4 @@
+import {hasAsset} from './render/assetPack.ts';
 import {portraitCanvas,paintCharacter} from './render/characterArt.ts';
 import {officerArt,troopArt,poseFor} from './render/visualProfiles.ts';
 import {mountWorkspace} from './workspace.ts';
@@ -68,7 +69,7 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     selectedGeneral=id;
     const identity=document.createElement('div');identity.className='officer-card';
     const portrait=portraitCanvas(officerArt(src.sequence??src.name,src.str,src.int),g.kingId===w.playerKingId?'#568b75':'#9a7861',144);identity.append(portrait);
-    const info=document.createElement('div');text(info,'strong',src.name+' · '+g.status);text(info,'small','原创类型化武将头像');identity.append(info);p.append(identity);
+    const info=document.createElement('div');text(info,'strong',src.name+' · '+g.status);text(info,'small',hasAsset('portrait.'+(src.sequence??src.name))?'本地美术包头像':'原创类型化武将头像');identity.append(info);p.append(identity);
     if(!g.runtime){text(p,'p','此来源记录尚未进入可用运行名册。');return}
     const r=g.runtime,catalog=buildContent(bundle);
     const item=(seq:number)=>catalog.items.find(x=>x.sequence===seq)?.name??String(seq);
@@ -174,5 +175,5 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     if(src.flags===4)text(p,'p','金钱 '+c.money+' · 人口 '+c.population+' · 城防 '+c.defense+' · 驻将 '+cityRoster(world,c.id).length+'/'+cityCapacity(c.population));
     if(filter){strategy.selectCity(id);civic.selectCity(id);selectedCity=id;selectedGeneral=null;el('general-details').replaceChildren();roster()}
   }
-  return {openMenu(){strategy.pause();battle.pause();workspace.select('menu')},selectCity,selectEntity(id:string){if(world?.battle){workspace.select('battle');battle.selectUnit(id);return}if(world?.strategy.armies.some(a=>a.id===id)){workspace.select('orders');strategy.selectArmy(id)}else{workspace.select('roster');selectCity(id)}}};
+  return {pause(){strategy.pause();battle.pause()},refreshArt(){if(selectedGeneral&&!world?.battle)generalDetails(selectedGeneral)},openControls(){if(world)workspace.select(world.battle?'battle':'orders')},openMenu(){strategy.pause();battle.pause();workspace.select('menu')},selectCity,selectEntity(id:string){if(world?.battle){workspace.select('battle');battle.selectUnit(id);return}if(world?.strategy.armies.some(a=>a.id===id)){workspace.select('orders');strategy.selectArmy(id)}else{workspace.select('roster');selectCity(id)}}};
 }

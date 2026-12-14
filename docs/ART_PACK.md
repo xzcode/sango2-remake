@@ -1,0 +1,43 @@
+# Sango2 本地美术包 v1
+
+## 使用
+
+打开游戏顶部「设置」→「本地美术包」。选择包含清单 `sango2-art-pack.json` 和图片的目录；不支持目录选择的设备可多选同一目录下的平铺文件。使用自己制作或已获授权的素材。程序不会上传图片，不把素材复制到公开仓库，不把素材放入V11存档。每次重新加载页面需重新导入；「恢复内置素材」立即回退。允许仅替换一个键，其余保持内置原创程序美术。
+
+## 清单示例
+
+```json
+{
+  "format": "sango2-art-pack",
+  "version": 1,
+  "name": "My original art",
+  "assets": [
+    {"key": "terrain.strategy", "file": "terrain/map.png"},
+    {"key": "terrain.field", "file": "terrain/field.webp"},
+    {"key": "portrait.123", "file": "portraits/123.png"},
+    {"key": "unit.general.123.idle", "file": "units/general123-idle.png", "frames": 2},
+    {"key": "unit.troop.8.move", "file": "units/archer-walk.png", "frames": 4},
+    {"key": "effect.10", "file": "effects/dragon.png"}
+  ]
+}
+```
+
+123是示例来源Sequence编号，而非特定真实角色或当前worldId。实际角色使用本地来源记录的Sequence，兵种使用既有来源掩码，技能使用冻结GDD共享family。不要以阵营名、当前武将运行ID、渲染模式、技能CallSign替代这些键。
+
+| 键 | 含义 |
+| --- | --- |
+| terrain.strategy / terrain.field / terrain.city | 战略、野战、攻城地表纹理；按地表尺寸拉伸 |
+| portrait.<Sequence> | 武将详情与战斗HUD头像，等比居中 |
+| unit.general.<Sequence>.<action> | 武将2D/2.5D动作素材 |
+| unit.troop.<mask>.<action> | 兵种2D/2.5D动作素材，掩码1、2、4…4096 |
+| effect.<family> | 0施法提示；1–44为共享主体效果，同一family各技能共享 |
+
+动作键：idle(2帧)、move(4帧)、attack(3帧)、pain(2帧)、dead(1帧)。支持单张静态图（frames省略或为1），也支持上述固定帧数的横向等宽条；宽度必须可整除帧数。人物基准朝右，程序按战场朝向镜像。建议每帧透明画布256×256，保持脚部/重心位置一致。头像建议正方形，技能建议透明位图。效果可由现有family规则表现为地面或面向镜头的素材；不支持修改技能持续时间、伤害、图层回调或任务定义。
+
+## 边界与校验
+
+只接受本地PNG/JPEG/WebP栅格图，核验文件签名和实际解码。禁止URL、绝对路径、路径遍历、SVG、脚本及任意新逻辑键。每个键唯一；一个文件可被多个键引用。清单至多256KiB，最多1200素材条目/1201选择文件，单图16MiB，引用文件总量96MiB、单边4096像素、总解码96Mi像素；这是浏览器会话内存保护预算。平铺模式不能引用子目录。失败和取消释放临时解码对象，保持此前的有效包。3D外部模型、骨骼动画、外部音频包与持久安装机制尚未接入。
+
+## 测试
+
+`npm test`覆盖清单与安全边界；`node tests/browser-presentation-smoke.mjs`覆盖真实浏览器导入、帧像素、无效文件回退与默认素材恢复。

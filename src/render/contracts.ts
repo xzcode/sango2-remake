@@ -29,6 +29,7 @@ export interface RenderSnapshot {
   readonly scene:SceneKind;
   readonly sceneId?:string;
   readonly terrain?:'city'|'field';
+  readonly battleOutcome?:'win'|'loss'|'draw';
   readonly hud?:SceneHud;
   readonly effects?:readonly RenderEffect[];
   readonly entities:readonly RenderEntity[];
@@ -40,6 +41,7 @@ export interface SceneRenderer {
   resize():void;
   zoom?(factor:number):void;
   resetView?():void;
+  reloadAssets?():void;
   selectEntity?(id:string|null):void;
   dispose():void;
 }
