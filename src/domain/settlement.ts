@@ -1,3 +1,4 @@
+import {requireRunning,campaignEnded,chronicleReady,reconcileChronicle,validateChronicle,isCurrentLeader} from './chronicle.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import type {BattleState,Side} from './battle.ts';
 import {battleCounts,validateBattle,startNpcBattle,advanceBattle} from './battle.ts';
@@ -35,11 +36,11 @@ const sourceId=(w:CampaignWorld,id:string)=>city(w,id).sourceId;
 const residents=(w:CampaignWorld,id:string)=>w.generals.filter(g=>g.cityId===id&&g.armyId===null&&g.kingId!==null&&g.status==='登'&&g.runtime);
 const ready=(g:CampaignGeneral)=>g.status==='登'&&g.kingId!==null&&g.admission==='source-initial'&&!!g.runtime&&g.runtime.hp>0&&g.runtime.firstTroops!==null&&g.runtime.secondTroops!==null;
 const log=(w:CampaignWorld,msg:string)=>{w.civic.log.push(msg);if(w.civic.log.length>40)w.civic.log.shift()};
-const ruler=(w:CampaignWorld,s:ScenarioSource,g:CampaignGeneral)=>s.generals.find(x=>x.id===g.sourceId)?.name===s.kings.find(k=>w.worldId+'/'+k.id===g.kingId)?.name;
+const ruler=isCurrentLeader;
 function progress(w:CampaignWorld,g:CampaignGeneral){const p=currentProgress(w,g.id);if(!p)throw Error('武将成长记录缺失');return p}
 type Envelope={worldId:string;expectedRevision:number;issuerKingId:string};
 function guard(w:CampaignWorld,s:ScenarioSource,c:Envelope){
- if(w.worldId!==c.worldId||w.scenarioId!==s.id||w.revision!==c.expectedRevision||w.playerKingId!==c.issuerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('战后命令过期或无权限');
+ requireRunning(w);if(w.worldId!==c.worldId||w.scenarioId!==s.id||w.revision!==c.expectedRevision||w.playerKingId!==c.issuerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('战后命令过期或无权限');
 }
 function copy(w:CampaignWorld,s:ScenarioSource){
  const n=structuredClone(w);
@@ -260,8 +261,8 @@ function finish(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog,out:Sett
  w.settlement.totalRounds+=Number(out.battleId!==null);w.settlement.totalEncounters+=Number(out.resolution!=='continue');
  w.settlement.receipts.push(out);if(w.settlement.receipts.length>128)w.settlement.receipts.shift();
  log(w,'战后结算：'+out.resolution+' · 武将 '+out.round.length+' · 俘虏 '+out.captured.length+' · 撤退 '+out.retreated.length);
- const n=repairCivicRoles(w);
- if(!validateStrategy(n,s)||!validateCivic(n,s,catalog)||!validateSettlement(n,s)||!validateRelations(n,catalog))throw Error('战后事务引用核验失败，未提交');
+ const n=repairCivicRoles(reconcileChronicle(w,s));
+ if(gold(n)!==previousGold||chronicleReady(n)&&!validateChronicle(n,s)||!validateStrategy(n,s)||!validateCivic(n,s,catalog)||!validateSettlement(n,s)||!validateRelations(n,catalog))throw Error('战后事务引用核验失败，未提交');
  return n;
 }
 export function settleBattle(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog,c:Envelope&{battleId:string}):CampaignWorld{
@@ -318,13 +319,13 @@ export function prisonerCommand(w:CampaignWorld,s:ScenarioSource,catalog:Content
   const p=n.settlement.prisoners.find(p=>p.generalId===c.generalId&&p.captorKingId===n.playerKingId);if(!p)throw Error('俘虏不存在或不归本势力');
   recruitOrRelease(n,s,p,dst.id,c.kind);
  }else throw Error('无效俘虏操作');
- n.revision++;const result=repairCivicRoles(n);
+ n.revision++;const result=repairCivicRoles(reconcileChronicle(n,s));
  if(!validateStrategy(result,s)||!validateCivic(result,s,catalog)||!validateSettlement(result,s)||!validateRelations(result,catalog))throw Error('俘虏事务未通过校验');
  return result;
 }
 // One real tactical round per scheduler invocation, using the same combat and settlement engine.
 export function resolveNpcEncounter(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog):CampaignWorld{
- if(w.battle||w.civic.yearDue)return w;
+ if(campaignEnded(w)||w.battle||w.civic.yearDue)return w;
  const e=w.strategy.encounters.find(e=>!playerEncounter(w,e.id));if(!e)return w;
  const env=(x:CampaignWorld)=>({worldId:x.worldId,expectedRevision:x.revision,issuerKingId:x.playerKingId});
  const r=inspectEncounter(w,e.id,true);
@@ -333,7 +334,7 @@ export function resolveNpcEncounter(w:CampaignWorld,s:ScenarioSource,catalog:Con
  // Both AIs begin with charge orders. Run actual combat ticks, then commit once.
  for(let i=0;i<10&&!n.battle!.result;i++)n=advanceBattle(n,{...env(n),battleId:n.battle!.id,steps:120},true);
  if(!n.battle?.result)throw Error('NPC战斗未在限定时钟内结束');
- n=settleBattle(n,s,catalog,{...env(n),battleId:n.battle.id});
+ n=settleBattle(n,s,catalog,{...env(n),battleId:n.battle.id});if(campaignEnded(n))return n;
  // NPC captors may recruit accepted/low loyalty prisoners when a city has room.
  const npc=n.settlement.prisoners.find(p=>p.captorKingId!==n.playerKingId&&(p.accepted||progress(n,general(n,p.generalId)).loyalty<=50));
  if(npc){const c=n.cities.find(c=>c.ownerId===npc.captorKingId&&sourceCity(n,s,c.id)?.flags===4&&residents(n,c.id).length<cityCapacity(c.population)&&(npc.accepted||c.money>=200));if(c){recruitOrRelease(n,s,npc,c.id,'recruit');n=repairCivicRoles(n);if(!validateSettlement(n,s)||!validateCivic(n,s,catalog)||!validateRelations(n,catalog))throw Error('NPC登用事务未通过校验')}}

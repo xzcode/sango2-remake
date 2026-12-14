@@ -71,7 +71,7 @@ try{
  await page.locator('#magic-cast').click();assert.match(await page.locator('#status').innerText(),/已支付/);
  await page.locator('#battle-step').click();assert.match(await page.locator('#battle-timer').innerText(),/战斗时间 1 /);
  await page.locator('#campaign-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);
- const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v10')).world);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
  assert.equal(saved.battle.tick,1);assert.equal(saved.battle.skills.casts[0].paid,target.entry.mp);assert.equal(saved.battle.skills.casts[0].status,'active');
  await page.locator('#campaign-new').click();await page.locator('#campaign-load').click();
  await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
@@ -83,14 +83,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#skill-history')?.textContent?.match(/完成|无效果|中断/),undefined,{timeout:60000});
  if(await page.locator('#battle-run').isEnabled()&&await page.locator('#battle-run').innerText()==='暂停战斗时间')await page.locator('#battle-run').click();
  await page.locator('#campaign-save').click();
- const afterSkill=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v10')).world);
+ const afterSkill=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
  assert.notEqual(afterSkill.battle.skills.casts[0].status,'active');assert.equal(afterSkill.battle.skills.casts[0].paid,target.entry.mp);
  if(!afterSkill.battle.result){
   await page.locator('#battle-group').selectOption('all-soldiers');await page.locator('#battle-orders button[data-order=charge]').click();await page.locator('#battle-group').selectOption('0');await page.locator('#battle-orders button[data-order=advance]').click();
   await page.locator('#battle-run').click();
  }
  await page.waitForFunction(()=>document.querySelector('#battle-result')?.textContent?.includes('确认后结算当前回合'),undefined,{timeout:60000});
- await page.locator('#campaign-save').click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v10')).world);
+ await page.locator('#campaign-save').click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world);
  assert.equal(after.worldId,saved.worldId);assert.ok(after.battle.result);assert.deepEqual(after.strategy,saved.strategy);assert.deepEqual(after.generals,saved.generals);
- assert.deepEqual(errors,[]);console.log('Private M5 browser PASS: natural learned skill, payment, active task V10 restore, task completion and battle result; '+(webgl?'three modes':'DOM ONLY, WebGL unavailable'));
+ assert.deepEqual(errors,[]);console.log('Private M5 browser PASS: natural learned skill, payment, active task V11 restore, task completion and battle result; '+(webgl?'three modes':'DOM ONLY, WebGL unavailable'));
 }finally{await browser?.close();server.kill()}

@@ -1,3 +1,4 @@
+import {campaignEnded} from './domain/chronicle.ts';
 import type {ContentCatalog} from './domain/general.ts';
 import {advanceCampaign,playerEncounter,YEAR_TICKS} from './domain/civic.ts';
 import type {CampaignWorld,ScenarioSource} from './domain/campaign.ts';
@@ -101,8 +102,8 @@ export function mountStrategyPanel(parent:HTMLElement,get:()=>{world:CampaignWor
     if(a&&p){const [x,y]=armyPosition(s,a),total=legDistance(s,a.plan,a.leg);p.textContent='路线 '+(a.leg+1)+'/'+a.plan.routeIds.length+' · '+Math.round(total?a.progress/total*100:100)+'% · 坐标 '+Math.round(x)+','+Math.round(y)}
   }
   function render(){
-    const {world:w,scenario:s}=get();root.hidden=!w||!s||!!w.battle;
-    if(w?.battle){pause();return}
+    const {world:w,scenario:s}=get();root.hidden=!w||!s||!!w.battle||campaignEnded(w);
+    if(w&&(w.battle||campaignEnded(w))){pause();return}
     if(!w||!s){pause();worldKey='';return}
     if(worldKey!==w.worldId){worldKey=w.worldId;draftKey='';armyKey='';selectedArmy=null;selectedEncounter=null;pause();lastEncounterCount=w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length;money.value='0';origin.replaceChildren();target.replaceChildren()}
     if(w.strategy.encounters.filter(e=>playerEncounter(w,e.id)).length>lastEncounterCount){pause();status('发现敌对接触，已暂停战略时间')}

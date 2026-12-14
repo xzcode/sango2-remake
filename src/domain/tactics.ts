@@ -1,3 +1,4 @@
+import {isCurrentLeader} from './chronicle.ts';
 import type {BattleState,Side,Unit,Order} from './battle.ts';
 import type {CampaignWorld,ScenarioSource} from './campaign.ts';
 import {single} from '../data/source.ts';
@@ -18,7 +19,7 @@ export function makeTactics(w:CampaignWorld,s:ScenarioSource,b:BattleState):Tact
   const value=(key:string)=>{const v=src?.record?single(src.record,key):undefined;return v!==undefined&&/^\d+$/.test(v)?clamp(Number(v),0,100):70};
   const king=s.kings.find(k=>w.worldId+'/'+k.id===side.kingId);
   const progress=w.settlement?.officers.find(x=>x.generalId===side.generalId);
-  return {morale:progress?.morale??value('SPIRIT'),loyalty:progress?.loyalty??value('LOYAL'),fatigue:progress?.fatigue??0,ruler:!!king&&!!src&&king.name===src.name,maxHP:r?.maxHP??side.maxHP,maxMP:r?.maxMP??side.maxMP};
+  return {morale:progress?.morale??value('SPIRIT'),loyalty:progress?.loyalty??value('LOYAL'),fatigue:progress?.fatigue??0,ruler:!!g&&isCurrentLeader(w,s,g),maxHP:r?.maxHP??side.maxHP,maxMP:r?.maxMP??side.maxMP};
  }) as [TacticBase,TacticBase];
  return {base,persuasion:[null,null],reselected:[false,false]};
 }

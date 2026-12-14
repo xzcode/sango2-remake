@@ -1,3 +1,4 @@
+import {campaignEnded,requireRunning,currentLeader,factionLife,addChronicleEvent,recordYear,reconcileChronicle} from './chronicle.ts';
 import {resolveNpcEncounter,currentProgress} from './settlement.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import {cityCapacity,dispatchArmy,advanceStrategy,planRoute,orderedRoster,redirectArmy} from './strategy.ts';
@@ -120,10 +121,7 @@ function findItem(w:CampaignWorld,catalog:ContentCatalog,g:CampaignGeneral&{runt
   for(let j=0;j<items.length;j++){r-=weights[j];if(r>=0)continue;const item=items[j];discover(w,item.sequence);const inv=inventory(w,g.kingId!);
     if(count(inv,item.sequence)<99){stock(inv,item.sequence,1);note(w,'获得道具：'+item.name)}else note(w,'发现道具但库存已满：'+item.name);return}
 }
-function currentRuler(w:CampaignWorld,s:ScenarioSource,kingId:string){
-  const name=s.kings.find(k=>w.worldId+'/'+k.id===kingId)?.name;
-  return w.generals.find(g=>g.kingId===kingId&&s.generals.find(x=>x.id===g.sourceId)?.name===name);
-}
+const currentRuler=currentLeader;
 function playerExperience(w:CampaignWorld,s:ScenarioSource,fraction:number){
   const ruler=currentRuler(w,s,w.playerKingId);
   const group=w.generals.filter(g=>g.kingId===w.playerKingId&&g.status==='登'&&g.runtime).sort((a,b)=>Number(b.id===ruler?.id)-Number(a.id===ruler?.id)||b.runtime!.experience-a.runtime!.experience);
@@ -218,26 +216,44 @@ function autonomy(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog){
   w.civic.autonomyUsed=true;note(w,'本年度自治结束');
 }
 function historicalAppearances(w:CampaignWorld,s:ScenarioSource){
-  const y=w.year,idx=y<187?0:y<195?1:y<205?2:y<214?3:4,forced=[194,204,213].includes(y),divisor=[3,7,9,8,12][idx];
-  for(const g of w.generals){
-    if(g.admission!=='source-initial'||!g.runtime||g.kingId!==null||g.armyId!==null||w.civic.pending.some(p=>p.generalId===g.id))continue;
-    const src=s.generals.find(x=>x.id===g.sourceId);if(!src)continue;
-    const pos=single(src.record,'POS')?.trim().split(/\s+/)[idx];
-    const city=s.cities.find(c=>c.name===pos);
-    if(g.status==='未'&&city&&!src.loyaltyName&&(forced||rand(w.civic,divisor)===0)){
-      g.status='野';g.cityId=w.worldId+'/'+city.id;note(w,'历史武将出场：'+src.name);
-    }else if(g.status==='野'&&!city&&(forced||rand(w.civic,divisor)===0)){
-      // Explicit engineering representation of unavailable status; original raw state 0x1000 not named death.
-      g.status='未';g.cityId=null;
-    }
-  }
+ const y=w.year,idx=y<187?0:y<195?1:y<205?2:y<214?3:4,forced=[194,204,213].includes(y),divisor=[3,7,9,8,12][idx];
+ let appearances=0,associated=0;
+ for(const g of w.generals){
+  if(g.admission!=='source-initial'||!g.runtime||g.kingId!==null||g.armyId!==null||w.civic.pending.some(p=>p.generalId===g.id))continue;
+  const src=s.generals.find(x=>x.id===g.sourceId);if(!src)continue;
+  const pos=single(src.record,'POS')?.trim().split(/\s+/)[idx],city=s.cities.find(c=>c.name===pos);
+  if(g.status==='未'&&city){
+   const relation=single(src.record,'BLOOD')??'';
+   if(relation){
+    const q=w.generals.find(x=>x.status==='登'&&x.kingId!==null&&x.runtime&&s.generals.find(v=>v.id===x.sourceId)?.name===relation);
+    if(!q?.kingId||factionLife(w,q.kingId)?.status==='eliminated')continue;
+    if(!forced&&rand(w.civic,divisor)!==0)continue;
+    const king=q.kingId,leader=currentLeader(w,s,king),cities=w.cities.filter(c=>c.ownerId===king&&sourceCity(w,s,c.id)?.flags===4);
+    const destination=cities.find(c=>c.id===q.cityId)??cities.find(c=>c.id===leader?.cityId)??(cities.length?cities[rand(w.civic,cities.length)]:undefined);
+    if(!destination)continue;
+    g.status='野';g.cityId=destination.id;
+    const baseline=playerExperience(w,s,3);
+    if(baseline!==null)grow(w,s,g,Math.trunc(Math.trunc(3*baseline/4)*(90+rand(w.civic,30))/100),true);
+    const pending={generalId:g.id,cityId:destination.id,kingId:king};
+    if(admit(w,s,pending)==='waiting')w.civic.pending.push(pending);
+    appearances++;associated++;
+    addChronicleEvent(w,{kind:'appearance',kingId:king,generalId:g.id,cityId:destination.id,detail:'关联人物出场，进入登用或等待入城',amount:1});
+   }else if(forced||rand(w.civic,divisor)===0){
+    g.status='野';g.cityId=w.worldId+'/'+city.id;appearances++;
+    note(w,'历史武将出场：'+src.name);
+    addChronicleEvent(w,{kind:'appearance',kingId:null,generalId:g.id,cityId:g.cityId,detail:'历史位置出场',amount:1});
+   }
+  }else if(g.status==='野'&&!city&&(forced||rand(w.civic,divisor)===0)){g.status='未';g.cityId=null}
+ }
+ return {appearances,associated};
 }
 function annual(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog){
   if(!w.civic.yearDue)throw Error('年度尚未到期');
   w.year++;w.civic.acted=[];w.civic.autonomyUsed=false;
-  historicalAppearances(w,s);
+  const appearances=historicalAppearances(w,s);
   // Scoped NPC annual search/build and player-relative catch-up, not original whole-world AI.
   for(const k of w.kings){
+    if(factionLife(w,k.id)?.status==='eliminated')continue;
     if(k.id!==w.playerKingId){
       for(const g of w.generals.filter(g=>g.kingId===k.id&&g.cityId&&g.runtime&&g.status==='登')){
         const c=civicCity(w,g.cityId!);if(!c?.governorId||sourceCity(w,s,g.cityId!)?.flags!==4||w.civic.acted.includes(g.id))continue;
@@ -257,11 +273,11 @@ function annual(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog){
       }
     }
   }
-  for(const city of w.cities)if(city.ownerId!==null&&sourceCity(w,s,city.id)?.flags===4)city.money=Math.min(capMoney,city.money+2250+Math.trunc(75*city.population/10000));
-  w.civic.yearDue=false;w.civic.yearStartTick=w.strategy.tick;note(w,'年度结算完成：'+w.year);
+  let income=0;for(const city of w.cities)if(city.ownerId!==null&&sourceCity(w,s,city.id)?.flags===4){const previous=city.money;city.money=Math.min(capMoney,city.money+2250+Math.trunc(75*city.population/10000));income+=city.money-previous}
+  w.civic.yearDue=false;w.civic.yearStartTick=w.strategy.tick;note(w,'年度结算完成：'+w.year);recordYear(w,s,income,appearances.appearances,appearances.associated);
 }
 export function applyCivic(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog,c:CivicCommand):CampaignWorld{
-  same(w,s);if(w.battle)throw Error('战斗期间内政锁定');if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('命令失效或无权限');
+  requireRunning(w);same(w,s);if(w.battle)throw Error('战斗期间内政锁定');if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('命令失效或无权限');
   if(c.kind!=='year'&&w.civic.yearDue)throw Error('请先完成年度结算');
   const n=structuredClone(w);
   switch(c.kind){
@@ -275,7 +291,7 @@ export function applyCivic(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatal
     case 'year':annual(n,s,catalog);break;
     default:throw Error('无效内政命令');
   }
-  n.revision++;return repairCivicRoles(n);
+  n.revision++;return repairCivicRoles(reconcileChronicle(n,s));
 }
 export function playerEncounter(w:CampaignWorld,id:string){
   const e=w.strategy.encounters.find(x=>x.id===id);if(!e)return false;
@@ -309,40 +325,52 @@ function daily(w:CampaignWorld,s:ScenarioSource){
   }
 }
 function npcDecision(w:CampaignWorld,s:ScenarioSource):CampaignWorld{
-  // Deliberately bounded engineering policy until M4 provides NPC-vs-NPC resolution:
-  // one active expedition per king, adjacent economic objectives, retain a home guard.
-  if(w.strategy.encounters.length>=12||w.strategy.armies.length>=12)return w;
-  let next=w;
-  for(const k of w.kings){
-    if(k.id===w.playerKingId||next.strategy.armies.some(a=>a.kingId===k.id)||next.strategy.armies.length>=12)continue;
-    const origins=next.cities.filter(c=>c.ownerId===k.id&&sourceCity(next,s,c.id)?.flags===4&&residents(next,c.id,k.id).length>=2);
-    for(const city of origins){
-      const targets=s.routes.filter(r=>r.from===city.sourceId||r.to===city.sourceId).map(r=>r.from===city.sourceId?r.to:r.from);
-      const options=next.cities.filter(c=>targets.includes(c.sourceId)&&sourceCity(next,s,c.id)?.flags===4&&c.ownerId!==k.id&&(c.ownerId!==null||sourceCity(next,s,c.id)?.ownerName==='')&&(c.ownerId===null||k.type<=2)&&!next.strategy.armies.some(a=>a.destinationCityId===c.id));
-      options.sort((a,b)=>Number(a.ownerId!==null)-Number(b.ownerId!==null)||a.defense-b.defense||a.sourceId.localeCompare(b.sourceId));
-      const target=options[0];if(!target)continue;
-      const roster=orderedRoster(next,s,city.id).filter(g=>g.kingId===k.id&&!!g.runtime&&g.runtime.hp>0&&g.runtime.firstTroops!==null&&g.runtime?.secondTroops!==null);
-      const members=roster.filter(g=>g.id!==civicCity(next,city.id)?.governorId).slice(0,Math.min(3,roster.length-1));
-      if(!members.length)continue;
-      try{next=dispatchArmy(next,s,{worldId:next.worldId,expectedRevision:next.revision,issuerKingId:k.id,fromCityId:city.id,destinationCityId:target.id,memberIds:members.map(g=>g.id),money:0});note(next,'NPC出征：'+k.id);break}catch{/* invalid or unavailable draft remains uncommitted */}
-    }
+ if(campaignEnded(w)||w.strategy.encounters.length>=12)return w;
+ let next=w;
+ // A full friendly destination is re-evaluated for NPCs, not the player.
+ for(const a of [...next.strategy.armies]){
+  if(a.kingId===next.playerKingId||a.state!=='waiting-capacity')continue;
+  const from=a.plan.cityIds[a.leg+1],choices=next.cities.filter(c=>c.ownerId===a.kingId&&c.id!==a.destinationCityId&&sourceCity(next,s,c.id)?.flags===4&&residents(next,c.id).length+a.memberIds.length<=cityCapacity(c.population));
+  const plans=choices.map(c=>({c,p:planRoute(s,from,c.sourceId)})).filter(x=>x.p&&x.p.cityIds.slice(1,-1).every(id=>{const c=next.cities.find(c=>c.sourceId===id);return !c?.ownerId||c.ownerId===a.kingId||s.cities.find(v=>v.id===id)?.flags===2})).sort((a,b)=>a.p!.weight-b.p!.weight||a.c.id.localeCompare(b.c.id));
+  if(plans.length)try{next=redirectArmy(next,s,{worldId:next.worldId,expectedRevision:next.revision,issuerKingId:a.kingId,armyId:a.id,destinationCityId:plans[0].c.id})}catch{/* remain at the current city */}
+ }
+ for(const k of w.kings){
+  if(k.id===next.playerKingId||factionLife(next,k.id)?.status==='eliminated'||next.strategy.armies.some(a=>a.kingId===k.id)||next.strategy.armies.length>=12)continue;
+  const origins=next.cities.filter(c=>c.ownerId===k.id&&sourceCity(next,s,c.id)?.flags===4&&residents(next,c.id,k.id).filter(g=>g.runtime!.hp>0).length>=2);
+  for(const city of origins){
+   const roster=orderedRoster(next,s,city.id).filter(g=>g.kingId===k.id&&!!g.runtime&&g.runtime.hp>0&&g.runtime.firstTroops!==null&&g.runtime.secondTroops!==null);
+   const members=roster.filter(g=>g.id!==civicCity(next,city.id)?.governorId).slice(0,Math.min(3,roster.length-1));
+   if(!members.length)continue;
+   // Include direct neighbors and routes via auxiliary/friendly nodes. All ordinary
+   // factions can contest hostile cities, with different neutral/strength preferences.
+   const candidates=next.cities.filter(c=>c.id!==city.id&&sourceCity(next,s,c.id)?.flags===4&&c.ownerId!==k.id&&(c.ownerId!==null||sourceCity(next,s,c.id)?.ownerId!==null||sourceCity(next,s,c.id)?.ownerName==='')&&!next.strategy.armies.some(a=>a.destinationCityId===c.id));
+   const plans=candidates.map(c=>({c,p:planRoute(s,city.sourceId,c.sourceId)})).filter(x=>x.p&&x.p.cityIds.slice(1,-1).every(id=>{const c=next.cities.find(c=>c.sourceId===id);return !c?.ownerId||c.ownerId===k.id||s.cities.find(v=>v.id===id)?.flags===2}));
+   const scored=plans.map(({c,p})=>({c,score:p!.weight+(c.ownerId?120+35*k.type+residents(next,c.id).length*80+Math.trunc(c.defense/4):0)})).sort((a,b)=>a.score-b.score||a.c.id.localeCompare(b.c.id));
+   const target=scored[0]?.c;if(!target)continue;
+   try{next=dispatchArmy(next,s,{worldId:next.worldId,expectedRevision:next.revision,issuerKingId:k.id,fromCityId:city.id,destinationCityId:target.id,memberIds:members.map(g=>g.id),money:0});note(next,'NPC出征：'+k.id);break}catch{/* invalid draft remains uncommitted */}
   }
-  return next;
+ }
+ return next;
 }
 export function advanceCampaign(w:CampaignWorld,s:ScenarioSource,steps:number,catalog?:ContentCatalog):CampaignWorld{
-  same(w,s);if(w.battle||catalog&&w.strategy.encounters.some(e=>playerEncounter(w,e.id)))return w;if(!int(steps,1,120))throw Error('时间步无效');
-  if(w.civic.yearDue)return w;
-  let next=w;
-  for(let i=0;i<steps;i++){
-    const previous=new Set(next.strategy.encounters.map(e=>e.id));
-    next=repairCivicRoles(advanceStrategy(next,s,1));
-    daily(next,s);
-    if(next.strategy.tick%120===0)next=npcDecision(next,s);
-    if(next.strategy.tick-next.civic.yearStartTick>=YEAR_TICKS){next.civic.yearDue=true;break}
-    if(next.strategy.encounters.some(e=>!previous.has(e.id)&&playerEncounter(next,e.id)))break;
-  }
-  if(catalog&&!next.civic.yearDue&&!next.strategy.encounters.some(e=>playerEncounter(next,e.id)))next=resolveNpcEncounter(next,s,catalog);
-  return repairCivicRoles(next);
+ same(w,s);if(campaignEnded(w)||w.battle||catalog&&w.strategy.encounters.some(e=>playerEncounter(w,e.id)))return w;
+ if(!int(steps,1,120))throw Error('时间步无效');
+ if(w.civic.yearDue)return w;
+ // Drain one actual NPC round before further movement, so a full encounter
+ // queue never prevents the next strategic update indefinitely.
+ if(catalog&&w.strategy.encounters.length)return resolveNpcEncounter(w,s,catalog);
+ let next=w;
+ for(let i=0;i<steps;i++){
+  const previous=new Set(next.strategy.encounters.map(e=>e.id));
+  next=repairCivicRoles(advanceStrategy(next,s,1));
+  if(campaignEnded(next)){if(next.strategy.tick-next.civic.yearStartTick>=YEAR_TICKS)next.civic.yearDue=true;break}
+  daily(next,s);
+  if(next.strategy.tick%120===0)next=npcDecision(next,s);
+  if(next.strategy.tick-next.civic.yearStartTick>=YEAR_TICKS){next.civic.yearDue=true;break}
+  if(next.strategy.encounters.some(e=>!previous.has(e.id)&&playerEncounter(next,e.id)))break;
+ }
+ if(catalog&&!campaignEnded(next)&&!next.civic.yearDue&&!next.strategy.encounters.some(e=>playerEncounter(next,e.id)))next=resolveNpcEncounter(next,s,catalog);
+ return repairCivicRoles(next);
 }
 export function validateCivic(w:CampaignWorld,s:ScenarioSource,catalog:ContentCatalog):boolean{
   try{

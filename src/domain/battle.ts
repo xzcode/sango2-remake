@@ -1,3 +1,4 @@
+import {requireRunning} from './chronicle.ts';
 import {sideTactics,openingTactics,tacticalOrder,tacticalBlocked,tacticalHitAdjustment,tacticalDamage} from './tactics.ts';
 import {newSkills,battleRandom,queueMagic,advanceSkillTasks,advanceTraps,advanceHazards,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
 import type {ContentCatalog} from './general.ts';
@@ -52,7 +53,7 @@ function sideFrom(g:CampaignGeneral,formation:number,player:boolean):BattleSide{
 }
 type Envelope={worldId:string;expectedRevision:number;issuerKingId:string};
 function guard(w:CampaignWorld,c:Envelope){
- if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('stale or unauthorized battle command');
+ requireRunning(w);if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||c.issuerKingId!==w.playerKingId||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('stale or unauthorized battle command');
 }
 export function startBattle(w:CampaignWorld,s:ScenarioSource,c:Envelope&{encounterId:string;generalId:string;formation:number},catalog?:ContentCatalog,autonomous=false):CampaignWorld{
  guard(w,c);if(w.scenarioId!==s.id||w.battle||w.civic.yearDue)throw Error('battle unavailable');

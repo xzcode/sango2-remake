@@ -1,3 +1,4 @@
+import {blankChronicle} from '../src/domain/chronicle.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {parseIni} from '../src/data/source.ts';
@@ -25,7 +26,7 @@ function fixture(opts:{multi?:boolean;road?:boolean;npc?:boolean;wise?:number;un
  if(opts.multi){roster.push({id:'a2',city:'A',king:'k1',magic:true,wise:undefined,hp:90,troops:10},{id:'d2',city:'B',king:'k2',magic:false,wise:undefined,hp:8,troops:0})}
  const generals=roster.map(g=>({id:g.id,name:g.id,record:generalRec,loyaltyName:'',configuration:config(g.magic,g.wise)}));
  const s={id:'s',name:'Synthetic settlement',year:184,kings,cities:rows,generals,routes:[{id:'P1',from:'A',to:'B',length:20,points:[[0,0],[20,0]],record:cityRec},{id:'P2',from:'B',to:'C',length:20,points:[[20,0],[40,0]],record:cityRec}]} as unknown as ScenarioSource;
- const w:CampaignWorld={worldId:'w',revision:0,scenarioId:'s',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,playerKingId:opts.npc?'w/k3':'w/k1',year:184,strategy:{rules:'m2-path-a32-capacity-a55-engineering-tick-v1',tick:0,nextSerial:1,armies:[],encounters:[]},civic:blankCivic(),battle:null,settlement:blankSettlement(),kings:kings.map(k=>({id:'w/'+k.id,sourceId:k.id,type:1})),cities:rows.map(c=>({id:'w/'+c.id,sourceId:c.id,ownerId:'w/'+c.ownerId,money:c.money,population:c.population,defense:c.defense})),generals:roster.map(g=>({id:'w/'+g.id,sourceId:g.id,cityId:'w/'+g.city,armyId:null,kingId:'w/'+g.king,status:'登',admission:'source-initial',runtime:{...structuredClone(runtime),hp:g.hp,firstTroops:g.troops,mp:g.magic?60:0}}))};
+ const w:CampaignWorld={worldId:'w',revision:0,scenarioId:'s',sourceFingerprint:'synthetic',ruleset:OPENING_RULES,playerKingId:opts.npc?'w/k3':'w/k1',year:184,strategy:{rules:'m2-path-a32-capacity-a55-engineering-tick-v1',tick:0,nextSerial:1,armies:[],encounters:[]},civic:blankCivic(),battle:null,settlement:blankSettlement(),chronicle:blankChronicle(),kings:kings.map(k=>({id:'w/'+k.id,sourceId:k.id,type:1})),cities:rows.map(c=>({id:'w/'+c.id,sourceId:c.id,ownerId:'w/'+c.ownerId,money:c.money,population:c.population,defense:c.defense})),generals:roster.map(g=>({id:'w/'+g.id,sourceId:g.id,cityId:'w/'+g.city,armyId:null,kingId:'w/'+g.king,status:'登',admission:'source-initial',runtime:{...structuredClone(runtime),hp:g.hp,firstTroops:g.troops,mp:g.magic?60:0}}))};
  w.civic=createCivic(w,s);w.settlement=createSettlement(w,s);
  let n=dispatchArmy(w,s,{...env(w),issuerKingId:'w/k1',fromCityId:'w/A',destinationCityId:'w/B',memberIds:opts.multi?['w/a1','w/a2']:['w/a1'],money:100});
  if(opts.road)n=dispatchArmy(n,s,{...env(n),issuerKingId:'w/k2',fromCityId:'w/B',destinationCityId:'w/A',memberIds:['w/d1'],money:50});
@@ -106,3 +107,4 @@ test('growth preserves current resources and soldiers while expanding capacity; 
  const oldCap=r.firstCapacity,awarded=awardExperience(n,g(n,'a1'),100000);assert.equal(awarded,100000);assert.ok(r.level>2&&r.firstCapacity>oldCap);assert.equal(r.firstTroops,3);assert.equal(r.hp,25);assert.equal(r.mp,10);assertValid(n,s);
  n.settlement.officers[0].morale=101;assert.equal(validateSettlement(n,s),false);
 });
+

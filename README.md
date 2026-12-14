@@ -1,6 +1,6 @@
 # Sango2 Remake
 
-三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M6 战后结算闭环完成，进入 M7，非可完整游玩的游戏。
+三国群英传Ⅱ经典玩法重制工程。独立于原版研究仓库，使用 Babylon.js 9.38.0 + TypeScript + Vite，先实现 PC Web 的 2D 单机战役。当前为 M7 完整战役核心闭环，进入 M8 视觉与交互，非可完整游玩的游戏。
 
 ## 开发
 
@@ -125,3 +125,21 @@ GDD40提供加权兵损和经验候选公式；重制版对具体战果与参数
 `node --experimental-strip-types scripts/verify-private-settlement.mjs /path/to/authorized/source`
 
 `node --experimental-strip-types scripts/verify-private-settlement-browser.mjs /path/to/authorized/config-directory`
+
+## M7 完整战役与终局
+
+战役保留五期来源、原势力ID与当前君主关系。普通势力有城时在位，失去全部城市但仍有可战流亡军团时继续竞争；君主失去所属身份后，由当前有效武将按健康、忠诚、经验及稳定ID顺序继任。无可继任人员时灭亡，特殊盗贼可接收失去有效君主的残余军团。势力档案保留身份、历史及账本，不重新制造普通势力。
+
+终局采用冻结GDD57/64中的普通势力有效君主谓词：盗贼不阻止胜利，无主城不需要全部占领；本方有效势力消失时判败。终局锁定游戏事务和时钟，仍可查看、保存、导出及开始新局。该有效成员、继任及清理细则是重制版工程规则，不宣称原版完整分支等价。
+
+M7加入当前势力面板、年度报告、关联武将出场、跨辅助节点的NPC寻路目标、NPC满城改道和战役历史。V11自有存档保存君主、势力存亡、年报、事件及终局；3个独立槽、JSON文件导入导出；旧V2–V10读取迁移，旧键保留。源配置仍需用户本地导入，存档不包含原版资源。
+
+私有授权来源核验：
+ 
+`node --experimental-strip-types scripts/verify-private-chronicle.mjs /path/to/authorized/source`
+
+`node --experimental-strip-types scripts/verify-private-appearances.mjs /path/to/authorized/source`
+
+`node --experimental-strip-types scripts/verify-private-chronicle-browser.mjs /path/to/authorized/config-directory`
+
+五期分别实际推进一个年度，胜败终局采用独立合法的受控末局与最后一次遭遇事务，未声称从历史新局自然统一全部完成。下一阶段M8为美术、界面、动画、音效与操作体验；M9负责更长自然战役和全量性能验收。

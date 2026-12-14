@@ -1,3 +1,4 @@
+import {requireRunning,reconcileChronicle} from './chronicle.ts';
 import {repairCivicRoles,civicCity} from './civic.ts';
 import type {CampaignWorld,ScenarioSource,RouteSource} from './campaign.ts';
 import {single} from '../data/source.ts';
@@ -81,7 +82,7 @@ export function orderedRoster(w:CampaignWorld,s:ScenarioSource,city:string){
 type Envelope={worldId:string;expectedRevision:number;issuerKingId:string};
 export type DispatchCommand=Envelope&{fromCityId:string;destinationCityId:string;memberIds:readonly string[];money:number};
 const guard=(w:CampaignWorld,c:Envelope)=>{
-  if(w.battle)throw Error('战斗期间战略命令锁定');
+  requireRunning(w);if(w.battle)throw Error('战斗期间战略命令锁定');
   if(c.worldId!==w.worldId||c.expectedRevision!==w.revision||!w.kings.some(k=>k.id===c.issuerKingId))throw Error('stale or unauthorized command');
   if(w.revision>=Number.MAX_SAFE_INTEGER)throw Error('revision exhausted');
 };
@@ -100,7 +101,7 @@ export function dispatchArmy(w:CampaignWorld,s:ScenarioSource,c:DispatchCommand)
 }
 function stage(w:CampaignWorld,a:Army,kind:Encounter['kind'],targetId:string){
   if(w.strategy.encounters.some(e=>e.attackerId===a.id||e.kind==='army'&&e.targetId===a.id||kind==='army'&&(e.attackerId===targetId||e.kind==='army'&&e.targetId===targetId)))throw Error('duplicate encounter');
-  if(w.strategy.encounters.length>=16)throw Error('encounter queue full; strategic tick not committed');
+  if(w.strategy.encounters.length>=16)return;
   a.state='contact';a.reason=kind==='city'?'hostile-city':'hostile-army';
   if(kind==='army'){const b=w.strategy.armies.find(x=>x.id===targetId)!;b.state='contact';b.reason='hostile-army'}
   w.strategy.encounters.push({id:w.worldId+'/encounter/'+a.serial+'/'+w.strategy.tick,kind,attackerId:a.id,targetId,state:'pending'});
@@ -123,7 +124,7 @@ function roadContact(s:ScenarioSource,a:Army,b:Army,oldA:Army,oldB:Army):boolean
   return Math.abs(now)<=2000||previous*now<0;
 }
 export function advanceStrategy(w:CampaignWorld,s:ScenarioSource,steps=1):CampaignWorld{
-  if(w.battle)throw Error('战斗期间战略时间锁定');
+  requireRunning(w);if(w.battle)throw Error('战斗期间战略时间锁定');
   if(w.scenarioId!==s.id)throw Error('scenario mismatch');
   if(!int(steps,1,120)||w.revision>=Number.MAX_SAFE_INTEGER||!int(w.strategy.tick,0,Number.MAX_SAFE_INTEGER-steps))throw Error('invalid tick batch');
   const next=structuredClone(w);
@@ -140,7 +141,8 @@ export function advanceStrategy(w:CampaignWorld,s:ScenarioSource,steps=1):Campai
     // Pause the batch at new contact; UI decides whether to resume other armies.
     if(next.strategy.encounters.length>w.strategy.encounters.length)break;
   }
-  return commit(w,next);
+  const changed=next.strategy.armies.length!==w.strategy.armies.length||next.cities.some((c,i)=>c.ownerId!==w.cities[i].ownerId);
+  const committed=commit(w,next);return changed?repairCivicRoles(reconcileChronicle(committed,s)):committed;
 }
 export function inspectEncounter(w:CampaignWorld,encounterId:string,allowNpc=false){
   const e=w.strategy.encounters.find(x=>x.id===encounterId);if(!e)throw Error('stale encounter');

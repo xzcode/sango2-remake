@@ -1,3 +1,4 @@
+import {campaignEnded} from './domain/chronicle.ts';
 import {prisonerCommand,currentProgress} from './domain/settlement.ts';
 import type {CampaignWorld,ScenarioSource} from './domain/campaign.ts';
 import type {ContentCatalog} from './domain/general.ts';
@@ -14,7 +15,7 @@ export function mountSettlementPanel(parent:HTMLElement,get:()=>{world:CampaignW
  function opts(s:HTMLSelectElement,rows:{id:string;name:string}[]){const current=s.value;s.replaceChildren();for(const r of rows){const o=document.createElement('option');o.value=r.id;o.textContent=r.name;s.append(o)}if(rows.some(r=>r.id===current))s.value=current;s.disabled=!rows.length}
  const line=(p:HTMLElement,tag:string,t:string)=>{const a=document.createElement(tag);a.textContent=t;p.append(a)};
  function render(){
-  const {world:w,scenario:s}=get();root.hidden=!w||!s||!!w.battle;if(!w||!s||w.battle){key='';return}
+  const {world:w,scenario:s}=get();root.hidden=!w||!s||!!w.battle||campaignEnded(w);if(!w||!s||w.battle||campaignEnded(w)){key='';return}
   const st=w.settlement,f=st.factions.find(x=>x.kingId===w.playerKingId),owned=w.cities.filter(c=>c.ownerId===w.playerKingId&&s.cities.some(x=>x.id===c.sourceId&&x.flags===4)),captives=st.prisoners.filter(x=>x.captorKingId===w.playerKingId);
   const gname=(id:string)=>s.generals.find(x=>x.id===w.generals.find(g=>g.id===id)?.sourceId)?.name??id;
   const cname=(id:string)=>s.cities.find(x=>w.worldId+'/'+x.id===id)?.name??id;

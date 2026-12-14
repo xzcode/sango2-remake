@@ -1,3 +1,4 @@
+import {campaignEnded} from './domain/chronicle.ts';
 import {settleBattle,resolveUncontested} from './domain/settlement.ts';
 import {sideTactics,effectiveWise,battleSettlementModifiers} from './domain/tactics.ts';
 import {magicUnavailable} from './domain/skills.ts';
@@ -50,7 +51,7 @@ export function mountBattlePanel(parent:HTMLElement,get:()=>{world:CampaignWorld
  }
  function line(parent:HTMLElement,tag:string,value:string){const p=document.createElement(tag);p.textContent=value;parent.append(p);return p}
  function render(){
-  const {world:w,scenario:s,catalog}=get();if(!w||!s){root.hidden=true;pause();key='';battleKey='';return}
+  const {world:w,scenario:s,catalog}=get();if(!w||!s||campaignEnded(w)){root.hidden=true;pause();key='';battleKey='';return}
   const b=w.battle,prepared=w.strategy.encounters.filter(e=>e.state==='preparation'&&playerEncounter(w,e.id));
   root.hidden=!b&&!prepared.length;el('battle-prepare').hidden=!!b;el('battle-active').hidden=!b;
   if(!b){
