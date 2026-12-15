@@ -15,6 +15,7 @@
     {"key": "terrain.strategy", "file": "terrain/map.png"},
     {"key": "terrain.field", "file": "terrain/field.webp"},
     {"key": "portrait.123", "file": "portraits/123.png"},
+    {"key": "illustration.123", "file": "illustrations/123.png"},
     {"key": "unit.general.123.idle", "file": "units/general123-idle.png", "frames": 2},
     {"key": "unit.troop.8.move", "file": "units/archer-walk.png", "frames": 4},
     {"key": "effect.10", "file": "effects/dragon.png"}
@@ -29,6 +30,7 @@
 | terrain.strategy / terrain.field / terrain.city | 战略、野战、攻城地表纹理；按地表尺寸拉伸 |
 | map.city / map.waypoint / map.army | 2D/2.5D战略地图城市、辅助地点、军团通用图标，建议透明正方形；3D继续使用内置模型 |
 | portrait.<Sequence> | 武将详情与战斗HUD头像，等比居中 |
+| illustration.<Sequence> | 武将详情中独立全身立绘，建议2:3竖幅 |
 | unit.general.<Sequence>.<action> | 武将2D/2.5D动作素材 |
 | unit.troop.<mask>.<action> | 兵种2D/2.5D动作素材，掩码1、2、4…4096 |
 | effect.<family> | 0施法提示；1–44为共享主体效果，同一family各技能共享 |
@@ -42,3 +44,5 @@
 ## 测试
 
 `npm test`覆盖清单与安全边界；`node tests/browser-presentation-smoke.mjs`覆盖真实浏览器导入、地图图标/帧像素、无效文件回退、IndexedDB安装/刷新恢复与删除。
+
+逐人美术任务、审核/返工、批量合并和ZIP导出见 [武将美术制作规范](CHARACTER_PRODUCTION.md)。

@@ -148,3 +148,8 @@ presentation/soundPack.ts定义3音乐+12音效固定键，安全本地WAV/Ogg/M
 ## M8 第五批：独立GLB模型包
 
 render/modelPack.ts约束固定资源键、尺寸、朝向及命名动画，预检GLB JSON/BIN、缓冲/顶点/场景节点/骨骼/动画/嵌入纹理预算；禁止URI及扩展。导入先通过独立临时Babylon场景实际解码、验证动画与骨骼实例化，全部通过才交换有效包。render/glbRuntime.ts按需动态加载同版本Babylon glTF loader，对每场景共享AssetContainer、按实体独立克隆节点/骨骼/动画组，按快照动作切换循环/一次性片段并跟随位置与朝向，缺失动作回退初始姿态。保持选择metadata，失效场景epoch拒绝异步结果，删除实体/切模式/场景/资源包释放外部actor及容器。模型加载期间内置造型保持；加载完成才隐藏内置造型，失败仍显示内置。兵卒同屏64外部实例配额，场景重置重新分配。外部材质不强制染色。与美术/音频同一IndexedDB库的独立model记录，V11及领域逻辑/RNG不变。详见MODEL_PACK.md。
+
+
+## M8 第六批：角色美术工坊
+
+presentation/characterProduction.ts在本地从已验证ScenarioSource目录按精确Sequence去重，冲突、锁定、缺号身份不进入自动制作任务；源名与类型作为初始提示，不宣称历史形象考据完成。独立portrait/illustration键分别用于战斗头像与武将详情。工坊将完成稿实际解码并等比缩至256×256/320×480游戏副本，不写原图；拒绝错误身份、重复、尺寸/比例、空白图，提示透明背景检查。人工审核决定通过/退回，机器技术门不是语义质检。characterWorkshop.ts嵌入原设置并复用原美术包事务管理器，只有已通过候选参与合并，保留不相关键和引用文件，最终继续使用原loadAssetPack全部验证。安装机制不改，候选/审核会话记录支持JSON导出，当前有效包通过artPackZip.ts生成带CRC32和中心目录的本地ZIP（不依赖远程服务）。源配置和任务数据不公开，不改变任何战役状态、RNG或V11。

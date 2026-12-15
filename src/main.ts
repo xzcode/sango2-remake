@@ -76,7 +76,7 @@ campaignPanel=mountCampaignPanel(document.querySelector('aside')!,s=>{
  if(s){sceneKind=s.scene;sceneSelect.value=s.scene}else if(sceneKind==='battle'){sceneKind='strategy';sceneSelect.value='strategy'}
  refresh();
 },s=>{status(s);quick()});
-const settings=mountPresentationSettings(app,audio,()=>{renderer?.reloadAssets?.();campaignPanel?.refreshArt();refresh()},()=>campaignPanel?.pause(),async resource=>{if(!renderer?.validateModel)throw Error('WebGL 不可用，无法核验模型');await renderer.validateModel(resource)});
+const settings=mountPresentationSettings(app,audio,()=>{renderer?.reloadAssets?.();campaignPanel?.refreshArt();refresh()},()=>campaignPanel?.pause(),async resource=>{if(!renderer?.validateModel)throw Error('WebGL 不可用，无法核验模型');await renderer.validateModel(resource)},()=>campaignPanel?.artSources()??{scenarios:[],fingerprint:null});
 const audioButton=()=>{const b=$('quick-audio');b.textContent=audio.preferences.enabled?'声音开启':'声音关闭';b.setAttribute('aria-pressed',String(audio.preferences.enabled))};
 audio.subscribe(audioButton);audioButton();
 $('quick-audio').onclick=()=>{audio.setPreferences({enabled:!audio.preferences.enabled});if(audio.preferences.enabled)void audio.unlock();audioButton()};

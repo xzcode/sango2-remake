@@ -1,3 +1,5 @@
+import {mountCharacterWorkshop} from './characterWorkshop.ts';
+import type {ScenarioSource} from '../domain/campaign.ts';
 import {clearModelPack,importModelPack,loadModelPack,modelPackInfo,modelPackFiles,modelKeys,MODEL_MANIFEST,type ModelValidator} from '../render/modelPack.ts';
 import {GameAudio,type AudioState} from './audio.ts';
 import {clearAssetPack,importAssetPack,loadAssetPack,packInfo,assetPackFiles,assetKeys,PACK_MANIFEST} from '../render/assetPack.ts';
@@ -13,10 +15,11 @@ const SOUND_LABELS:Record<SoundKey,string>={
 function packageSection(prefix:string,title:string,help:string,accept:string,reset:string){
  return '<section class="media-pack-section"><div class="pack-heading"><h3>'+title+'</h3><span id="'+prefix+'-badge" class="pack-badge">内置</span></div><p class="muted">'+help+'</p><label for="'+prefix+'-folder">素材目录</label><input type="file" id="'+prefix+'-folder" webkitdirectory multiple><label for="'+prefix+'-files">或多选同目录文件（平铺包）</label><input type="file" id="'+prefix+'-files" multiple accept="'+accept+'"><p id="'+prefix+'-status" role="status">使用内置原创程序素材</p><p class="muted" id="'+prefix+'-installed">尚未安装到本机</p><details id="'+prefix+'-details" hidden><summary>已替换资源</summary><div id="'+prefix+'-keys" class="pack-keys"></div></details><div class="actions"><button id="'+prefix+'-install" disabled>安装到本机</button><button id="'+prefix+'-reset">'+reset+'</button></div></section>';
 }
-export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,changed:()=>void,pause:()=>void,validateModel:ModelValidator=async()=>{throw Error('WebGL 不可用')}){
+export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,changed:()=>void,pause:()=>void,validateModel:ModelValidator=async()=>{throw Error('WebGL 不可用')},getSources:()=>{scenarios:readonly ScenarioSource[];fingerprint:string|null}=()=>({scenarios:[],fingerprint:null})){
  const dialog=document.createElement('dialog');dialog.id='presentation-settings';dialog.className='presentation-settings';
  dialog.innerHTML='<div class="settings-heading"><div><small>表现层 · 本机设置</small><h2>游戏设置</h2></div><button id="settings-close" aria-label="关闭设置">关闭</button></div><section><h3>声音</h3><label class="sound-toggle"><input id="audio-enabled" type="checkbox"> 启用音乐与音效</label><p id="audio-status" role="status"></p><label for="audio-master">总音量 <output id="audio-master-value"></output></label><input id="audio-master" type="range" min="0" max="100" step="1"><label for="audio-music">背景音乐 <output id="audio-music-value"></output></label><input id="audio-music" type="range" min="0" max="100" step="1"><label for="audio-effects">战斗及界面音效 <output id="audio-effects-value"></output></label><input id="audio-effects" type="range" min="0" max="100" step="1"><button id="audio-test">试听确认音效</button></section>'
   +packageSection('art-pack','本地美术包','选择含 '+PACK_MANIFEST+' 和授权或原创位图的目录。导入可立即预览，安装后下次打开自动恢复。','.json,.png,.jpg,.jpeg,.webp','恢复内置素材')
+  +'<div id="character-workshop-host"></div>'
   +packageSection('model-pack','本地 3D 模型包','选择含 '+MODEL_MANIFEST+' 的自包含 GLB 2.0 模型目录，完整3D模式生效。外部士兵同屏上限64，超出使用内置模型。','.json,.glb','恢复内置模型')
   +packageSection('sound-pack','本地音频包','选择含 '+SOUND_MANIFEST+' 的目录。支持独立替换3个音乐主题和12类音效。','.json,.wav,.ogg,.mp3','恢复内置音频')
   +'<section id="sound-audition" hidden><h3>音频素材试听</h3><label for="sound-preview-key">选择已导入音频</label><select id="sound-preview-key"></select><div class="actions"><button id="sound-preview">试听</button><button id="sound-preview-stop">停止试听</button></div></section><p class="muted">安装只写入当前浏览器的本机存储（清理站点数据可能移除）。媒体不上传、不进入V11战役存档；恢复内置将移除本机安装。</p>';
@@ -48,6 +51,7 @@ export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,cha
   {kind:'model',prefix:'model-pack',label:'模型包',manifest:MODEL_MANIFEST,info:modelPackInfo,files:modelPackFiles,keys:modelKeys,load:files=>importModelPack(files,validateModel),restore:files=>loadModelPack(files,validateModel),clear:clearModelPack,changed},
   {kind:'sound',prefix:'sound-pack',label:'音频包',manifest:SOUND_MANIFEST,info:soundPackInfo,files:soundPackFiles,keys:soundKeys,load:importSoundPack,restore:loadSoundPack,clear:clearSoundPack,changed:()=>{audio.refreshPack();refreshSound()}}
  ];
+ let workshop:ReturnType<typeof mountCharacterWorkshop>|null=null;
  function manager(a:PackageAdapter){
   const folder=el<HTMLInputElement>(a.prefix+'-folder'),flat=el<HTMLInputElement>(a.prefix+'-files');
   const install=el<HTMLButtonElement>(a.prefix+'-install'),reset=el<HTMLButtonElement>(a.prefix+'-reset'),output=el(a.prefix+'-status');
@@ -60,6 +64,7 @@ export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,cha
    const keys=el(a.prefix+'-keys');keys.replaceChildren();
    const list=a.keys();el(a.prefix+'-details').hidden=!list.length;
    for(const k of list){const line=document.createElement('code');line.textContent=k;keys.append(line)}
+   if(a.kind==='art')workshop?.refresh();
   }
   const start=(message:string)=>{if(busy)return false;busy=true;output.textContent=message;draw();return true};
   const done=()=>{busy=false;draw()};
@@ -92,9 +97,16 @@ export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,cha
    }catch(e){storageError=true;output.textContent='本机素材恢复失败，使用内置资源：'+(e instanceof Error?e.message:'存储不可用')}
    finally{done()}
   }
-  draw();return {restore,draw};
+  async function applyPrepared(make:()=>Promise<LocalPackFile[]>){
+   if(!start('合并人工审核通过的素材…'))throw Error('美术包正在处理，请稍后重试');
+   try{const info=await a.restore(await make());installedCurrent=false;show(info);a.changed()}
+   catch(e){output.textContent='合并失败，原素材保持：'+(e instanceof Error?e.message:'无效素材');throw e}
+   finally{done()}
+  }
+  draw();return {restore,draw,applyPrepared};
  }
  const managers=adapters.map(manager);
+ workshop=mountCharacterWorkshop(el('character-workshop-host'),getSources,make=>managers[0].applyPrepared(make));
  refreshSound();
- return {restoreInstalled:()=>Promise.all(managers.map(m=>m.restore())),open(){pause();sync();if(!dialog.open)dialog.showModal()},close(){dialog.close()}};
+ return {restoreInstalled:()=>Promise.all(managers.map(m=>m.restore())),open(){pause();sync();workshop?.refresh();if(!dialog.open)dialog.showModal()},close(){dialog.close()}};
 }

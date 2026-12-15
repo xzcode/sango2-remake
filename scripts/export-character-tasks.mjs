@@ -1,0 +1,13 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {loadSource,REQUIRED_INI} from '../src/data/source.ts';
+import {scenarios} from '../src/domain/campaign.ts';
+import {characterCatalog,characterTask} from '../src/presentation/characterProduction.ts';
+const root=process.argv[2],dest=process.argv[3],kind=process.argv[4]??'both';
+if(!root||!dest||!['portrait','illustration','both'].includes(kind))throw Error('Usage: node --experimental-strip-types scripts/export-character-tasks.mjs AUTHORIZED_INI_DIR OUTPUT_JSON [portrait|illustration|both]');
+const bundle=await loadSource(REQUIRED_INI.map(name=>({name,async bytes(){const b=await fs.readFile(path.join(root,name));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}})));
+const catalog=characterCatalog(scenarios(bundle)),rows=catalog.characters.filter(c=>!c.locked&&!c.conflict);
+const kinds=kind==='both'?['portrait','illustration']:[kind],tasks=rows.flatMap(r=>kinds.map(k=>characterTask(r,k)));
+const report={format:'sango2-character-production',version:1,sourceFingerprint:bundle.fingerprint,kind,catalog:{numbered:catalog.characters.length,eligible:rows.length,locked:catalog.characters.filter(r=>r.locked).length,conflicts:catalog.conflicts,unnumbered:catalog.unnumbered},tasks};
+await fs.writeFile(dest,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({catalog:report.catalog,tasks:tasks.length,output:dest}));
