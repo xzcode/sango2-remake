@@ -1,3 +1,5 @@
+import {modelKey,modelAsset,modelRevision,type ModelResource} from './modelPack.ts';
+import type {LoadedModel,ModelActor} from './glbRuntime.ts';
 import {TouchGesture} from '../presentation/gestures.ts';
 import {animationFrame,artHash,poseFor,skillArt,unitVisualKey,type UnitAction} from './visualProfiles.ts';
 import {paintCharacter,paintSkill} from './characterArt.ts';
@@ -90,6 +92,74 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private unitMaterial:StandardMaterial|null=null;
   private planeTemplate:Mesh|null=null;
   private effectMeshes=new Map<string,Mesh>();
+  private externalActors=new Map<string,ModelActor>();
+  private externalModels=new Map<string,Promise<LoadedModel>>();
+  private externalPending=new Set<string>();
+  private externalEpoch=0;
+  private externalFailures=new Set<string>();
+  private externalSoldiers=0;
+  private externalBudget=64;
+  private async runtime(){return import('./glbRuntime.ts')}
+  async validateModel(resource:ModelResource){
+    if(this.disposed)throw Error('WebGL 已关闭');
+    const runtime=await this.runtime();await runtime.validateGLB(this.engine,resource);
+  }
+  private resetExternal(){
+    this.externalEpoch++;
+    for(const actor of this.externalActors.values())actor.dispose();
+    this.externalActors.clear();this.externalModels.clear();this.externalPending.clear();this.externalFailures.clear();this.externalSoldiers=0;
+    // The scene owns containers' GPU assets. Its disposal also releases them.
+  }
+  private removeExternal(id:string){
+    const actor=this.externalActors.get(id);if(actor){if(this.motion.get(id)?.entity.kind==='soldier')this.externalSoldiers--;actor.dispose();this.externalActors.delete(id)}
+  }
+  private externalState(actor:ModelActor,e:RenderEntity,m?:Motion){
+    actor.root.position.x=m?.x??e.x;actor.root.position.z=m?.z??e.z;
+    actor.setState(e,m?.facing??e.facing??(e.side===0?1:-1));
+  }
+  private queueExternal(scene:Scene,e:RenderEntity,fallback:Mesh[]){
+    if(this.mode!=='full-3d'||this.externalPending.has(e.id)||this.externalActors.has(e.id)||this.externalFailures.has(e.id))return;
+    const key=modelKey(e),resource=key?modelAsset(key):undefined;
+    if(!resource||e.visible===false)return;
+    const soldiers=e.kind==='soldier';
+    if(soldiers&&this.externalSoldiers>=this.externalBudget)return;
+    if(soldiers)this.externalSoldiers++;
+    this.externalPending.add(e.id);
+    const epoch=this.externalEpoch,revision=modelRevision(),valid=()=>!this.disposed&&this.scene===scene&&!scene.isDisposed&&this.externalEpoch===epoch&&modelRevision()===revision;
+    const promise=(async()=>{
+      const runtime=await this.runtime();
+      if(!valid())throw Error('场景已切换');
+      const cache=resource.entry.key;
+      let pending=this.externalModels.get(cache);
+      if(!pending){
+        pending=runtime.loadGLB(scene,resource).then(loaded=>{
+          if(!valid()){loaded.container.dispose();throw Error('场景已切换')}
+          // AssetContainer already registers its own scene disposal observer.
+          return loaded;
+        });
+        this.externalModels.set(cache,pending);
+      }
+      const loaded=await pending;
+      if(!valid())return false;
+      const current=this.snapshot?.entities.find(x=>x.id===e.id);
+      if(!current||current.visible===false||modelKey(current)!==key||fallback.some(m=>m.isDisposed()))return false;
+      const actor=runtime.instantiateGLB(scene,loaded,current);
+      if(!valid()){actor.dispose();return false}
+      this.externalActors.set(e.id,actor);
+      this.externalState(actor,current,this.motion.get(e.id));
+      for(const mesh of fallback){mesh.setEnabled(false);mesh.isPickable=false}
+      return true;
+    })();
+    void promise.then(ok=>{
+      if(!valid())return;
+      this.externalPending.delete(e.id);
+      if(!ok&&soldiers)this.externalSoldiers--;
+    }).catch(()=>{
+      if(!valid())return;
+      this.externalPending.delete(e.id);this.externalFailures.add(e.id);
+      if(soldiers)this.externalSoldiers--;
+    });
+  }
   private disposed=false;
   private readonly observer:ResizeObserver;
   constructor(private readonly canvas:HTMLCanvasElement,private readonly onSelect:(id:string)=>void){
@@ -101,7 +171,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const host=canvas.parentElement??canvas;host.addEventListener('wheel',this.wheel,{passive:false});host.addEventListener('contextmenu',this.context);
     host.addEventListener('pointerdown',this.touchDown,{capture:true,passive:false});host.addEventListener('pointermove',this.touchMove,{capture:true,passive:false});host.addEventListener('pointerup',this.touchUp,{capture:true,passive:false});host.addEventListener('pointercancel',this.touchUp,{capture:true,passive:false});host.addEventListener('lostpointercapture',this.touchUp,true);
     host.addEventListener('pointerdown',this.down);host.addEventListener('pointermove',this.move);host.addEventListener('pointerup',this.up);host.addEventListener('pointercancel',this.up);
-    this.engine.runRenderLoop(()=>{if(this.scene){this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();if(this.scene.isReady())this.canvas.dataset.ready='true'}});
+    this.engine.runRenderLoop(()=>{if(this.scene){this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);if(this.scene.isReady())this.canvas.dataset.ready='true'}});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
@@ -119,7 +189,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       }
       if(snapshot.scene==='battle'){
         const present=new Set(snapshot.entities.map(e=>e.id));
-        for(const [id,m] of this.motion)if(!present.has(id)){for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
+        for(const [id,m] of this.motion)if(!present.has(id)){this.removeExternal(id);for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
         this.syncEffects(snapshot.effects??[]);
       }
       return;
@@ -132,6 +202,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(e.action==='move'&&Math.abs(dx)>.001)m.facing=dx>0?1:-1;
     else if(e.action==='attack'&&e.facing)m.facing=e.facing;
     m.entity=e;
+    const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
     for(const mesh of m.meshes){
       mesh.setEnabled(e.visible!==false);mesh.isPickable=e.action!=='dead'&&e.visible!==false;
       mesh.visibility=e.action==='dead'?.68:e.action==='pain'?.84:1;
@@ -157,7 +228,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
     return mesh;
   }
   private updatePose(m:Motion,now:number){
-    const e=m.entity;if(e.kind==='army'||e.kind==='city'||e.visible===false)return;
+    const e=m.entity;const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
+    if(e.kind==='army'||e.kind==='city'||e.visible===false)return;
     const action=e.action??'idle',frame=animationFrame(action,now-m.actionSince,m.phase),full=this.mode==='full-3d';
     const key=unitVisualKey(e)+':'+action+':'+frame+':'+m.facing;
     if(key===m.frameKey)return;
@@ -248,7 +320,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
-    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.scene?.dispose();this.engine.dispose();
+    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.resetExternal();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
   private material(scene:Scene,name:string,color:Color3){
@@ -330,11 +402,12 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private addMotionEntity(scene:Scene,e:RenderEntity,full:boolean,battle:boolean){
     const before=scene.meshes.length;
     if(battle)this.battleModel(scene,e,full);else if(full)this.model(scene,e);else this.billboard(scene,e);
+    const meshes=scene.meshes.slice(before).filter((m):m is Mesh=>m instanceof Mesh&&m.metadata?.entityId===e.id);
     if(e.kind==='army'||battle){
-      const meshes=scene.meshes.slice(before).filter((m):m is Mesh=>m instanceof Mesh&&m.metadata?.entityId===e.id);
       const motion:Motion={x:e.x,z:e.z,tx:e.x,tz:e.z,meshes,scales:meshes.map(m=>m.scaling.clone()),entity:e,actionSince:performance.now(),phase:artHash(e.id)%480,frameKey:'',facing:e.facing??(e.side===0?1:-1)};
       this.motion.set(e.id,motion);if(battle){this.updateAction(motion,e);this.updatePose(motion,performance.now())}
     }
+    if(full)this.queueExternal(scene,e,meshes);
   }
   private syncEffects(effects:readonly RenderEffect[]){
     if(!this.scene)return;
@@ -368,7 +441,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
-    this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
+    this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);
     s.clearColor=new Color4(.075,.105,.092,1);
     const classic=this.mode==='classic-2d', full=this.mode==='full-3d';

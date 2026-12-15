@@ -1,3 +1,4 @@
+import type {ModelResource} from './modelPack.ts';
 import type {OfficerArt} from './visualProfiles.ts';
 import type {SceneHud} from '../sceneHud.ts';
 /** Renderer-neutral presentation data. All coordinates are presentation units, not original game logic. */
@@ -42,6 +43,7 @@ export interface SceneRenderer {
   zoom?(factor:number):void;
   resetView?():void;
   reloadAssets?():void;
+  validateModel?(resource:ModelResource):Promise<void>;
   selectEntity?(id:string|null):void;
   dispose():void;
 }

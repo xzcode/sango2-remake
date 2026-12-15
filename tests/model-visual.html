@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>External model validation</title></head><body><div style="width:1000px;height:560px"><canvas id="model-canvas" style="width:100%;height:100%;display:block"></canvas></div><script type="module">
+import {BabylonSceneRenderer} from '../src/render/babylon.ts';
+import {loadModelPack,clearModelPack} from '../src/render/modelPack.ts';
+import '../src/render/glbRuntime.ts';
+import {officerArt} from '../src/render/visualProfiles.ts';
+window.__modelModules={BabylonSceneRenderer,loadModelPack,clearModelPack,officerArt};
+</script></body></html>

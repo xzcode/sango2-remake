@@ -21,3 +21,4 @@ jobs:
       - run: npm run test:browser
       - run: node tests/browser-battle-smoke.mjs
       - run: node tests/browser-presentation-smoke.mjs
+      - run: node tests/browser-model-smoke.mjs

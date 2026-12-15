@@ -143,3 +143,8 @@ planRoute仅对冻结ScenarioSource及其冻结city/route对象缓存端点结�
 presentation/localPackStore.ts为当前站点的独立IndexedDB素材库；仅在玩家显式选择安装时保存规范化清单及实际引用Blob，不持久化未引用目录内容。art与sound独立记录，事务提交后才显示已安装；启动通过相同安全路径、签名、大小、实际解码验证重新装载，失败保留内置或当前有效会话资源。安装不会读写战役槽、改变revision或联网。删除安装成功后恢复内置。浏览器清理/回收仍可能移除安装，不承诺永久存储。UI区分会话预览和本机安装，禁止导入/安装/移除并发覆盖。美术包v1新增map.city/map.waypoint/map.army，现有地表、头像、帧、特效键不变；3D模型仍由内置几何绘制。
 
 presentation/soundPack.ts定义3音乐+12音效固定键，安全本地WAV/Ogg/MP3及实际OfflineAudioContext解码；独立的48MiB引用压缩文件预算、16MiB单文件、180/12秒、2声道、32kHz目标及24Mi采样值解码后预算。有效包原子交换，缺键使用原原创音序与合成音效。GameAudio使用实际场景循环BufferSource、原事件/节流门、相同音量总线及有界试听；导入、关闭、页面后台和重置停止旧播放，不引入游戏规则、音频事件脚本或源文件。音频编解码器支持由浏览器决定，原始素材须授权或原创。
+
+
+## M8 第五批：独立GLB模型包
+
+render/modelPack.ts约束固定资源键、尺寸、朝向及命名动画，预检GLB JSON/BIN、缓冲/顶点/场景节点/骨骼/动画/嵌入纹理预算；禁止URI及扩展。导入先通过独立临时Babylon场景实际解码、验证动画与骨骼实例化，全部通过才交换有效包。render/glbRuntime.ts按需动态加载同版本Babylon glTF loader，对每场景共享AssetContainer、按实体独立克隆节点/骨骼/动画组，按快照动作切换循环/一次性片段并跟随位置与朝向，缺失动作回退初始姿态。保持选择metadata，失效场景epoch拒绝异步结果，删除实体/切模式/场景/资源包释放外部actor及容器。模型加载期间内置造型保持；加载完成才隐藏内置造型，失败仍显示内置。兵卒同屏64外部实例配额，场景重置重新分配。外部材质不强制染色。与美术/音频同一IndexedDB库的独立model记录，V11及领域逻辑/RNG不变。详见MODEL_PACK.md。

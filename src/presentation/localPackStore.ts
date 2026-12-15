@@ -1,7 +1,7 @@
 /** Browser-local media packages. Assets are independent from campaign saves.
  * IndexedDB is used only when the player explicitly installs a validated pack.
  */
-export type PackKind='art'|'sound';
+export type PackKind='art'|'sound'|'model';
 export type LocalPackFile={path:string;blob:Blob};
 export type InstalledPack={version:1;kind:PackKind;name:string;files:LocalPackFile[];installedAt:number};
 const DB='sango2-remake.media-packs',STORE='installed';
@@ -44,10 +44,10 @@ async function transact<T>(mode:IDBTransactionMode,run:(store:IDBObjectStore)=>I
 }
 export function makeInstalledPack(kind:PackKind,name:string,files:readonly LocalPackFile[]):InstalledPack{
  if(!name.trim()||name.length>80)throw Error('素材包名称无效');
- const max=kind==='art'?1201:16;
+ const max=kind==='art'?1201:kind==='model'?65:16;
  const indexed=indexPackFiles(files,max);
  const total=[...indexed.values()].reduce((n,b)=>n+b.size,0);
- if(total>(kind==='art'?96:48)*1024*1024+256*1024)throw Error('素材包存储预算超限');
+ if(total>(kind==='sound'?48:96)*1024*1024+256*1024)throw Error('素材包存储预算超限');
  return {version:1,kind,name:name.trim(),files:[...indexed].map(([path,blob])=>({path,blob})),installedAt:Date.now()};
 }
 export async function installPack(kind:PackKind,name:string,files:readonly LocalPackFile[]){
