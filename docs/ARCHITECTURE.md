@@ -131,3 +131,8 @@ presentation/cues.ts为纯快照边沿比较与原创音符主题，GameAudio懒
 TouchGesture维护最多两个有效pointer ID，区分单指阈值、质心位移、双指距离变化与结束/cancel；Babylon捕获touch输入避免与鼠标控制冲突。点按使用实际label或场景pick，平移/捏合不选择，触控缩放复用现有相机范围；三种模式共享处理，实际浏览器新增验收为classic-2d。移动端快捷按钮调用既有时间与工作台入口；设置弹窗暂停战略/战斗，不改业务状态。
 
 assetPack.ts按已知来源艺术键和PNG/JPEG/WebP签名进行本地加载，预校验、暂存ImageBitmap、整包提交、旧包释放、失败保持。稳定来源Sequence/forceMask/family用于匹配，frame strip与既有动画节拍相容；paintTerrain/paintPortrait/paintCharacter/paintSkill按键覆盖，缺失仍走程序美术。资源revision使HUD及场景缓存刷新，保留镜头及worldId。当前只支持位图，不加载外部3D或音频文件；资源会话级、不进存档。V11和所有domain文件不变，RenderSnapshot仅增结果表现字段。
+
+
+## M9.1 逻辑性能（不变更战役规则）
+
+planRoute仅对冻结ScenarioSource及其冻结city/route对象缓存端点结果；按场景对象WeakMap隔离、未知ID不进入缓存、返回独立数组。没有缓存动态owner过滤结果。所有权判断仍读取当前世界。advanceCampaign持有一次分离的structuredClone草稿；内部advanceStrategyDraft仅由拥有该草稿的调用者使用，公开advanceStrategy保留原有复制与预检。每逻辑步维持原时间/接触/日常/AI/年度/终局顺序及revision增量，外部旧世界不修改；异常不提交草稿。repairCivicRoles按原驻将顺序临时建立索引，daily仅在疲劳恢复周期读取对应成长索引。上述缓存/索引不进入存档。相同真实输入基准最终V11 JSON哈希一致；五期三年、51次编码/解码后实际续跑。NPC同步战术结算及主线程表现开销仍是后续热点。

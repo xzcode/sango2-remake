@@ -61,3 +61,14 @@ test('opposing armies on one PATH produce a separate held army encounter; corrup
  const bad=structuredClone(n);bad.strategy.armies[0].memberIds.push(bad.strategy.armies[1].memberIds[0]);assert.equal(validateStrategy(bad,s),false);
  const stale=structuredClone(n);stale.strategy.encounters[0].targetId='w/army/99';assert.equal(validateStrategy(stale,s),false);
 });
+test('immutable route cache does not leak writable plans or cache mutable graph variants',()=>{
+ const {s}=fixture();
+ const frozen=Object.freeze({...s,cities:Object.freeze(s.cities.map(c=>Object.freeze({...c}))),routes:Object.freeze(s.routes.map(r=>Object.freeze({...r})))});
+ const expected=planRoute(s,'A','D')!;
+ const first=planRoute(frozen,'A','D')!;assert.deepEqual(first,expected);
+ first.cityIds[0]='wrong';first.routeIds.length=0;first.weight=999;
+ assert.deepEqual(planRoute(frozen,'A','D'),expected);
+ const changed={...s,routes:s.routes.map(r=>r.id==='P05'?{...r,length:200}:r)};
+ assert.deepEqual(planRoute(changed,'A','D')?.cityIds,['A','B','D']);
+ assert.deepEqual(planRoute(frozen,'A','D'),expected);
+});

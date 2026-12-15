@@ -1,7 +1,7 @@
 import {campaignEnded,requireRunning,currentLeader,factionLife,addChronicleEvent,recordYear,reconcileChronicle} from './chronicle.ts';
 import {resolveNpcEncounter,currentProgress} from './settlement.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
-import {cityCapacity,dispatchArmy,advanceStrategy,planRoute,orderedRoster,redirectArmy} from './strategy.ts';
+import {cityCapacity,dispatchArmy,advanceStrategyDraft,planRoute,orderedRoster,redirectArmy} from './strategy.ts';
 import {levelFor,threshold,type ContentCatalog,type GeneralRuntime,type ItemDefinition} from './general.ts';
 import {single,numberField} from '../data/source.ts';
 
@@ -41,8 +41,16 @@ export function civicCity(w:CampaignWorld,cityId:string){return w.civic?.cities.
 export function repairCivicRoles(w:CampaignWorld):CampaignWorld{
   if(!w.civic)return w;
   let changed=false;
+  // Preserve source roster order while indexing once instead of scanning all
+  // officers for each city. The maps are ephemeral, never serialized.
+  const byCity=new Map(w.cities.map(c=>[c.id,c]));
+  const rosters=new Map<string,CampaignGeneral[]>();
+  for(const g of w.generals){
+    if(!g.cityId||g.armyId!==null||g.status!=='登'||g.admission!=='source-initial'||g.runtime===null||g.kingId===null||byCity.get(g.cityId)?.ownerId!==g.kingId)continue;
+    let roster=rosters.get(g.cityId);if(!roster){roster=[];rosters.set(g.cityId,roster)}roster.push(g);
+  }
   const cities=w.civic.cities.map(c=>{
-    const city=w.cities.find(x=>x.id===c.cityId),roster=city?.ownerId?residents(w,c.cityId,city.ownerId):[];
+    const roster=rosters.get(c.cityId)??[];
     const governorId=roster.some(g=>g.id===c.governorId)?c.governorId:roster[0]?.id??null;
     const advisorId=roster.some(g=>g.id===c.advisorId)?c.advisorId:null;
     if(governorId===c.governorId&&advisorId===c.advisorId)return c;
@@ -298,8 +306,9 @@ export function playerEncounter(w:CampaignWorld,id:string){
   return w.strategy.armies.find(a=>a.id===e.attackerId)?.kingId===w.playerKingId||(e.kind==='city'?w.cities.find(c=>c.id===e.targetId)?.ownerId:w.strategy.armies.find(a=>a.id===e.targetId)?.kingId)===w.playerKingId;
 }
 function daily(w:CampaignWorld,s:ScenarioSource){
+  const citiesById=new Map(w.cities.map(c=>[c.id,c]));
   for(const c of w.civic.cities){
-    const city=w.cities.find(x=>x.id===c.cityId)!;
+    const city=citiesById.get(c.cityId)!;
     if(w.strategy.tick<c.nextPurchase)continue;
     if(city.ownerId&&c.governorId&&sourceCity(w,s,city.id)?.flags===4&&city.money>=100&&c.reserve<reserveCapacity(city.population)){city.money-=100;c.reserve++}
     if(city.ownerId&&city.ownerId!==w.playerKingId&&sourceCity(w,s,city.id)?.flags===4&&c.reserve>0){
@@ -314,10 +323,12 @@ function daily(w:CampaignWorld,s:ScenarioSource){
   }
   w.civic.pending=w.civic.pending.filter(p=>admit(w,s,p)==='waiting');
   // Recovery is tied to logical time, not rendering. Separate cadence for HP/MP.
+  const recoverFatigue=w.strategy.tick%30===0;
+  const progressById=recoverFatigue?new Map(w.settlement?.officers.map(p=>[p.generalId,p])??[]):null;
   for(const g of w.generals){
     if(!g.cityId||!g.runtime||g.admission!=='source-initial')continue;
-    const progress=currentProgress(w,g.id);if(progress&&w.strategy.tick%30===0&&progress.fatigue>0)progress.fatigue--;
-    const city=w.cities.find(c=>c.id===g.cityId);if(!city)continue;
+    const progress=progressById?.get(g.id);if(progress&&progress.fatigue>0)progress.fatigue--;
+    const city=citiesById.get(g.cityId);if(!city)continue;
     for(const [key,max,base] of [['hp','maxHP',30],['mp','maxMP',40]] as const){
       const interval=base+Math.trunc(base*(999-Math.min(999,city.defense))/2997);
       if(w.strategy.tick%interval===0&&g.runtime[key]<g.runtime[max])g.runtime[key]++;
@@ -359,10 +370,13 @@ export function advanceCampaign(w:CampaignWorld,s:ScenarioSource,steps:number,ca
  // Drain one actual NPC round before further movement, so a full encounter
  // queue never prevents the next strategic update indefinitely.
  if(catalog&&w.strategy.encounters.length)return resolveNpcEncounter(w,s,catalog);
- let next=w;
+ // One detached world per scheduler invocation; every tick still increments
+ // the revision and runs the same ordered rules. A thrown transaction never
+ // modifies the caller's world.
+ let next=structuredClone(w);
  for(let i=0;i<steps;i++){
   const previous=new Set(next.strategy.encounters.map(e=>e.id));
-  next=repairCivicRoles(advanceStrategy(next,s,1));
+  next=repairCivicRoles(advanceStrategyDraft(next,s,1));
   if(campaignEnded(next)){if(next.strategy.tick-next.civic.yearStartTick>=YEAR_TICKS)next.civic.yearDue=true;break}
   daily(next,s);
   if(next.strategy.tick%120===0)next=npcDecision(next,s);

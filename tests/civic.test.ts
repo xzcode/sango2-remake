@@ -56,3 +56,17 @@ test('year boundary pauses, once-only annual consumption and NPC strategic comma
  assert.equal(year.year,185);assert.equal(year.civic.yearDue,false);assert.equal(year.cities[0].money,boundary.cities[0].money+2250+Math.trunc(75*boundary.cities[0].population/10000));
  assert.throws(()=>applyCivic(year,s,catalog,{...env(year),kind:'year'}));assert.ok(validateCivic(year,s,catalog));
 });
+test('batched campaign draft matches single-tick progression and leaves prior world untouched',()=>{
+ const {s,w}=fixture(),before=JSON.stringify(w);
+ const moving=dispatchArmy(w,s,{...env(w),fromCityId:'w/A',destinationCityId:'w/B',memberIds:['w/g2'],money:10});
+ const input=JSON.stringify(moving);
+ let reference=moving;
+ for(let i=0;i<120&&!reference.strategy.encounters.length;i++)reference=advanceCampaign(reference,s,1);
+ const batch=advanceCampaign(moving,s,120);
+ assert.deepEqual(batch,reference);
+ assert.equal(JSON.stringify(moving),input);
+ assert.equal(JSON.stringify(w),before);
+ const rest=advanceCampaign(w,s,120);
+ let one=w;for(let i=0;i<120;i++)one=advanceCampaign(one,s,1);
+ assert.deepEqual(rest,one);assert.equal(JSON.stringify(w),before);
+});

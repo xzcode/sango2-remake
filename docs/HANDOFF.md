@@ -1,7 +1,9 @@
 # 当前交接
 
-2026-12-15：M8第三批表现层完成。接手基线9875609（CI成功），正确工作区 /home/chatgpt/workspaces/sango2-remake-m5-final-20261214（非旧/app/agent工作区）。新增presentation/cues.ts、audio.ts、gestures.ts、settings.ts、render/assetPack.ts：三套原创循环合成音乐、12类音效、音量/开关持久化、后台暂停、真实快照边沿和并发门；单指平移/双指捏合/点按及移动快捷控制；本地位图包实际接入地表、武将头像、2D/2.5D武将/兵种动作条、44主体效果，失败原包保持，缺键回退，镜头/世界保持。设置暂停而不自动恢复，V11与游戏逻辑不变。
+2026-12-15：M9第一批性能与多年度实测完成。基线e3b991d（CI成功），正确工作区 /home/chatgpt/workspaces/sango2-remake-m5-final-20261214。新增scripts/verify-private-campaign-long.mjs、verify-private-campaign-browser.mjs、docs/m9-validation.md。优化冻结路网缓存、分离的单批次战略草稿、驻将/成长索引；无规则、RNG、V11变更。公开advanceStrategy保持输入不变，内部草稿独占；旧路径结果可变不污染缓存。新增两项基础回归。
 
-核验：68/68基础测试、TypeScript、Vite生产构建通过（主JS约1.35MB，gzip354KB，chunk告警保留）。真实Chromium 390×844触屏页面通过WebAudio手势前无context、启用后实际context运行/音符调度、静音suspend、音量保存/刷新；4键本地位图包导入、帧像素、无效文件回退、清空；实际CDP单指/双指/点按classic-2d相机及选择无误触，无pageerror。新增CI browser-presentation-smoke；当前提交远端CI以实际结果为准。本地普通chatgpt账户使用/home/chatgpt/.nvm/versions/node/v24.21.0/bin/node和Chromium1243，LD_LIBRARY_PATH为私有browser-a122-libs及既有隔离浏览器库。测试素材是临时原创两色位图，不上传私有来源或媒体。
+实际验收：70/70测试、TypeScript、Vite生产构建通过（主JS约1.35MB、gzip354KB）。同第五剧本同开局一年实际102战斗，优化前21.996s、后5.481s，P95单次advanceCampaign 657→81ms，最终完整JSON哈希2b8237d2d22c1bddd5e93430aeddb1fbcc7ce5c8fec80968a11c27c367b74a6b一致。五期正常新局各三年54,000战略步、15年度、879实际战斗、657完成遭遇、23次玩家出征、51次V11保存恢复后继续，均未自然终局。最大检查点416386字节。真实Chromium/WebGL从times5正常新局、出征、28步行军（途中tick3保存恢复）、战前、自然学习技能施放、战斗V11恢复、三显示模式、撤退及真实战后结算、战略返回和恢复通过。非预建战前存档。当前提交CI以远端为准。具体数据/哈希见m9-validation.md。
 
-范围/取舍：音频初次默认关闭，WebAudio合成是基础原创表现，不是正式录音配乐，未人工听感验收；实际真机iOS/Android和其他两模式触控待兼容验收。位图包会话内导入，不持久化；外部3D模型、骨骼、音频包未接入。安全像素/字节预算详见ART_PACK.md。现有头像、程序角色、共享技能视觉仍非精细专属正式资产。上一轮完整自然浏览器战略行军路径未重新完整验收；本轮不扩大原版研究或重复M1–M7领域研究。下一步进入M9自然长战役与性能、浏览器/真机兼容及发布范围IT，正式美术可并行按资源包替换。R6.0/R6.1冻结。
+限制：性能为首尔同环境单次比较，不是FPS；NPC同步结算及表现线程仍有卡顿风险。五局自然三年未到统一/失败；受控终局不能冒充自然整局。真实手机、其他浏览器、正式IT逐项范围裁决尚未完成。原版保护程序、真实SAV及正式高精美术不在此次通过范围。下一步M9继续自然终局与兼容/性能、发布IT；不重启常规逆向，不公开私有输入或素材。
+
+本地普通chatgpt账户用 /home/chatgpt/.nvm/versions/node/v24.21.0/bin/node，Chromium1243，LD_LIBRARY_PATH=/home/chatgpt/sango2-research-private/browser-a122-libs/usr/lib64:/app/agent/sango2-remake-20261204/.browser-libs/root/usr/lib64，已验证WebGL。R6.0/R6.1冻结。

@@ -21,7 +21,25 @@ export function cityCapacity(population:number):number{
   if(!int(population,0,2147483647))throw Error('population outside capacity domain');
   return population<=30000?5:Math.min(15,Math.max(5,Math.trunc((population-30000)/70000)+6));
 }
+// Scenario sources loaded from pinned input are deeply frozen for graph fields.
+// Cache only immutable graph identity; return independent mutable command DTOs.
+// Mutable test/filtered graphs deliberately bypass this cache.
+const routeCaches=new WeakMap<ScenarioSource,Map<string,RoutePlan|null>>();
+const copyPlan=(p:RoutePlan|null):RoutePlan|null=>p?{cityIds:[...p.cityIds],routeIds:[...p.routeIds],weight:p.weight}:null;
 export function planRoute(s:ScenarioSource,from:string,to:string):RoutePlan|null{
+  if(from===to||s.cities.length>64)return null;
+  let cache=routeCaches.get(s);
+  if(!cache){
+    if(!Object.isFrozen(s)||!Object.isFrozen(s.cities)||!Object.isFrozen(s.routes)||!s.cities.every(Object.isFrozen)||!s.routes.every(Object.isFrozen))return computeRoute(s,from,to);
+    cache=new Map();routeCaches.set(s,cache);
+  }
+  // Do not retain arbitrarily many unknown IDs submitted by callers.
+  if(!s.cities.some(c=>c.id===from)||!s.cities.some(c=>c.id===to))return null;
+  const key=JSON.stringify([from,to]);
+  if(!cache.has(key))cache.set(key,computeRoute(s,from,to));
+  return copyPlan(cache.get(key)!);
+}
+function computeRoute(s:ScenarioSource,from:string,to:string):RoutePlan|null{
   if(from===to||s.cities.length>64)return null;
   const cities=[...s.cities].sort((a,b)=>a.id.localeCompare(b.id));
   const adjacency=new Map(cities.map(c=>[c.id,[] as RouteSource[]]));
@@ -127,7 +145,17 @@ export function advanceStrategy(w:CampaignWorld,s:ScenarioSource,steps=1):Campai
   requireRunning(w);if(w.battle)throw Error('战斗期间战略时间锁定');
   if(w.scenarioId!==s.id)throw Error('scenario mismatch');
   if(!int(steps,1,120)||w.revision>=Number.MAX_SAFE_INTEGER||!int(w.strategy.tick,0,Number.MAX_SAFE_INTEGER-steps))throw Error('invalid tick batch');
-  const next=structuredClone(w);
+  return advanceStrategyDraft(structuredClone(w),s,steps);
+}
+// Internal transaction hot path. The caller exclusively owns this detached
+// draft; no externally visible prior world may be passed here. Keep the exact
+// existing tick order, encounter break, revision and chronicle reconciliation.
+export function advanceStrategyDraft(next:CampaignWorld,s:ScenarioSource,steps=1):CampaignWorld{
+  requireRunning(next);if(next.battle)throw Error('战斗期间战略时间锁定');
+  if(next.scenarioId!==s.id)throw Error('scenario mismatch');
+  if(!int(steps,1,120)||next.revision>=Number.MAX_SAFE_INTEGER||!int(next.strategy.tick,0,Number.MAX_SAFE_INTEGER-steps))throw Error('invalid tick batch');
+  const initialEncounters=next.strategy.encounters.length,initialArmies=next.strategy.armies.length;
+  const owners=next.cities.map(c=>c.ownerId);
   for(let n=0;n<steps;n++){
     next.strategy.tick++;
     const old=new Map(next.strategy.armies.map(a=>[a.id,structuredClone(a)]));
@@ -139,10 +167,10 @@ export function advanceStrategy(w:CampaignWorld,s:ScenarioSource,steps=1):Campai
     }
     for(const a of [...next.strategy.armies])if((a.state==='marching'&&a.progress===legDistance(s,a.plan,a.leg))||a.state==='waiting-capacity')arrive(next,s,a);
     // Pause the batch at new contact; UI decides whether to resume other armies.
-    if(next.strategy.encounters.length>w.strategy.encounters.length)break;
+    if(next.strategy.encounters.length>initialEncounters)break;
   }
-  const changed=next.strategy.armies.length!==w.strategy.armies.length||next.cities.some((c,i)=>c.ownerId!==w.cities[i].ownerId);
-  const committed=commit(w,next);return changed?repairCivicRoles(reconcileChronicle(committed,s)):committed;
+  const changed=next.strategy.armies.length!==initialArmies||next.cities.some((c,i)=>c.ownerId!==owners[i]);
+  const committed=commit(next,next);return changed?repairCivicRoles(reconcileChronicle(committed,s)):committed;
 }
 export function inspectEncounter(w:CampaignWorld,encounterId:string,allowNpc=false){
   const e=w.strategy.encounters.find(x=>x.id===encounterId);if(!e)throw Error('stale encounter');
