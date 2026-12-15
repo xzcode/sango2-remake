@@ -1,3 +1,4 @@
+import {soundAsset,soundRevision,type SoundKey} from './soundPack.ts';
 import {audioPreferences,DEFAULT_AUDIO,AUDIO_KEY,frequency,musicStep,musicTheme,snapshotCues,type AudioPreferences,type MusicTheme,type SoundCue} from './cues.ts';
 import type {RenderSnapshot} from '../render/contracts.ts';
 
@@ -12,6 +13,12 @@ export class GameAudio{
  private compressor:DynamicsCompressorNode|null=null;
  private noise:AudioBuffer|null=null;
  private voices=new Set<Voice>();
+ private musicLoop:AudioBufferSourceNode|null=null;
+ private musicLoopGain:GainNode|null=null;
+ private musicLoopKey='';
+ private previewNode:AudioBufferSourceNode|null=null;
+ private previewGain:GainNode|null=null;
+ private packRevision=soundRevision();
  private timer:number|null=null;
  private theme:MusicTheme='menu';
  private previous:RenderSnapshot|null=null;
@@ -33,6 +40,8 @@ export class GameAudio{
   this.preferences=audioPreferences({...this.preferences,...next});
   try{localStorage.setItem(AUDIO_KEY,JSON.stringify(this.preferences))}catch{}
   this.gains();
+  if(!this.preferences.music)this.stopVoices('music');
+  if(!this.preferences.music||!this.preferences.effects)this.stopPreview();
   if(!this.preferences.enabled){this.stopTimer();this.stopVoices();this.report('off');void this.ctx?.suspend().catch(()=>{})}
   else if(!this.ctx)this.report('waiting');
   else if(this.ctx.state==='running'&&!document.hidden){this.report('playing');this.startTimer()}
@@ -74,7 +83,44 @@ export class GameAudio{
   if(!this.ctx||this.timer!==null)return;
   this.nextTime=this.ctx.currentTime+.04;this.timer=window.setInterval(()=>this.scheduleMusic(),100);this.scheduleMusic();
  }
+ /** Local audition only: one preview at a time, no campaign event or save write. */
+ preview(key:SoundKey){
+  const ctx=this.ctx,buffer=soundAsset(key);
+  if(!ctx||ctx.state!=='running'||!buffer||!this.preferences.enabled||document.hidden)return false;
+  const bus=key.startsWith('music.')?'music':'effects',dest=bus==='music'?this.music:this.effects;
+  if(!dest||!this.preferences[bus])return false;
+  this.stopPreview();this.stopVoices('music');
+  const node=ctx.createBufferSource(),gain=ctx.createGain(),at=ctx.currentTime,duration=Math.min(buffer.duration,key.startsWith('music.')?8:12);
+  node.buffer=buffer;node.connect(gain);gain.connect(dest);gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.8,at+Math.min(.03,duration/3));gain.gain.setValueAtTime(.8,at+Math.max(duration-.06,duration/2));gain.gain.linearRampToValueAtTime(0,at+duration);
+  this.previewNode=node;this.previewGain=gain;
+  node.onended=()=>{if(this.previewNode===node)this.stopPreview()};
+  node.start(at,0,duration);return true;
+ }
+ stopPreview(){
+  const node=this.previewNode,gain=this.previewGain;this.previewNode=null;this.previewGain=null;
+  if(node){node.onended=null;try{node.stop()}catch{}node.disconnect()}gain?.disconnect();
+  if(node&&this.ctx)this.nextTime=this.ctx.currentTime+.035;
+ }
+ private stopLoop(){
+  const node=this.musicLoop,gain=this.musicLoopGain;
+  this.musicLoop=null;this.musicLoopGain=null;this.musicLoopKey='';
+  if(node){try{node.stop()}catch{}node.disconnect()}gain?.disconnect();
+ }
+ private ensureLoop(buffer:AudioBuffer){
+  const ctx=this.ctx,dest=this.music;if(!ctx||!dest)return;
+  const key=this.theme+'@'+soundRevision();if(this.musicLoop&&this.musicLoopKey===key)return;
+  this.stopLoop();const node=ctx.createBufferSource(),gain=ctx.createGain();node.buffer=buffer;node.loop=true;
+  gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.linearRampToValueAtTime(.8,ctx.currentTime+.08);
+  node.connect(gain);gain.connect(dest);node.start();this.musicLoop=node;this.musicLoopGain=gain;this.musicLoopKey=key;
+ }
+ /** A validated package is swapped atomically; stop old loops/voices, never replay snapshot edges. */
+ refreshPack(){
+  this.packRevision=soundRevision();this.stopVoices();this.index=0;
+  if(this.ctx){this.nextTime=this.ctx.currentTime+.035;if(this.preferences.enabled&&this.ctx.state==='running'&&!document.hidden)this.scheduleMusic()}
+ }
  private stopVoices(bus?:Voice['bus']){
+  if(!bus)this.stopPreview();
+  if(!bus||bus==='music')this.stopLoop();
   for(const v of [...this.voices])if(!bus||v.bus===bus){
    try{v.node.stop()}catch{}v.node.disconnect();v.gain.disconnect();this.voices.delete(v);
   }
@@ -95,6 +141,14 @@ export class GameAudio{
  }
  private scheduleMusic(){
   const ctx=this.ctx;if(!ctx||ctx.state!=='running'||!this.preferences.enabled||document.hidden)return;
+  if(this.packRevision!==soundRevision()){
+   this.packRevision=soundRevision();this.stopVoices();this.index=0;this.nextTime=ctx.currentTime+.035;
+  }
+  if(this.previewNode)return;
+  if(!this.preferences.music){this.stopLoop();this.nextTime=ctx.currentTime+.035;return}
+  const replacement=soundAsset(`music.${this.theme}`);
+  if(replacement){this.ensureLoop(replacement);return}
+  this.stopLoop();
   if(this.nextTime<ctx.currentTime-.2)this.nextTime=ctx.currentTime+.03;
   for(let count=0;count<4&&this.nextTime<ctx.currentTime+.22;count++){
    const step=musicStep(this.theme,this.index++),at=this.nextTime;
@@ -118,6 +172,17 @@ export class GameAudio{
   const ctx=this.ctx;if(!ctx||ctx.state!=='running'||!this.preferences.enabled||!this.preferences.effects||document.hidden)return;
   const now=ctx.currentTime,interval=cue==='impact'||cue==='clash'?.15:.075;
   if(now-(this.cooldown.get(cue)??-Infinity)<interval)return;this.cooldown.set(cue,now);
+  const replacement=soundAsset(`cue.${cue}`);
+  if(replacement){
+   if(!this.effects||this.voices.size>=36)return;
+   const node=ctx.createBufferSource(),gain=ctx.createGain(),at=now+.012;
+   node.buffer=replacement;
+   const duration=replacement.duration,fade=Math.min(.02,duration/3),end=at+duration;
+   gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.8,at+fade);gain.gain.setValueAtTime(.8,Math.max(at+fade,end-fade));gain.gain.linearRampToValueAtTime(0,end);
+   node.connect(gain);gain.connect(this.effects);
+   const v:Voice={node,gain,bus:'effects'};this.voices.add(v);node.onended=()=>{this.voices.delete(v);node.disconnect();gain.disconnect()};
+   node.start(at);node.stop(end+.01);return;
+  }
   const tone=(n:number,d=.18,v=.11,offset=0,type:OscillatorType='triangle',end=n)=>this.tone(frequency(n),now+.012+offset,d,v,'effects',type,frequency(end));
   switch(cue){
    case 'click':tone(79,.07,.045);break;

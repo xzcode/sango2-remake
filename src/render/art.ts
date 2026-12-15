@@ -66,6 +66,8 @@ export function paintEntity(ctx:CanvasRenderingContext2D,e:RenderEntity,labelOnl
  ctx.clearRect(0,0,256,256);
  const color=entityColor(e);
  if(!labelOnly){
+  const mapKey=e.kind==='city'?(e.auxiliary?'map.waypoint':'map.city'):e.kind==='army'?'map.army':null;
+  if(mapKey&&drawAsset(ctx,mapKey,256,256))return;
   if(e.kind==='city'){
    if(e.auxiliary){
     ellipse(ctx,128,160,55,12,'rgba(12,20,17,.5)');

@@ -99,3 +99,4 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('pagehide',e=>{if(!e.persisted){renderer?.dispose();audio.dispose()}});
 refresh();if(renderer)status('战役入口就绪');
+void settings.restoreInstalled();

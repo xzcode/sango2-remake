@@ -136,3 +136,10 @@ assetPack.ts按已知来源艺术键和PNG/JPEG/WebP签名进行本地加载，�
 ## M9.1 逻辑性能（不变更战役规则）
 
 planRoute仅对冻结ScenarioSource及其冻结city/route对象缓存端点结果；按场景对象WeakMap隔离、未知ID不进入缓存、返回独立数组。没有缓存动态owner过滤结果。所有权判断仍读取当前世界。advanceCampaign持有一次分离的structuredClone草稿；内部advanceStrategyDraft仅由拥有该草稿的调用者使用，公开advanceStrategy保留原有复制与预检。每逻辑步维持原时间/接触/日常/AI/年度/终局顺序及revision增量，外部旧世界不修改；异常不提交草稿。repairCivicRoles按原驻将顺序临时建立索引，daily仅在疲劳恢复周期读取对应成长索引。上述缓存/索引不进入存档。相同真实输入基准最终V11 JSON哈希一致；五期三年、51次编码/解码后实际续跑。NPC同步战术结算及主线程表现开销仍是后续热点。
+
+
+## M8 第四批：可安装媒体包与真实音频替换
+
+presentation/localPackStore.ts为当前站点的独立IndexedDB素材库；仅在玩家显式选择安装时保存规范化清单及实际引用Blob，不持久化未引用目录内容。art与sound独立记录，事务提交后才显示已安装；启动通过相同安全路径、签名、大小、实际解码验证重新装载，失败保留内置或当前有效会话资源。安装不会读写战役槽、改变revision或联网。删除安装成功后恢复内置。浏览器清理/回收仍可能移除安装，不承诺永久存储。UI区分会话预览和本机安装，禁止导入/安装/移除并发覆盖。美术包v1新增map.city/map.waypoint/map.army，现有地表、头像、帧、特效键不变；3D模型仍由内置几何绘制。
+
+presentation/soundPack.ts定义3音乐+12音效固定键，安全本地WAV/Ogg/MP3及实际OfflineAudioContext解码；独立的48MiB引用压缩文件预算、16MiB单文件、180/12秒、2声道、32kHz目标及24Mi采样值解码后预算。有效包原子交换，缺键使用原原创音序与合成音效。GameAudio使用实际场景循环BufferSource、原事件/节流门、相同音量总线及有界试听；导入、关闭、页面后台和重置停止旧播放，不引入游戏规则、音频事件脚本或源文件。音频编解码器支持由浏览器决定，原始素材须授权或原创。

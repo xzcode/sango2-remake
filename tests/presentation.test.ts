@@ -45,3 +45,28 @@ test('art pack schema only permits local raster keys and known action strip leng
  assert.equal(rasterMime(Uint8Array.from([255,216,255])),'image/jpeg');
  assert.equal(rasterMime(new TextEncoder().encode('<svg/>')),null);
 });
+
+import {parseSoundManifest,soundMime,MUSIC_KEYS,CUE_KEYS} from '../src/presentation/soundPack.ts';
+import {safeLocalPath,indexPackFiles,makeInstalledPack} from '../src/presentation/localPackStore.ts';
+test('sound pack supports all 3 music and 12 cue keys, rejects unsafe paths and duplicate or unknown keys',()=>{
+ const assets=[...MUSIC_KEYS.map(k=>({key:'music.'+k,file:k+'.ogg'})),...CUE_KEYS.map(k=>({key:'cue.'+k,file:'cues/'+k+'.wav'}))];
+ const manifest={format:'sango2-sound-pack',version:1,name:'Sound fixture',assets};
+ assert.equal(parseSoundManifest(manifest).assets.length,15);
+ for(const a of [{key:'music.menu',file:'../menu.wav'},{key:'music.menu',file:'https://example.com/menu.mp3'},{key:'music.menu',file:'data:audio/wav,x'},{key:'cue.unknown',file:'x.wav'},{key:'music.battle',file:'x.svg'},{key:'cue.cast',file:'/x.wav'}])assert.throws(()=>parseSoundManifest({...manifest,assets:[a]}));
+ assert.throws(()=>parseSoundManifest({...manifest,assets:[assets[0],assets[0]]}));
+ assert.equal(soundMime(new TextEncoder().encode('RIFF1234WAVE')),'audio/wav');assert.equal(soundMime(new TextEncoder().encode('OggS')),'audio/ogg');assert.equal(soundMime(new TextEncoder().encode('ID3')),'audio/mpeg');assert.equal(soundMime(new TextEncoder().encode('RIFF1234WEBP')),null);
+});
+test('installed package keeps independent kind and normalized blob paths with bounded metadata',()=>{
+ const files=[{path:'manifest.json',blob:new Blob(['{}'])},{path:'nested/clip.wav',blob:new Blob(['RIFF'])}];
+ assert.ok(safeLocalPath('nested/clip.wav'));for(const p of ['../x','/x','a/../x','https://x','a\\b','a//b'])assert.equal(safeLocalPath(p),false);
+ const art=makeInstalledPack('art','Art',files),sound=makeInstalledPack('sound','Sound',files);
+ assert.equal(art.kind,'art');assert.equal(sound.kind,'sound');assert.equal(sound.files[1].path,'nested/clip.wav');
+ assert.throws(()=>indexPackFiles([...files,files[0]],16));assert.throws(()=>makeInstalledPack('art','',files));
+ assert.throws(()=>indexPackFiles([{path:'../x',blob:new Blob()}],16));
+});
+test('strategic icon asset keys allow city, waypoint and army but not arbitrary mesh/script resources',()=>{
+ const m={format:'sango2-art-pack',version:1,name:'Map',assets:['city','waypoint','army'].map(k=>({key:'map.'+k,file:k+'.png'}))};
+ assert.equal(parsePackManifest(m).assets.length,3);
+ assert.throws(()=>parsePackManifest({...m,assets:[{key:'map.unknown',file:'x.png'}]}));
+ assert.throws(()=>parsePackManifest({...m,assets:[{key:'map.city',file:'x.png',frames:2}]}));
+});

@@ -20,8 +20,8 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
   const C=window.AudioContext;
-  window.__audioProbe={contexts:[],oscillators:0};
-  if(C)window.AudioContext=class extends C{constructor(...args){super(...args);window.__audioProbe.contexts.push(this)}createOscillator(){window.__audioProbe.oscillators++;return super.createOscillator()}};
+  window.__audioProbe={contexts:[],oscillators:0,sources:[]};
+  if(C)window.AudioContext=class extends C{constructor(...args){super(...args);window.__audioProbe.contexts.push(this)}createOscillator(){window.__audioProbe.oscillators++;return super.createOscillator()}createBufferSource(){const node=super.createBufferSource(),row={node,started:false,stopped:false};const start=node.start.bind(node),stop=node.stop.bind(node);node.start=(...args)=>{row.started=true;return start(...args)};node.stop=(...args)=>{row.stopped=true;return stop(...args)};node.addEventListener('ended',()=>row.stopped=true);window.__audioProbe.sources.push(row);return node}};
  });
  await page.goto(url,{waitUntil:'networkidle'});
  await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
@@ -35,33 +35,93 @@ try{
  assert.equal(p.enabled,true);assert.equal(p.master,.43);
  const pixels=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=16;const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,16,16);x.fillStyle='#00ff00';x.fillRect(16,0,16,16);return c.toDataURL('image/png').split(',')[1]});
  await fs.writeFile(path.join(tmp,'terrain.png'),Buffer.from(pixels,'base64'));
- const manifest={format:'sango2-art-pack',version:1,name:'Synthetic raster fixture',assets:[{key:'terrain.strategy',file:'terrain.png'},{key:'unit.troop.8.idle',file:'terrain.png',frames:2},{key:'portrait.123',file:'terrain.png'},{key:'effect.1',file:'terrain.png'}]};
+ const manifest={format:'sango2-art-pack',version:1,name:'Synthetic raster fixture',assets:[{key:'terrain.strategy',file:'terrain.png'},{key:'unit.troop.8.idle',file:'terrain.png',frames:2},{key:'portrait.123',file:'terrain.png'},{key:'effect.1',file:'terrain.png'},{key:'map.city',file:'terrain.png'}]};
  const mf=path.join(tmp,'sango2-art-pack.json');await fs.writeFile(mf,JSON.stringify(manifest));
  const identity=await page.locator('#identity').textContent();
+ await page.waitForFunction(()=>!document.querySelector('#art-pack-folder')?.disabled);
  await page.locator('#art-pack-folder').setInputFiles(tmp);
- await page.waitForFunction(()=>document.querySelector('#art-pack-status')?.textContent.includes('4 个素材键'));
+ await page.waitForFunction(()=>document.querySelector('#art-pack-status')?.textContent.includes('5 个素材键'));
  assert.equal(await page.locator('#identity').textContent(),identity);
  const rendered=await page.evaluate(async()=>{
    const {drawAsset,packInfo,assetRevision}=await import('/src/render/assetPack.ts');
+   const {paintEntity}=await import('/src/render/art.ts');
    const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');
    drawAsset(x,'unit.troop.8.idle',16,16,1);
    const green=[...x.getImageData(8,8,1,1).data];
+   const icon=document.createElement('canvas');icon.width=icon.height=256;const ic=icon.getContext('2d');
+   paintEntity(ic,{id:'city',kind:'city',name:'fixture',x:0,z:0,side:0},false,false);
+   const mapPixel=[...ic.getImageData(32,128,1,1).data];
    const before=assetRevision();
-   return {count:packInfo()?.count,green,before};
+   return {count:packInfo()?.count,green,mapPixel,before};
  });
- assert.equal(rendered.count,4);assert.ok(rendered.green[1]>240&&rendered.green[0]<10);
+ assert.equal(rendered.count,5);assert.ok(rendered.green[1]>240&&rendered.green[0]<10);assert.ok(rendered.mapPixel[0]>240&&rendered.mapPixel[1]<10);
  await fs.writeFile(mf,JSON.stringify({...manifest,assets:[{key:'terrain.strategy',file:'missing.png'}]}));
  await page.locator('#art-pack-folder').setInputFiles(tmp);
  await page.waitForFunction(()=>document.querySelector('#art-pack-status')?.textContent.startsWith('导入失败'));
- assert.equal(await page.evaluate(async()=>(await import('/src/render/assetPack.ts')).packInfo()?.count),4);
- await page.locator('#art-pack-reset').click();
- assert.equal(await page.evaluate(async()=>(await import('/src/render/assetPack.ts')).packInfo()),null);
+ assert.equal(await page.evaluate(async()=>(await import('/src/render/assetPack.ts')).packInfo()?.count),5);
+ await page.locator('#art-pack-install').click();
+ await page.waitForFunction(()=>document.querySelector('#art-pack-badge')?.textContent==='已安装');
+ // Build small ORIGINAL test tones, not downloaded or proprietary music.
+ const soundDir=path.join(tmp,'sound');await fs.mkdir(soundDir);
+ function wav(seconds,hz){
+  const rate=16000,count=Math.floor(rate*seconds),buf=Buffer.alloc(44+count*2);
+  buf.write('RIFF');buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(count*2,40);
+  for(let i=0;i<count;i++)buf.writeInt16LE(Math.round(Math.sin(2*Math.PI*hz*i/rate)*1500),44+i*2);return buf;
+ }
+ await fs.writeFile(path.join(soundDir,'menu.wav'),wav(1.25,330));
+ await fs.writeFile(path.join(soundDir,'confirm.wav'),wav(.35,440));
+ await fs.writeFile(path.join(soundDir,'long.wav'),wav(13,220));
+ const soundManifest={format:'sango2-sound-pack',version:1,name:'Synthetic audio fixture',assets:[{key:'music.menu',file:'menu.wav'},{key:'cue.confirm',file:'confirm.wav'}]};
+ const sm=path.join(soundDir,'sango2-sound-pack.json');await fs.writeFile(sm,JSON.stringify(soundManifest));
+ await page.waitForFunction(()=>!document.querySelector('#sound-pack-folder')?.disabled);
+ await page.locator('#sound-pack-folder').setInputFiles(soundDir);
+ await page.waitForFunction(()=>document.querySelector('#sound-pack-status')?.textContent.includes('2 个素材键'));
+ await page.waitForFunction(()=>window.__audioProbe.sources.some(x=>x.started&&!x.stopped&&x.node.loop&&Math.abs(x.node.buffer.duration-1.25)<.02));
+ const localAudio=await page.evaluate(async()=>{
+  const {soundAsset,soundPackInfo}=await import('/src/presentation/soundPack.ts');
+  return {count:soundPackInfo()?.count,menu:soundAsset('music.menu')?.duration,confirm:soundAsset('cue.confirm')?.duration,missing:soundAsset('music.battle')===undefined};
+ });
+ assert.deepEqual(localAudio,{count:2,menu:1.25,confirm:.35,missing:true});
+ await page.locator('#audio-test').click();
+ await page.waitForFunction(()=>window.__audioProbe.sources.some(x=>x.started&&!x.node.loop&&Math.abs(x.node.buffer?.duration-.35)<.02));
+ await page.locator('#sound-preview-key').selectOption('music.menu');await page.locator('#sound-preview').click();
+ await page.waitForFunction(()=>window.__audioProbe.sources.some(x=>x.started&&!x.node.loop&&Math.abs(x.node.buffer?.duration-1.25)<.02));
+ await page.locator('#sound-preview-stop').click();
+ // A duration violation must leave the active (and later installed) sound pack intact.
+ await fs.writeFile(sm,JSON.stringify({...soundManifest,assets:[{key:'cue.confirm',file:'long.wav'}]}));
+ await page.locator('#sound-pack-folder').setInputFiles(soundDir);
+ await page.waitForFunction(()=>document.querySelector('#sound-pack-status')?.textContent.startsWith('导入失败'));
+ assert.equal(await page.evaluate(async()=>(await import('/src/presentation/soundPack.ts')).soundPackInfo()?.count),2);
+ await page.locator('#sound-pack-install').click();
+ await page.waitForFunction(()=>document.querySelector('#sound-pack-badge')?.textContent==='已安装');
  await page.locator('#audio-enabled').uncheck();
- await page.waitForFunction(()=>window.__audioProbe.contexts[0]?.state==='suspended');
+ await page.waitForFunction(()=>window.__audioProbe.contexts[0]?.state==='suspended'&&window.__audioProbe.sources.every(x=>!x.started||x.stopped));
  await page.locator('#settings-close').click();
  assert.equal(await page.locator('#identity').textContent(),identity);
- await page.reload({waitUntil:'networkidle'});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.audio.v1')).master),.43);
+ await page.reload({waitUntil:'networkidle'});
+ await page.waitForFunction(()=>document.querySelector('#art-pack-badge')?.textContent==='已安装'&&document.querySelector('#sound-pack-badge')?.textContent==='已安装');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.audio.v1')).master),.43);
  assert.equal(await page.locator('#quick-audio').getAttribute('aria-pressed'),'false');
+ assert.equal(await page.evaluate(()=>window.__audioProbe.contexts.length),0);
+ const restored=await page.evaluate(async()=>{
+  const {drawAsset,packInfo}=await import('/src/render/assetPack.ts');const {soundPackInfo,soundAsset}=await import('/src/presentation/soundPack.ts');
+  const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');drawAsset(x,'unit.troop.8.idle',16,16,1);
+  return {art:packInfo()?.count,sound:soundPackInfo()?.count,green:[...x.getImageData(8,8,1,1).data],duration:soundAsset('music.menu')?.duration};
+ });
+ assert.equal(restored.art,5);assert.equal(restored.sound,2);assert.ok(restored.green[1]>240);assert.equal(restored.duration,1.25);
+ await page.locator('#quick-settings').click();await page.locator('#audio-enabled').check();
+ await page.waitForFunction(()=>window.__audioProbe.sources.some(x=>x.started&&!x.stopped&&x.node.loop));
+ await page.locator('#sound-pack-reset').click();
+ await page.waitForFunction(()=>document.querySelector('#sound-pack-badge')?.textContent==='内置');
+ assert.equal(await page.evaluate(async()=>(await import('/src/presentation/soundPack.ts')).soundPackInfo()),null);
+ await page.waitForFunction(()=>window.__audioProbe.sources.every(x=>!x.node.loop||x.stopped)&&window.__audioProbe.oscillators>0);
+ await page.locator('#art-pack-reset').click();
+ await page.waitForFunction(()=>document.querySelector('#art-pack-badge')?.textContent==='内置');
+ assert.equal(await page.evaluate(async()=>(await import('/src/render/assetPack.ts')).packInfo()),null);
+ await page.locator('#audio-enabled').uncheck();await page.locator('#settings-close').click();
+ await page.reload({waitUntil:'networkidle'});
+ await page.waitForFunction(()=>!document.querySelector('#art-pack-folder')?.disabled&&!document.querySelector('#sound-pack-folder')?.disabled);
+ assert.deepEqual(await page.evaluate(async()=>{const {readInstalledPack}=await import('/src/presentation/localPackStore.ts');return [await readInstalledPack('art'),await readInstalledPack('sound')]}),[null,null]);
  await page.goto(url+'/tests/battle-visual.html',{waitUntil:'networkidle'});
  await page.evaluate(()=>{
    const canvas=document.querySelector('#battle-canvas'),{BabylonSceneRenderer}=window.__battleModules;
@@ -90,5 +150,5 @@ try{
  assert.equal((await read()).picks,1);
  await page.evaluate(()=>window.__touchTest.renderer.dispose());
  assert.deepEqual(errors,[]);
- console.log('Presentation browser PASS: lazy WebAudio unlock and mute, persisted volume, local raster pack/frame pixels/atomic rollback/reset, mobile touch pan/pinch/tap without accidental selection');
+ console.log('Presentation browser PASS: lazy WebAudio, local sound loops/cues/audition, atomic art/sound imports and IndexedDB installation/reload/removal, actual map/frame pixels, muted audio and touch');
 }finally{await browser?.close();server.kill();await fs.rm(tmp,{recursive:true,force:true})}

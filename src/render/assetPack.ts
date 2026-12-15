@@ -1,9 +1,10 @@
+import {safeLocalPath,indexPackFiles,selectedPackFiles,type LocalPackFile} from '../presentation/localPackStore.ts';
 import {POSE_FRAMES,type UnitAction} from './visualProfiles.ts';
 /** Local-only raster asset overrides. No network URLs, scripts, source data or save mutations. */
 export const PACK_MANIFEST='sango2-art-pack.json';
 const MAX_FILES=1200,MAX_BYTES=96*1024*1024,MAX_IMAGE=16*1024*1024,MAX_PIXELS=96*1024*1024;
-const keyRE=/^(?:terrain\.(?:strategy|field|city)|portrait\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
-const safePath=(s:unknown):s is string=>typeof s==='string'&&s.length<=220&&s.split('/').every(x=>/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(x)&&x!=='.'&&x!=='..')&&/\.(png|jpe?g|webp)$/i.test(s);
+const keyRE=/^(?:terrain\.(?:strategy|field|city)|map\.(?:city|waypoint|army)|portrait\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
+const safePath=(s:unknown):s is string=>safeLocalPath(s)&&/\.(png|jpe?g|webp)$/i.test(s);
 export type PackEntry={key:string;file:string;frames:number};
 export type PackManifest={format:'sango2-art-pack';version:1;name:string;assets:PackEntry[]};
 export function parsePackManifest(value:unknown):PackManifest{
@@ -27,22 +28,21 @@ export function rasterMime(bytes:Uint8Array):string|null{
  return null;
 }
 type Loaded={image:ImageBitmap;frames:number};
-type Pack={name:string;assets:Map<string,Loaded>;images:ImageBitmap[]};
+type Pack={name:string;assets:Map<string,Loaded>;images:ImageBitmap[];files:LocalPackFile[]};
 let active:Pack|null=null,revision=0,request=0;
 export const assetRevision=()=>revision;
 export const packInfo=()=>active?{name:active.name,count:active.assets.size}:null;
+export const assetKeys=()=>[...active?.assets.keys()??[]].sort();
+export const assetPackFiles=():readonly LocalPackFile[]=>active?.files.map(f=>({...f}))??[];
 export const hasAsset=(key:string)=>active?.assets.has(key)??false;
 function close(pack:Pack|null){for(const b of pack?.images??[])b.close()}
 export function clearAssetPack(){request++;close(active);active=null;revision++}
-export async function importAssetPack(files:readonly File[]):Promise<{name:string;count:number}>{
+export function importAssetPack(files:readonly File[]):Promise<{name:string;count:number}>{
+ return loadAssetPack(selectedPackFiles(files));
+}
+export async function loadAssetPack(files:readonly LocalPackFile[]):Promise<{name:string;count:number}>{
  const sequence=++request;
- if(!files.length||files.length>MAX_FILES+1)throw Error('素材文件数量无效');
- const byPath=new Map<string,File>();
- for(const f of files){
-  const path=f.webkitRelativePath?f.webkitRelativePath.split('/').slice(1).join('/'):f.name;
-  if(byPath.has(path))throw Error('重复素材文件路径');
-  byPath.set(path,f);
- }
+ const byPath=indexPackFiles(files,MAX_FILES+1);
  const manifest=byPath.get(PACK_MANIFEST);
  if(!manifest||manifest.size>256*1024)throw Error('缺少或无效素材清单 '+PACK_MANIFEST);
  const m=parsePackManifest(JSON.parse(await manifest.text()));
@@ -64,7 +64,8 @@ export async function importAssetPack(files:readonly File[]):Promise<{name:strin
    assets.set(entry.key,{image,frames:entry.frames});
   }
   if(sequence!==request)throw Error('素材包导入已取消');
-  const next={name:m.name,assets,images:[...decoded.values()]};close(active);active=next;revision++;
+  const stored=[{path:PACK_MANIFEST,blob:new Blob([JSON.stringify(m)],{type:'application/json'})},...[...decoded.keys()].map(path=>({path,blob:byPath.get(path)!}))];
+  const next={name:m.name,assets,images:[...decoded.values()],files:stored};close(active);active=next;revision++;
   return {name:next.name,count:next.assets.size};
  }catch(e){for(const image of decoded.values())image.close();throw e}
 }

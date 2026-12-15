@@ -189,3 +189,8 @@ M7加入当前势力面板、年度报告、关联武将出场、跨辅助节点
 `node --experimental-strip-types scripts/verify-private-campaign-browser.mjs /path/to/authorized/config-directory`
 
 自然统一/失败的完整长战役、不同浏览器和实际手机、正式IT发布范围仍待验。性能数据不是FPS，也不是所有设备的承诺。
+
+
+## M8 第四批：本地媒体资源安装
+
+在M9第一批性能基线之上补齐M8表现层资源管理。原有位图包新增战略城池/辅助地点/军团图标键（2D/2.5D）；新增本地音频包3个背景音乐与12个事件音效键、试听及逐键内置回退。两个包各自支持显式安装到本机IndexedDB、启动自动核验恢复、移除安装；失败不覆盖原包，媒体不写入V11或上传。详见 [美术包规范](docs/ART_PACK.md) 与 [音频包规范](docs/SOUND_PACK.md)。正式专属高精美术、外部3D模型/骨骼及实际设备听感/性能仍待后续制作与验收。
