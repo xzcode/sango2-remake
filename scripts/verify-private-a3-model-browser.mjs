@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:net';
+import {setTimeout as delay} from 'node:timers/promises';
+import {loadSource,REQUIRED_INI} from '../src/data/source.ts';
+import {scenarios,startCampaign,cityRoster,encodeCampaign} from '../src/domain/campaign.ts';
+import {planRoute,dispatchArmy,advanceStrategy,prepareEncounter} from '../src/domain/strategy.ts';
+import {battleSnapshot} from '../src/render/battleSnapshot.ts';
+const root=process.argv[2],output=process.argv[3];
+if(!root||!output)throw Error('provide authorized config directory and A3 output directory');
+const bundle=await loadSource(REQUIRED_INI.map(name=>({name,async bytes(){const b=await fs.readFile(path.join(root,name));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}})));
+const plans=[];
+for(const s of scenarios(bundle)){
+ const initial=startCampaign(bundle,s,s.kings.find(k=>k.selectable).id,'a3-plan');
+ const source=s.generals.find(g=>g.sequence==='310');
+ const g=initial.generals.find(g=>g.sourceId===source?.id);
+ const king=s.kings.find(k=>initial.worldId+'/'+k.id===g?.kingId&&k.selectable);
+ if(!g?.cityId||!g.runtime||!king||g.runtime.forceSelected!==2)continue;
+ const from=initial.cities.find(c=>c.id===g.cityId);
+ for(const to of initial.cities.filter(c=>c.ownerId&&c.ownerId!==g.kingId&&s.cities.find(x=>x.id===c.sourceId)?.flags===4&&cityRoster(initial,c.id).some(g=>g.runtime.hp>0))){
+  const p=planRoute(s,from.sourceId,to.sourceId);
+  if(p&&p.cityIds.slice(1,-1).every(id=>!initial.cities.some(c=>c.sourceId===id&&c.ownerId&&c.ownerId!==g.kingId)))plans.push({s,king,from,to,p,source});
+ }
+}
+plans.sort((a,b)=>a.p.weight-b.p.weight);
+assert.ok(plans.length);
+const target=plans[0],s=target.s,wid='a3-zhaoyun-actual';
+let w=startCampaign(bundle,s,target.king.id,wid);
+const env=()=>({worldId:w.worldId,expectedRevision:w.revision,issuerKingId:w.playerKingId});
+const officer=w.generals.find(g=>g.sourceId===target.source.id);
+const from=w.cities.find(c=>c.sourceId===target.from.sourceId),to=w.cities.find(c=>c.sourceId===target.to.sourceId);
+w=dispatchArmy(w,s,{...env(),fromCityId:from.id,destinationCityId:to.id,memberIds:[officer.id],money:0});
+for(let i=0;i<500&&!w.strategy.encounters.length;i++)w=advanceStrategy(w,s,120);
+assert.equal(w.strategy.encounters.length,1);const encounter=w.strategy.encounters[0];assert.equal(encounter.targetId,to.id);
+w=prepareEncounter(w,{...env(),encounterId:encounter.id});
+const prepared=encodeCampaign(w,bundle,s);
+console.log(JSON.stringify({sourcePeriod:s.id,actualStrategicTicks:w.strategy.tick,officerSequence:'310',force:officer.runtime.forceSelected}));
+const probe=createServer();await new Promise((ok,fail)=>{probe.once('error',fail);probe.listen(0,'127.0.0.1',ok)});
+const port=String(probe.address().port);await new Promise(ok=>probe.close(ok));
+const url='http://127.0.0.1:'+port+'/';
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
+let browser;
+try{
+ let ready=false;for(let i=0;i<80;i++){if(server.exitCode!==null)throw Error('preview exited');try{if((await fetch(url)).ok){ready=true;break}}catch{}await delay(200)}assert.ok(ready);
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1440,height:1000}});page.setDefaultTimeout(40000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(url,{waitUntil:'networkidle'});
+ const tab=async name=>{const b=page.locator('[data-workspace-tab="'+name+'"]');if(await b.isVisible()&&await b.isEnabled()&&await b.getAttribute('aria-pressed')!=='true')await b.click()};
+ await page.locator('#source-folder').setInputFiles(root);
+ await page.waitForFunction(()=>!document.querySelector('#campaign-new')?.disabled);
+ await tab('menu');
+ await page.locator('#campaign-import').setInputFiles({name:'prepared.json',mimeType:'application/json',buffer:Buffer.from(prepared)});
+ await page.waitForFunction(()=>!document.querySelector('#battle-prepare')?.hidden&&document.querySelector('#battle-start')?.disabled===false);
+ await page.locator('#quick-settings').click();
+ await page.waitForFunction(()=>!document.querySelector('#model-pack-folder')?.disabled);
+ await page.locator('#model-pack-folder').setInputFiles(path.join(output,'model-pack'));
+ await page.waitForFunction(()=>document.querySelector('#model-pack-status')?.textContent.includes('2 个素材键')||document.querySelector('#model-pack-status')?.textContent.startsWith('导入失败'));
+ assert.match(await page.locator('#model-pack-status').innerText(),/2 个素材键/);
+ assert.equal(await page.locator('#model-pack-badge').innerText(),'会话预览');
+ await page.locator('#settings-close').click();await tab('battle');
+ await page.locator('#battle-general').selectOption(officer.id);
+ await page.locator('#battle-start').click();
+ await page.waitForFunction(()=>!document.querySelector('#battle-active')?.hidden);
+ const save=async()=>{await page.locator('#quick-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);return page.evaluate(()=>JSON.parse(localStorage.getItem('sango2-remake.campaign.v11')).world)};
+ const first=await save(),snap=battleSnapshot(first,s);
+ assert.equal(first.battle.sides[first.battle.playerSide].generalId,officer.id);
+ assert.equal(first.battle.sides[first.battle.playerSide].force,2);
+ const expected=1+Math.min(64,snap.entities.filter(e=>e.kind==='soldier'&&e.forceMask===2&&e.visible!==false).length);
+ assert.ok(expected>1);
+ await page.locator('#render-mode').selectOption('full-3d');
+ await page.waitForFunction(n=>{const c=document.querySelector('#game-canvas');return c?.dataset.ready==='true'&&c.dataset.mode==='full-3d'&&Number(c.dataset.models)===n&&Number(c.dataset.modelPending)===0},expected,{timeout:65000});
+ await page.screenshot({path:path.join(output,'source-battle-preview.jpg'),type:'jpeg',quality:85});
+ assert.deepEqual(await save(),first);
+ // Switch back to the existing billboard mode to verify no external actors remain.
+ await page.locator('#render-mode').selectOption('hybrid-2.5d');
+ await page.waitForFunction(()=>{const c=document.querySelector('#game-canvas');return c?.dataset.ready==='true'&&c.dataset.mode==='hybrid-2.5d'&&Number(c.dataset.models)===0});
+ assert.deepEqual(await save(),first);
+ assert.deepEqual(errors,[]);
+ const result={pass:true,sourcePeriod:s.id,strategicTicks:w.strategy.tick,sourceOfficer:'310',selectedForce:2,battleUnits:snap.entities.length,externalActors:expected,includesZhao:true,previewOnly:true,worldUnchanged:true,scope:'actual source dispatch and march via domain, prepared save imported, battle started via UI'};
+ await fs.writeFile(path.join(output,'source-browser-validation.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
+}finally{await browser?.close();server.kill()}
