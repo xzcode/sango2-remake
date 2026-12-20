@@ -36,3 +36,36 @@ python3 scripts/art/build_a3_modular.py /path/to/private/variant --library /path
 私有工作区 `/home/chatgpt/sango2-research-private/art-production/A3/modular-v02`：rig.json、materials.json、parts/、loadouts.json、model-pack/、ZIP、report.json、assembly-validation.json、browser-validation.json、source-browser-validation.json、实际渲染与战斗截图。v01保留，不公开用户原始配置、已生成私有画稿或未验收素材。
 
 下一步 A3.2：增加可复用体型、脸型和文士服装、剑/关刀/羽扇部件，武器专属动作；完成可用于A4的正式贴图与模型迭代，逐个验证首批四人。先做样板，不启动397人全量3D生产。
+
+## A3.2–A3.3 扩充首批武将试制部件（2026-12-20）
+
+基线594a449（CI成功）。新增 `scripts/art/build_a3_variants.py`，复用既有 human-v1 22节点骨骼、材质与16个部件；新增19个独立蒙皮部件，总计35个。三种新人体断面（宽壮、厚实、清瘦）保留原骨骼位置/握点，属于可替换网格体型，不是三套不同骨骼。新增长髯、统帅、文士三类脸型，头巾、冠帽、文士宽袖长袍、长裙、宽披风、差异化札甲、曲刃关刀、出鞘直剑、独立空鞘与羽扇。原赵云与低面数枪兵GLB、16个旧部件保持不变。曹操的战斗模型采用出鞘剑与腰部空鞘（与A2立绘入鞘姿态有意区分）。不宣称武器或冠服为精确史实复原。
+
+| 资源键 | 顶点 | 三角面 | GLB字节 | 攻击片段 |
+| --- | ---: | ---: | ---: | --- |
+| model.general.310 | 5951 | 8328 | 358372 | SpearThrust |
+| model.general.385 | 6107 | 8620 | 367644 | GlaiveSweep |
+| model.general.220 | 5899 | 8152 | 353824 | SwordCut |
+| model.general.347 | 2961 | 5448 | 196260 | FanGesture |
+| model.troop.2 | 642 | 1036 | 58604 | SpearThrust |
+
+保持Idle/Walk/Hit/Death基础共享片段，按装备模块选择攻击片段；不是独立的施法事件动画，也没有更改伤害、射程、技能或V11。羽扇挥动映射现有attack，不代表改变诸葛亮实际武器/技能规则；人物模型当前为离线装配的固定装备设计，尚未实现战斗中的动态换装。正式动作、手指、衣物碰撞和贴图仍需制作。
+
+### 生成与再组装
+
+```sh
+python3 scripts/art/build_a3_variants.py /path/to/private/a3-v03 --library /path/to/private/a3-v02
+python3 scripts/art/build_a3_variants.py /path/to/private/rebuild --library /path/to/private/a3-v03 --rebuild
+python3 scripts/art/build_a3_variants.py /path/to/private/variant --library /path/to/private/a3-v03 --loadouts /path/to/edited-loadouts.json
+```
+
+保留同槽位唯一性及基础部件、武器/攻击配方相符检查，独立剑鞘只允许直剑配方。以实际已保存的35个部件重新组装五个模型，GLB逐字节相同；切换曹操配方冠帽、甲胄、移除披风并改色生成另一个3945顶点/5756三角面的内部试装，源部件均保持不变，仍为22节点/SwordCut。第三方或原版原始配置均不进入资源生成器。
+
+### 验收结果
+
+- 五个GLB均通过现有inspectGLB和模型包清单约束；四武将稳定身份在五期原始授权来源匹配。ZIP CRC通过，既有两模型SHA256不变。
+- `node --experimental-strip-types scripts/verify-a3-variants-browser.mjs /path/to/private/a3-v03`：在实际Babylon/WebGL渲染器测试场景中导入5键模型包，四武将与枪兵各独立骨骼/动画实例，22节点、五片段、实际蒙皮、内置回退模型隐藏。四武将逐一切换动作，读取实际CPU蒙皮后的装备顶点，长枪、关刀、直剑、羽扇抽检跨度变化小于0.000001个模型单位；攻击顶点均有非零位移，几何有限。曹操直剑握持与空鞘分别使用weapon_R与pelvis骨骼（验证权重，不宣称每个动作均无穿插）。切回2.5D清理、无页面异常。
+- 实际截图为渲染器测试场景，不是自然战役。此次没有逐一重新进行原始剧本战斗或真机FPS测试；A3.1真实赵云出征验证仍保留。没有正式安装候选模型包，也没有重新执行此前81项领域测试（本轮仅离线生成脚本及专项验证脚本）。
+- 角色形状仍是原创程序生成的试制网格，非专业手工建模/高质量UV纹理；现有调色参数不等于正式PBR贴图。文士长裙与袖口、关刀/直剑动作、脸部、披风和腰部遮挡需美术精修。此次4种攻击仅为基本关键帧，不等于已完成A3.4整套动作库。
+
+私有输出 `/home/chatgpt/sango2-research-private/art-production/A3/modular-v03`，保留model-pack/、a3-modular-model-pack.zip、35个parts/、rig.json、loadouts.json、report.json、assembly-validation.json、browser-validation.json与实际渲染截图。下一步A3.4进一步完善分类攻击、施法动画事件衔接及行走/受击/倒地姿态，A3.5正式材质贴图与模型精修；继续复用共享骨骼与现有模型包。不得把4个程序模型称为完成A4正式美术。

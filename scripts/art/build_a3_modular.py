@@ -327,7 +327,9 @@ class GLB:
   j=json.dumps(doc,separators=(',',':'),ensure_ascii=True).encode();j+=b' '*((-len(j))%4)
   total=12+8+len(j)+8+len(self.data);path.parent.mkdir(parents=True,exist_ok=True)
   path.write_bytes(struct.pack('<III',0x46546c67,2,total)+struct.pack('<II',len(j),0x4e4f534a)+j+struct.pack('<II',len(self.data),0x004e4942)+self.data)
-def assemble(loadout,library,path):
+def assemble(loadout,library,path,clips=None,motion_fn=None):
+ clips=CLIPS if clips is None else clips
+ motion_fn=motion if motion_fn is None else motion_fn
  glb=GLB();merged={};part_stats=[]
  # Read independently serialized modules from disk, not regenerated assembly geometry.
  for name in loadout['parts']:
@@ -366,8 +368,8 @@ def assemble(loadout,library,path):
  skin={'name':'human-v1','skeleton':0,'joints':list(range(len(BONES))),'inverseBindMatrices':glb.accessor(inverse,'MAT4')}
  nodes.append({'name':loadout['id']+'-skinned','mesh':0,'skin':0})
  animations=[]
- for clip in CLIPS.values():
-  times,tracks,translation=motion(clip);time=glb.accessor(times,'SCALAR',bounds=True);samplers=[];channels=[]
+ for clip in clips.values():
+  times,tracks,translation=motion_fn(clip);time=glb.accessor(times,'SCALAR',bounds=True);samplers=[];channels=[]
   for bone,angles in tracks.items():
    q=[rotation(*a) for a in angles];assert len(q)==len(times)
    samplers.append({'input':time,'output':glb.accessor(q,'VEC4'),'interpolation':'LINEAR'})
@@ -380,7 +382,7 @@ def assemble(loadout,library,path):
  glb.write(path,doc)
  verts=sum(x['vertices'] for x in part_stats);tris=sum(x['triangles'] for x in part_stats)
  assert verts<12000 and tris<18000 and len(BONES)<48 and len(primitives)<=16
- return {'id':loadout['id'],'key':loadout['key'],'file':str(path.name),'vertices':verts,'triangles':tris,'joints':len(BONES),'weightedJoints':len(used_bones),'materials':len(materials),'clips':list(CLIPS.values()),'parts':part_stats,'bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+ return {'id':loadout['id'],'key':loadout['key'],'file':str(path.name),'vertices':verts,'triangles':tris,'joints':len(BONES),'weightedJoints':len(used_bones),'materials':len(materials),'clips':list(clips.values()),'parts':part_stats,'bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
 def write_json(path,obj):
  path.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
 # Assembly recipes may replace compatible parts without regenerating geometry.
