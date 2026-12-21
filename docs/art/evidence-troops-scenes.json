@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "reviewedOn": "2026-12-21",
+  "purpose": "A5 soldiers, scene and VFX design standards; read-only source research; no generated art or gameplay changes",
+  "status": {
+    "designStandardWritten": true,
+    "assetsCreated": false,
+    "inGameTestPerformed": false,
+    "productionApproved": false,
+    "originalImagesExported": false,
+    "publicationNote": "Asset and runtime status only; design documents are maintained in the project repository."
+  },
+  "originalGdd": {
+    "repository": "xzcode/sango2-research",
+    "commit": "fd62a251fa11f242dbbe588c2a7a55dca574c921",
+    "file": "docs/gdd/delivery/r60_01_original_gdd.md",
+    "blobSha": "bdb24675615f2c74c4c1e42d55944306553f554f",
+    "chapters": [
+      2,
+      3,
+      10,
+      18,
+      19,
+      37,
+      38,
+      54
+    ]
+  },
+  "authorizedPlainIni": {
+    "encoding": "CP950",
+    "hashes": [
+      {
+        "file": "Sango.ini",
+        "sha256": "254c7b0cb2b6c4fc60585e77a26748065bb7fc95d14e88a6c058cf2a089b0d8e"
+      },
+      {
+        "file": "Things.ini",
+        "sha256": "8450c9fb6f142f034271d05d43652b6b5fb066445f2fbfb8974d6b82dcecd7e7"
+      },
+      {
+        "file": "Magic.ini",
+        "sha256": "6d6df229711ec8a4e291277ce598109767294fb84d950a1a2ce6213fe2d2e4b6"
+      }
+    ],
+    "scope": "NAME/SEQUENCE/FORCE, terrain-layer reference counts, ordinary troop animation reference counts and equivalence only; no original sprites/audio or complete source fields published"
+  },
+  "sourceFacts": {
+    "troopMaskCount": 13,
+    "troopMasks": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128,
+      256,
+      512,
+      1024,
+      2048,
+      4096
+    ],
+    "totalForceDeclaration": 11,
+    "totalForceDeclarationInterpretation": "declaration differs from actual 13 item/mask catalog; not used to truncate",
+    "troopNameAliases": {
+      "64": {
+        "item": "武鬥家",
+        "object": "武鬥兵",
+        "normalized": "武斗家",
+        "currentRenderLabel": "武斗兵"
+      }
+    },
+    "ordinaryTroopDefinitionCount": 52,
+    "ordinaryTroopSeries": [
+      {
+        "start": 100,
+        "end": 112,
+        "name": "base",
+        "count": 13
+      },
+      {
+        "start": 120,
+        "end": 132,
+        "name": "red-army-named",
+        "count": 13
+      },
+      {
+        "start": 140,
+        "end": 152,
+        "name": "mounted-named",
+        "count": 13
+      },
+      {
+        "start": 160,
+        "end": 172,
+        "name": "mounted-red-army-named",
+        "count": 13
+      }
+    ],
+    "ordinaryTroopActions": [
+      "WAIT",
+      "WALK",
+      "ATTACK",
+      "WIN",
+      "DEFENSE",
+      "DEATH",
+      "PAIN"
+    ],
+    "animationCountInterpretation": "reference tokens, not decoded image observations, historical milliseconds or current engine frame counts",
+    "terrainCount": 12,
+    "terrainIds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "shipTerrainId": 3,
+    "snowTerrainId": 8,
+    "cityTerrainIds": [
+      0,
+      1,
+      2
+    ],
+    "cityTerrainSizeMappingVerified": false,
+    "strategicNodesPerScenario": {
+      "economicCities": 48,
+      "auxiliaryNodes": 12,
+      "total": 60
+    },
+    "pathRecordCount": 116,
+    "pathMissingNumbers": [
+      47,
+      48
+    ],
+    "sourceMapSize": [
+      1280,
+      960
+    ],
+    "magicCount": 110,
+    "sharedFamilyCount": 44,
+    "wiseCount": 67
+  },
+  "currentImplementation": {
+    "troopFrameCounts": {
+      "idle": 2,
+      "move": 4,
+      "attack": 3,
+      "pain": 2,
+      "dead": 1
+    },
+    "troopKeyTemplate": "unit.troop.<mask>.<action>",
+    "troopKeyHasClassVariant": false,
+    "battleTerrainEnum": [
+      "city",
+      "field"
+    ],
+    "terrainKeys": [
+      "terrain.strategy",
+      "terrain.city",
+      "terrain.field"
+    ],
+    "mapKeys": [
+      "map.city",
+      "map.waypoint",
+      "map.army"
+    ],
+    "effectKeys": "effect.0 + effect.1..44",
+    "effectImageChangesGameplay": false,
+    "longerSoldierRangeMasks": [
+      8,
+      2048
+    ],
+    "longerSoldierRange": 3,
+    "otherSoldierRange": 1,
+    "strategyTransform": {
+      "x": "(sourceX-640)/36",
+      "z": "(480-sourceY)/36"
+    },
+    "battleTransform": {
+      "x": "(gridX-35)*0.56",
+      "z": "(6.5-gridY)*1.35"
+    },
+    "groundSize": [
+      46,
+      30
+    ],
+    "currentTerrainSampling": [
+      1024,
+      768
+    ],
+    "sourceSnapshots": [
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/render/visualProfiles.ts",
+        "blobSha": "38842ebfe4373768e3174832889bf98a00ba295f",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/render/visualProfiles.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/render/battleSnapshot.ts",
+        "blobSha": "c8722d2ead81d416416d30a86c6c17ac47c0f3ea",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/render/battleSnapshot.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "docs/ART_PACK.md",
+        "blobSha": "d991699f25f8774ad4b923611b5d13363fcddd0c",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/docs/ART_PACK.md"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/domain/battle.ts",
+        "blobSha": "079ff4e23d40fdbada1dccdfdb9a41d8138e373d",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/domain/battle.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "docs/m5-skill-coverage.json",
+        "blobSha": "67dc10a682df5fc30bd4f6ed7d9ad83e26b00c48",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/docs/m5-skill-coverage.json"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/render/campaignSnapshot.ts",
+        "blobSha": "ba7e95b7ce321a92845e12e685cc9396cf68e662",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/render/campaignSnapshot.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/render/babylon.ts",
+        "blobSha": "9dbc70c0d3cba1700f3223b8210986c8d41e7060",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/render/babylon.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/render/contracts.ts",
+        "blobSha": "3c898810cf56991b0359ecf3efcaa6df5a075c9b",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/render/contracts.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/render/art.ts",
+        "blobSha": "9a8a3fe714d40723f7d5d7049be04f38247730a7",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/render/art.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/domain/skillBindings.ts",
+        "blobSha": "77d7141a103cdaefa4f5909af4ccca4adf1e8248",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/domain/skillBindings.ts"
+      },
+      {
+        "repository": "xzcode/sango2-remake",
+        "file": "src/domain/skillProfiles.ts",
+        "blobSha": "dafe78bf6f735c6afada45b532c5ebfb94f6a202",
+        "url": "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/src/domain/skillProfiles.ts"
+      }
+    ]
+  },
+  "priorityPresentationCorrections": [
+    {
+      "family": 2,
+      "name": "落月弓",
+      "currentMotif": "blade",
+      "currentExecutor": "projectile",
+      "reason": "blade会误读为刀气，需纠正为弓矢母题"
+    },
+    {
+      "family": 12,
+      "name": "拒陸馬",
+      "currentMotif": "trap",
+      "currentExecutor": "trap",
+      "reason": "当前trap抽象形不足以辨识拒马；立体木叉可能需地面+竖面分层"
+    },
+    {
+      "family": 13,
+      "name": "後伏連兵",
+      "currentMotif": "blade",
+      "currentExecutor": "summon",
+      "reason": "executor=summon但母题blade，必须优先纠偏"
+    },
+    {
+      "family": 28,
+      "name": "八門金鎖",
+      "currentMotif": "ice",
+      "currentExecutor": "freeze",
+      "reason": "ice会误读冰法；freeze执行器代表控制状态，不要求冰块外观"
+    },
+    {
+      "family": 29,
+      "name": "地茅刺",
+      "currentMotif": "stone",
+      "currentExecutor": "burst",
+      "reason": "stone误作岩块；需修正为地茅刺的尖刺母题"
+    },
+    {
+      "family": 33,
+      "name": "突襲石",
+      "currentMotif": "wheel",
+      "currentExecutor": "charge",
+      "reason": "wheel只是转动占位，木轮/石轮材质必须分开"
+    },
+    {
+      "family": 43,
+      "name": "神鬼亂舞",
+      "currentMotif": "clone",
+      "currentExecutor": "duel",
+      "reason": "clone容易等同分身斩；该族应以连击语义区分，人物分身需另核原图"
+    }
+  ],
+  "unresolved": [
+    "Complete original troop-counter matrix and all original troop ranges are not established by this art review.",
+    "Mounted-named source series exists, but all historical imagery and current troopClass mapping are not closed.",
+    "City terrain 0/1/2 size/purpose mapping is not established.",
+    "Original natural A/B terrain and MSK variant selection, weather and seasons are not established.",
+    "Source skill names and current executors do not certify all 110 original presentation timelines.",
+    "All new art remains to be produced and visually/in-game approved."
+  ],
+  "deliveredFiles": [
+    "troop_catalog.csv",
+    "troop_catalog.json",
+    "terrain_catalog.csv",
+    "terrain_catalog.json",
+    "skill_visual_families.csv",
+    "skill_visual_families.json",
+    "TROOPS_SCENES_SKILLS_STANDARD.md",
+    "evidence-troops-scenes.json"
+  ],
+  "validation": {
+    "checked": true,
+    "checks": [
+      "13 unique power-of-two masks",
+      "12 sequential terrain identities",
+      "44 sequential families",
+      "110 unique skill members cover 1..110",
+      "52 ordinary source definitions",
+      "CSV row counts equal JSON counts"
+    ],
+    "artValidationPerformed": false
+  }
+}

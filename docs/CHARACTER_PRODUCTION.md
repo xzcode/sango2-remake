@@ -1,5 +1,7 @@
 # 武将专属美术制作规范与工坊
 
+内容设计入口：[全内容美术设计 v1.0](art/README.md)。142位主要名将（139可制作＋3预留）逐人专属，258位其他实名武将固定复用；随机武将仅有扩展设计合同，尚未接入本工坊。所有人物都要求头像、立绘与动作同一身份母版；下述既有工坊接口和来源资格不变。
+
 ## 制作目标
 
 使用本地授权来源建立稳定的武将身份目录，以Sequence为资源键，跨五个历史剧本复用人物美术。当前冻结配置核验结果：400个独立有编号身份，397个可制作身份、3个锁定身份；5条无编号记录不自动绑定，未发现同编号姓名/类型冲突。工坊拒绝冲突或锁定身份，不能用当前worldId、姓名、猜测编号代替Sequence。实际名册、来源输入和任务JSON由用户在本机生成，不提交公开仓库。
@@ -42,3 +44,4 @@ JSON格式 `sango2-character-production` v1，含sourceFingerprint、kind、task
 
 `npm test`：身份去重/锁定/冲突、文件名/比例、合并共享文件与仅通过项、ZIP CRC32及目录。
 `node --experimental-strip-types scripts/verify-private-character-workshop-browser.mjs /path/to/authorized/config-directory`：使用真实来源身份与自制测试像素图验证导出、批量技术门、人工审核/返工、合并、ZIP、全身立绘显示、安装刷新恢复及游戏存档不变。
+

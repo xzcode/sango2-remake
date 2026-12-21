@@ -1,0 +1,5436 @@
+{
+  "schema": "sango2-major-officer-art-standard-v1",
+  "date": "2026-12-21",
+  "tierClassificationBasis": "本项目原创美术分级决策，不是原版自带稀有度/名将等级；依据五期君主辨识、文武关键人物、后期代表、女性与特殊身份覆盖。",
+  "sourceEvidence": [
+    "https://github.com/xzcode/sango2-research/blob/fd62a251fa11f242dbbe588c2a7a55dca574c921/docs/gdd/delivery/r60_01_original_gdd.md#chapter-03",
+    "https://github.com/xzcode/sango2-research/blob/fd62a251fa11f242dbbe588c2a7a55dca574c921/docs/gdd/delivery/r60_01_original_gdd.md#chapter-10",
+    "https://github.com/xzcode/sango2-remake/blob/119a33349318e5b5ca12e47211d49f9df5aeb3f0/docs/CHARACTER_PRODUCTION.md"
+  ],
+  "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+  "counts": {
+    "numbered": 400,
+    "eligible": 397,
+    "majorDesigns": 142,
+    "majorEligible": 139,
+    "majorReserved": 3,
+    "secondaryNamedEligible": 258
+  },
+  "reference": "A5-STYLE-REF-001",
+  "publicationNote": "不包含原版数值、原INI或原图；逐人设计为原创重制决策，身份来源已私有核对。",
+  "records": [
+    {
+      "sequence": "321",
+      "sourceName": "劉備",
+      "displayName": "刘备",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年修长、长脸温厚、短髯、眉眼沉静",
+      "headHairHelmet": "低文冠束发，双侧垂带",
+      "palette": [
+        "绛紫",
+        "绢白",
+        "旧金"
+      ],
+      "costumeSilhouette": "端正交领长袍配轻札甲，宽袖外袍",
+      "weaponVisualFamily": "DUAL_SWORD",
+      "weaponLabel": "双剑/双短刃",
+      "animationFamily": "DUAL_SWORD",
+      "identitySignature": "长耳轮廓适度、双剑佩挂与宽袖君主剪影",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.321",
+        "illustration": "illustration.321",
+        "battle": [
+          "unit.general.321.idle",
+          "unit.general.321.move",
+          "unit.general.321.attack",
+          "unit.general.321.pain",
+          "unit.general.321.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "385",
+      "sourceName": "關羽",
+      "displayName": "关羽",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高大宽肩、长面、丹色面颊、垂胸长髯",
+      "headHairHelmet": "绿巾低结，额前发际稳定",
+      "palette": [
+        "墨绿",
+        "铁灰",
+        "旧铜金"
+      ],
+      "costumeSilhouette": "深绿战袍覆层甲，肩腰外轮廓沉稳",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "长髯、墨绿袍与宽刃长柄刀三项共同唯一",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.385",
+        "illustration": "illustration.385",
+        "battle": [
+          "unit.general.385.idle",
+          "unit.general.385.move",
+          "unit.general.385.attack",
+          "unit.general.385.pain",
+          "unit.general.385.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "188",
+      "sourceName": "張飛",
+      "displayName": "张飞",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年魁梧厚颈、方脸、浓眉、短硬络腮髯",
+      "headHairHelmet": "黑巾高束，简短硬缨",
+      "palette": [
+        "炭黑",
+        "暗朱",
+        "铁灰"
+      ],
+      "costumeSilhouette": "紧束重札甲、厚护臂，腰身宽壮",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "粗短髯、黑赤重甲和蛇形刃头长矛；杆必须直",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.188",
+        "illustration": "illustration.188",
+        "battle": [
+          "unit.general.188.idle",
+          "unit.general.188.move",
+          "unit.general.188.attack",
+          "unit.general.188.pain",
+          "unit.general.188.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "310",
+      "sourceName": "趙雲",
+      "displayName": "赵云",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年修长健壮、英挺无须脸；依A5原图锁定",
+      "headHairHelmet": "银盔、银白长缨；深发，不换黑缨盔",
+      "palette": [
+        "冷银",
+        "绢白",
+        "蓝",
+        "少量旧金"
+      ],
+      "costumeSilhouette": "银层甲、少量金兽肩、白内袍与蓝披巾；依A5逐部位锁定",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "唯一基准A5-STYLE-REF-001：银盔白长缨、细亮银枪蓝缨；拒用v05",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "locked_reference_requires_single_subject_master",
+      "assetKeys": {
+        "portrait": "portrait.310",
+        "illustration": "illustration.310",
+        "battle": [
+          "unit.general.310.idle",
+          "unit.general.310.move",
+          "unit.general.310.attack",
+          "unit.general.310.pain",
+          "unit.general.310.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "169",
+      "sourceName": "馬超",
+      "displayName": "马超",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年高挑宽肩、长眉深目、无须或极短须",
+      "headHairHelmet": "狮纹盔，较短浅金白缨",
+      "palette": [
+        "暖银",
+        "米白",
+        "暗赭红"
+      ],
+      "costumeSilhouette": "西北骑将式层甲，米白短披，厚皮腰封",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "狮盔与暖白短披；冠形、肩甲、枪缨均须区别赵云",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.169",
+        "illustration": "illustration.169",
+        "battle": [
+          "unit.general.169.idle",
+          "unit.general.169.move",
+          "unit.general.169.attack",
+          "unit.general.169.pain",
+          "unit.general.169.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "271",
+      "sourceName": "黃忠",
+      "displayName": "黄忠",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "老年壮健、宽脸皱纹、长灰髯，背腰挺直",
+      "headHairHelmet": "低盔后缨，灰发外露",
+      "palette": [
+        "旧铜",
+        "灰白",
+        "暗黄褐"
+      ],
+      "costumeSilhouette": "旧甲护胸与皮护臂，背负弓袋",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "灰髯老将、弓袋与弧刃刀；弓为身份道具不自动切射击玩法",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.271",
+        "illustration": "illustration.271",
+        "battle": [
+          "unit.general.271.idle",
+          "unit.general.271.move",
+          "unit.general.271.attack",
+          "unit.general.271.pain",
+          "unit.general.271.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "347",
+      "sourceName": "諸葛亮",
+      "displayName": "诸葛亮",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年清瘦长脸、细长眉、整齐短髯",
+      "headHairHelmet": "纶巾，深发收束",
+      "palette": [
+        "绢白",
+        "墨青",
+        "浅灰蓝"
+      ],
+      "costumeSilhouette": "长袍宽袖、薄层外氅，简洁几何领缘",
+      "weaponVisualFamily": "FAN_COMMAND",
+      "weaponLabel": "羽扇/团扇指挥",
+      "animationFamily": "FAN_COMMAND",
+      "identitySignature": "羽扇、纶巾与白青长袍；扇形/羽数轮廓锁定",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.347",
+        "illustration": "illustration.347",
+        "battle": [
+          "unit.general.347.idle",
+          "unit.general.347.move",
+          "unit.general.347.attack",
+          "unit.general.347.pain",
+          "unit.general.347.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "379",
+      "sourceName": "龐統",
+      "displayName": "庞统",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年矮壮、宽颧、浓眉、疏短髯",
+      "headHairHelmet": "松束布冠，鬓发略散",
+      "palette": [
+        "灰褐",
+        "深紫",
+        "绢白"
+      ],
+      "costumeSilhouette": "宽松旧袍、厚布外披，少甲",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "宽颧疏髯与略松散冠袍；不画成怪诞丑角",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.379",
+        "illustration": "illustration.379",
+        "battle": [
+          "unit.general.379.idle",
+          "unit.general.379.move",
+          "unit.general.379.attack",
+          "unit.general.379.pain",
+          "unit.general.379.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "106",
+      "sourceName": "法正",
+      "displayName": "法正",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年修瘦、窄长眼、锐利眉尾、细髯",
+      "headHairHelmet": "高折文冠，细垂带",
+      "palette": [
+        "墨紫",
+        "灰白",
+        "暗金"
+      ],
+      "costumeSilhouette": "窄身深袍、挺直领缘、轻披",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "锐利眉尾、挺领深紫袍与细柄直剑",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.106",
+        "illustration": "illustration.106",
+        "battle": [
+          "unit.general.106.idle",
+          "unit.general.106.move",
+          "unit.general.106.attack",
+          "unit.general.106.pain",
+          "unit.general.106.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "145",
+      "sourceName": "徐庶",
+      "displayName": "徐庶",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年匀称、清毅长脸、短须",
+      "headHairHelmet": "朴素束巾，后结短尾",
+      "palette": [
+        "灰绿",
+        "褐皮",
+        "米白"
+      ],
+      "costumeSilhouette": "游侠短外袍与轻皮护臂，袍下便行靴",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "朴素游侠文武混合轮廓，单直剑及布书囊",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.145",
+        "illustration": "illustration.145",
+        "battle": [
+          "unit.general.145.idle",
+          "unit.general.145.move",
+          "unit.general.145.attack",
+          "unit.general.145.pain",
+          "unit.general.145.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "113",
+      "sourceName": "姜維",
+      "displayName": "姜维",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年至壮年修长、锐目、短须或无须固定一版",
+      "headHairHelmet": "窄额银铁盔，短白缨",
+      "palette": [
+        "青绿",
+        "铁银",
+        "赭褐"
+      ],
+      "costumeSilhouette": "轻札甲、短披肩与细束腰",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "青绿轻甲、收窄肩线和双手持枪前倾姿态",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.113",
+        "illustration": "illustration.113",
+        "battle": [
+          "unit.general.113.idle",
+          "unit.general.113.move",
+          "unit.general.113.attack",
+          "unit.general.113.pain",
+          "unit.general.113.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "377",
+      "sourceName": "魏延",
+      "displayName": "魏延",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年厚壮、宽额、赤棕面、浓髯",
+      "headHairHelmet": "低铁盔，额上宽护片",
+      "palette": [
+        "暗赤",
+        "黑铁",
+        "旧铜"
+      ],
+      "costumeSilhouette": "厚胸甲、短裙甲与外张肩甲",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "宽额赤棕面和外张肩甲；短髯区别关羽长髯",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.377",
+        "illustration": "illustration.377",
+        "battle": [
+          "unit.general.377.idle",
+          "unit.general.377.move",
+          "unit.general.377.attack",
+          "unit.general.377.pain",
+          "unit.general.377.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "384",
+      "sourceName": "關平",
+      "displayName": "关平",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年高大匀称、方长脸、少须",
+      "headHairHelmet": "绿巾配简洁额甲",
+      "palette": [
+        "浅墨绿",
+        "银灰",
+        "米白"
+      ],
+      "costumeSilhouette": "绿战袍与中札甲，肩饰明显少于关羽",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "青年方脸与窄刃关刀；继承家族绿调不复制父亲长髯",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.384",
+        "illustration": "illustration.384",
+        "battle": [
+          "unit.general.384.idle",
+          "unit.general.384.move",
+          "unit.general.384.attack",
+          "unit.general.384.pain",
+          "unit.general.384.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "388",
+      "sourceName": "關興",
+      "displayName": "关兴",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年修长、剑眉、无须",
+      "headHairHelmet": "小冠盔，细绿缨",
+      "palette": [
+        "青绿",
+        "暗银",
+        "墨黑"
+      ],
+      "costumeSilhouette": "贴体层甲、短绿披，窄腰",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "年轻锐利脸、青绿短披与轻型弧刃长柄刀",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.388",
+        "illustration": "illustration.388",
+        "battle": [
+          "unit.general.388.idle",
+          "unit.general.388.move",
+          "unit.general.388.attack",
+          "unit.general.388.pain",
+          "unit.general.388.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "186",
+      "sourceName": "張苞",
+      "displayName": "张苞",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年宽肩、圆方脸、浓眉无髯",
+      "headHairHelmet": "短硬缨盔，黑布束发",
+      "palette": [
+        "黑铁",
+        "暗红",
+        "灰白"
+      ],
+      "costumeSilhouette": "紧束札甲与圆护肩，手臂结实",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "圆方青年脸、短硬缨与直杆宽刃矛；不复制张飞络腮髯",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.186",
+        "illustration": "illustration.186",
+        "battle": [
+          "unit.general.186.idle",
+          "unit.general.186.move",
+          "unit.general.186.attack",
+          "unit.general.186.pain",
+          "unit.general.186.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "166",
+      "sourceName": "馬岱",
+      "displayName": "马岱",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精干、窄颊、薄须",
+      "headHairHelmet": "包耳轻盔，短赭缨",
+      "palette": [
+        "沙褐",
+        "墨蓝",
+        "铁银"
+      ],
+      "costumeSilhouette": "西北骑行短袍、皮甲拼札甲",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "沙褐短袍和包耳轻盔，枪头短锐",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.166",
+        "illustration": "illustration.166",
+        "battle": [
+          "unit.general.166.idle",
+          "unit.general.166.move",
+          "unit.general.166.attack",
+          "unit.general.166.pain",
+          "unit.general.166.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "029",
+      "sourceName": "王平",
+      "displayName": "王平",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年结实、宽鼻梁、风霜方脸、短髯",
+      "headHairHelmet": "厚布巾加额甲",
+      "palette": [
+        "土褐",
+        "暗绿",
+        "铁灰"
+      ],
+      "costumeSilhouette": "实用步军札甲、护肩不对称但固定",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "风霜方脸、暗绿厚巾与方角盾面",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.029",
+        "illustration": "illustration.029",
+        "battle": [
+          "unit.general.029.idle",
+          "unit.general.029.move",
+          "unit.general.029.attack",
+          "unit.general.029.pain",
+          "unit.general.029.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "301",
+      "sourceName": "廖化",
+      "displayName": "廖化",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年精干、瘦长脸、花白短髯",
+      "headHairHelmet": "旧盔布缠，短后结",
+      "palette": [
+        "灰绿",
+        "旧铁",
+        "深褐"
+      ],
+      "costumeSilhouette": "修补札甲、旧布短披",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "花白短髯和可读的旧甲修补，不画成虚弱老人",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.301",
+        "illustration": "illustration.301",
+        "battle": [
+          "unit.general.301.idle",
+          "unit.general.301.move",
+          "unit.general.301.attack",
+          "unit.general.301.pain",
+          "unit.general.301.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "201",
+      "sourceName": "張翼",
+      "displayName": "张翼",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中高体形、宽颧、整齐八字须",
+      "headHairHelmet": "平顶武冠配颊甲",
+      "palette": [
+        "青灰",
+        "米白",
+        "铜褐"
+      ],
+      "costumeSilhouette": "分段胸甲、整齐短裙甲",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "宽颧八字须与分段胸甲的横向节奏",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.201",
+        "illustration": "illustration.201",
+        "battle": [
+          "unit.general.201.idle",
+          "unit.general.201.move",
+          "unit.general.201.attack",
+          "unit.general.201.pain",
+          "unit.general.201.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "202",
+      "sourceName": "張嶷",
+      "displayName": "张嶷",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精壮、窄眼、短络髯",
+      "headHairHelmet": "织布束巾与薄额甲",
+      "palette": [
+        "灰褐",
+        "青绿",
+        "旧铜"
+      ],
+      "costumeSilhouette": "山地便行短袍、皮札混甲、裹胫",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "裹胫轻装与短络髯，枪杆朴素无名将大缨",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.202",
+        "illustration": "illustration.202",
+        "battle": [
+          "unit.general.202.idle",
+          "unit.general.202.move",
+          "unit.general.202.attack",
+          "unit.general.202.pain",
+          "unit.general.202.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "395",
+      "sourceName": "嚴顏",
+      "displayName": "严颜",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "老年高壮、宽额深纹、银灰长须",
+      "headHairHelmet": "圆顶旧盔，白发鬓",
+      "palette": [
+        "铁灰",
+        "褐红",
+        "灰白"
+      ],
+      "costumeSilhouette": "厚层甲配旧红短袍",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "宽额老将、银灰直须与朴素厚刀，区别黄忠弓袋",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.395",
+        "illustration": "illustration.395",
+        "battle": [
+          "unit.general.395.idle",
+          "unit.general.395.move",
+          "unit.general.395.attack",
+          "unit.general.395.pain",
+          "unit.general.395.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "087",
+      "sourceName": "李嚴",
+      "displayName": "李严",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽厚、圆方脸、整齐髭须",
+      "headHairHelmet": "方整官冠配额甲",
+      "palette": [
+        "深褐",
+        "暗红",
+        "旧金"
+      ],
+      "costumeSilhouette": "官袍覆半甲，腰带与袖口规整",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "官袍半甲的宽厚轮廓与方冠",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.087",
+        "illustration": "illustration.087",
+        "battle": [
+          "unit.general.087.idle",
+          "unit.general.087.move",
+          "unit.general.087.attack",
+          "unit.general.087.pain",
+          "unit.general.087.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "165",
+      "sourceName": "馬良",
+      "displayName": "马良",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年清瘦、温润长脸、短髯",
+      "headHairHelmet": "白缘文巾",
+      "palette": [
+        "灰白",
+        "墨绿",
+        "浅褐"
+      ],
+      "costumeSilhouette": "素雅长袍、细带外披",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "眉部一段白眉为文学识别点，保持克制不荧光",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.165",
+        "illustration": "illustration.165",
+        "battle": [
+          "unit.general.165.idle",
+          "unit.general.165.move",
+          "unit.general.165.attack",
+          "unit.general.165.pain",
+          "unit.general.165.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "170",
+      "sourceName": "馬謖",
+      "displayName": "马谡",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年修长、圆润下颌、无须",
+      "headHairHelmet": "整洁高巾，短垂带",
+      "palette": [
+        "青蓝",
+        "灰白",
+        "褐"
+      ],
+      "costumeSilhouette": "书生袍配轻肩甲",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "年轻圆润脸与书生轻甲；区别马良白眉",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.170",
+        "illustration": "illustration.170",
+        "battle": [
+          "unit.general.170.idle",
+          "unit.general.170.move",
+          "unit.general.170.attack",
+          "unit.general.170.pain",
+          "unit.general.170.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "338",
+      "sourceName": "蔣琬",
+      "displayName": "蒋琬",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽肩中身、圆长脸、短髯",
+      "headHairHelmet": "宽平文冠",
+      "palette": [
+        "深青",
+        "绢白",
+        "暗金"
+      ],
+      "costumeSilhouette": "厚重文官长袍、宽腰带",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "宽平冠与端正宽身文官剪影",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.338",
+        "illustration": "illustration.338",
+        "battle": [
+          "unit.general.338.idle",
+          "unit.general.338.move",
+          "unit.general.338.attack",
+          "unit.general.338.pain",
+          "unit.general.338.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "267",
+      "sourceName": "費褘",
+      "displayName": "费祎",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年修长、细眉、温和短髯",
+      "headHairHelmet": "小梁文冠",
+      "palette": [
+        "浅青灰",
+        "墨蓝",
+        "白"
+      ],
+      "costumeSilhouette": "轻软长袍、薄外氅",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "轻薄青灰外氅与细眉；源名費褘，通称费祎只作显示别名",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.267",
+        "illustration": "illustration.267",
+        "battle": [
+          "unit.general.267.idle",
+          "unit.general.267.move",
+          "unit.general.267.attack",
+          "unit.general.267.pain",
+          "unit.general.267.dead"
+        ]
+      },
+      "aliases": [
+        "费褘",
+        "費褘"
+      ],
+      "editorialNameNote": "源原文为費褘；显示通称费祎。不可据显示别名修改来源身份。"
+    },
+    {
+      "sequence": "283",
+      "sourceName": "董允",
+      "displayName": "董允",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中身、方颔、严正眉目、短须",
+      "headHairHelmet": "低方文冠",
+      "palette": [
+        "墨蓝",
+        "灰白",
+        "旧铜"
+      ],
+      "costumeSilhouette": "窄袖深袍、挺立衣领",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "方颔低冠和墨蓝挺领，区别蒋琬宽袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.283",
+        "illustration": "illustration.283",
+        "battle": [
+          "unit.general.283.idle",
+          "unit.general.283.move",
+          "unit.general.283.attack",
+          "unit.general.283.pain",
+          "unit.general.283.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "353",
+      "sourceName": "鄧芝",
+      "displayName": "邓芝",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年瘦高、细长鼻梁、短髯",
+      "headHairHelmet": "束巾小冠",
+      "palette": [
+        "米白",
+        "灰绿",
+        "深褐"
+      ],
+      "costumeSilhouette": "使者长袍、轻便外披与文书筒",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "使者文书筒与瘦高窄袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.353",
+        "illustration": "illustration.353",
+        "battle": [
+          "unit.general.353.idle",
+          "unit.general.353.move",
+          "unit.general.353.attack",
+          "unit.general.353.pain",
+          "unit.general.353.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "329",
+      "sourceName": "劉禪",
+      "displayName": "刘禅",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年中等偏丰、圆脸、平缓眉形",
+      "headHairHelmet": "小梁冠，朴素珠饰",
+      "palette": [
+        "暖金",
+        "浅绛",
+        "绢白"
+      ],
+      "costumeSilhouette": "正式宽袖君主袍，装饰克制",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "圆脸暖金绛袍与平缓站姿；不幼童化或滑稽化",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.329",
+        "illustration": "illustration.329",
+        "battle": [
+          "unit.general.329.idle",
+          "unit.general.329.move",
+          "unit.general.329.attack",
+          "unit.general.329.pain",
+          "unit.general.329.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "098",
+      "sourceName": "周倉",
+      "displayName": "周仓",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年魁梧、宽脸、浓短髯",
+      "headHairHelmet": "厚黑巾，后结长尾",
+      "palette": [
+        "黑褐",
+        "暗绿",
+        "铁灰"
+      ],
+      "costumeSilhouette": "实用轻甲、粗布上衣与宽腰封",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "宽肩粗布厚巾、粗朴长柄刀；不偷用关羽专属刀纹",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.098",
+        "illustration": "illustration.098",
+        "battle": [
+          "unit.general.098.idle",
+          "unit.general.098.move",
+          "unit.general.098.attack",
+          "unit.general.098.pain",
+          "unit.general.098.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "387",
+      "sourceName": "關鳳",
+      "displayName": "关凤",
+      "designGroup": "蜀汉",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "reserve_not_available",
+      "bodyFaceAge": "成年高挑健壮、英挺长脸",
+      "headHairHelmet": "绿布束高髻，简冠",
+      "palette": [
+        "墨绿",
+        "银灰",
+        "浅白"
+      ],
+      "costumeSilhouette": "完整覆盖的轻札甲、便行裤靴",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "绿髻带与纵向轻甲；源锁定，仅设计预留，姓名不擅改关银屏",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.387",
+        "illustration": "illustration.387",
+        "battle": [
+          "unit.general.387.idle",
+          "unit.general.387.move",
+          "unit.general.387.attack",
+          "unit.general.387.pain",
+          "unit.general.387.dead"
+        ]
+      },
+      "aliases": [],
+      "editorialNameNote": "源名關鳳；不自动等同或改名关银屏。"
+    },
+    {
+      "sequence": "220",
+      "sourceName": "曹操",
+      "displayName": "曹操",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中等紧实、短脸锐眼、修整短髯",
+      "headHairHelmet": "低而宽的正式冠，双垂带",
+      "palette": [
+        "墨黑",
+        "深绛",
+        "旧金"
+      ],
+      "costumeSilhouette": "黑绛大袖外袍与内甲、稳重肩线",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "短脸锐目、黑绛冠袍与单直剑配独立空鞘",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.220",
+        "illustration": "illustration.220",
+        "battle": [
+          "unit.general.220.idle",
+          "unit.general.220.move",
+          "unit.general.220.attack",
+          "unit.general.220.pain",
+          "unit.general.220.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "208",
+      "sourceName": "曹丕",
+      "displayName": "曹丕",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年修长、窄脸、细短髯",
+      "headHairHelmet": "较高梁冠",
+      "palette": [
+        "深紫",
+        "黑",
+        "暗金"
+      ],
+      "costumeSilhouette": "窄身君主长袍，纹饰沿中线",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "高冠窄脸深紫纵纹，区别曹操宽冠短脸",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.208",
+        "illustration": "illustration.208",
+        "battle": [
+          "unit.general.208.idle",
+          "unit.general.208.move",
+          "unit.general.208.attack",
+          "unit.general.208.pain",
+          "unit.general.208.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "222",
+      "sourceName": "曹叡",
+      "displayName": "曹叡",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年中等、清俊圆长脸、短髭",
+      "headHairHelmet": "规整高冠，细冠带",
+      "palette": [
+        "深靛",
+        "绛红",
+        "金"
+      ],
+      "costumeSilhouette": "宽袖宫廷袍、对称边缘纹样",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "深靛绛红对称衣缘与清俊脸",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.222",
+        "illustration": "illustration.222",
+        "battle": [
+          "unit.general.222.idle",
+          "unit.general.222.move",
+          "unit.general.222.attack",
+          "unit.general.222.pain",
+          "unit.general.222.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "218",
+      "sourceName": "曹植",
+      "displayName": "曹植",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年清瘦、柔和长眼、少须",
+      "headHairHelmet": "文巾低冠",
+      "palette": [
+        "浅绛",
+        "米白",
+        "灰紫"
+      ],
+      "costumeSilhouette": "书生宽袖长袍，衣褶柔软",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "书卷与浅绛软袍；不与军师统一羽扇",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.218",
+        "illustration": "illustration.218",
+        "battle": [
+          "unit.general.218.idle",
+          "unit.general.218.move",
+          "unit.general.218.attack",
+          "unit.general.218.pain",
+          "unit.general.218.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "219",
+      "sourceName": "曹彰",
+      "displayName": "曹彰",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年宽壮、方颔、短黄棕须",
+      "headHairHelmet": "重铁盔短赭缨",
+      "palette": [
+        "铁灰",
+        "暗黄",
+        "赭红"
+      ],
+      "costumeSilhouette": "重札甲、厚肩护和短披",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "黄棕短须与厚肩暗黄配色，不能只给曹操换色",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.219",
+        "illustration": "illustration.219",
+        "battle": [
+          "unit.general.219.idle",
+          "unit.general.219.move",
+          "unit.general.219.attack",
+          "unit.general.219.pain",
+          "unit.general.219.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "207",
+      "sourceName": "曹仁",
+      "displayName": "曹仁",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽厚、方脸、粗短髯",
+      "headHairHelmet": "宽护颊重盔",
+      "palette": [
+        "钢灰",
+        "深蓝",
+        "暗金"
+      ],
+      "costumeSilhouette": "重胸札甲、宽层裙甲、矩形护肩",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "矩形护肩与大型矩盾，坚守型厚重轮廓",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.207",
+        "illustration": "illustration.207",
+        "battle": [
+          "unit.general.207.idle",
+          "unit.general.207.move",
+          "unit.general.207.attack",
+          "unit.general.207.pain",
+          "unit.general.207.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "213",
+      "sourceName": "曹洪",
+      "displayName": "曹洪",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年结实、宽颧、卷短髯",
+      "headHairHelmet": "尖顶短缨盔",
+      "palette": [
+        "深红",
+        "黑铁",
+        "铜"
+      ],
+      "costumeSilhouette": "紧身甲袍、斜系皮腰带",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "宽颧卷髯与斜带短披，盾形区别曹仁",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.213",
+        "illustration": "illustration.213",
+        "battle": [
+          "unit.general.213.idle",
+          "unit.general.213.move",
+          "unit.general.213.attack",
+          "unit.general.213.pain",
+          "unit.general.213.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "209",
+      "sourceName": "曹休",
+      "displayName": "曹休",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑、长眉、短须",
+      "headHairHelmet": "轻冠盔，长窄后缨",
+      "palette": [
+        "深蓝",
+        "银灰",
+        "绛"
+      ],
+      "costumeSilhouette": "骑将便行甲、尖窄肩饰",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "长窄后缨与尖窄肩线",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.209",
+        "illustration": "illustration.209",
+        "battle": [
+          "unit.general.209.idle",
+          "unit.general.209.move",
+          "unit.general.209.attack",
+          "unit.general.209.pain",
+          "unit.general.209.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "214",
+      "sourceName": "曹真",
+      "displayName": "曹真",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、宽下颌、整齐短髯",
+      "headHairHelmet": "低圆盔、短红缨",
+      "palette": [
+        "黑铁",
+        "旧铜",
+        "深红"
+      ],
+      "costumeSilhouette": "厚甲配短外袍，宽皮腰封",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "宽下颌低盔与铜护胸",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.214",
+        "illustration": "illustration.214",
+        "battle": [
+          "unit.general.214.idle",
+          "unit.general.214.move",
+          "unit.general.214.attack",
+          "unit.general.214.pain",
+          "unit.general.214.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "217",
+      "sourceName": "曹爽",
+      "displayName": "曹爽",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年偏丰、圆方脸、细短须",
+      "headHairHelmet": "装饰方冠",
+      "palette": [
+        "深紫",
+        "暗金",
+        "米白"
+      ],
+      "costumeSilhouette": "锦边官袍覆轻甲",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "偏丰体形、紫金锦边与方冠；保持真实成人比例",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.217",
+        "illustration": "illustration.217",
+        "battle": [
+          "unit.general.217.idle",
+          "unit.general.217.move",
+          "unit.general.217.attack",
+          "unit.general.217.pain",
+          "unit.general.217.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "126",
+      "sourceName": "夏侯惇",
+      "displayName": "夏侯惇",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、方脸、单眼以布罩或闭目固定",
+      "headHairHelmet": "硬边护额盔，短黑缨",
+      "palette": [
+        "铁灰",
+        "暗蓝",
+        "深红"
+      ],
+      "costumeSilhouette": "厚肩札甲、重护臂",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "固定单眼侧别与方肩轮廓，镜像策略须明示不可画面变伤侧",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.126",
+        "illustration": "illustration.126",
+        "battle": [
+          "unit.general.126.idle",
+          "unit.general.126.move",
+          "unit.general.126.attack",
+          "unit.general.126.pain",
+          "unit.general.126.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "127",
+      "sourceName": "夏侯淵",
+      "displayName": "夏侯渊",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精壮、瘦方脸、短髯",
+      "headHairHelmet": "收窄轻盔，短红缨",
+      "palette": [
+        "暗蓝",
+        "褐皮",
+        "银灰"
+      ],
+      "costumeSilhouette": "紧凑骑射甲、弓袋和轻护肩",
+      "weaponVisualFamily": "RANGED_BOW",
+      "weaponLabel": "弓",
+      "animationFamily": "RANGED_BOW",
+      "identitySignature": "短红缨轻装与反曲弓；弓动作仅视觉族，不宣称新增射程",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.127",
+        "illustration": "illustration.127",
+        "battle": [
+          "unit.general.127.idle",
+          "unit.general.127.move",
+          "unit.general.127.attack",
+          "unit.general.127.pain",
+          "unit.general.127.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "130",
+      "sourceName": "夏侯霸",
+      "displayName": "夏侯霸",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、宽颧、短须",
+      "headHairHelmet": "包耳轻盔",
+      "palette": [
+        "冷铁",
+        "灰紫",
+        "白"
+      ],
+      "costumeSilhouette": "贴体层甲、短披与长护胫",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "灰紫短披与长护胫；归组不锁其战役投靠归属",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.130",
+        "illustration": "illustration.130",
+        "battle": [
+          "unit.general.130.idle",
+          "unit.general.130.move",
+          "unit.general.130.attack",
+          "unit.general.130.pain",
+          "unit.general.130.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "199",
+      "sourceName": "張遼",
+      "displayName": "张辽",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年修长壮实、长脸、利眉细髯",
+      "headHairHelmet": "青铁冠盔，短侧护",
+      "palette": [
+        "青黑",
+        "冷银",
+        "暗红"
+      ],
+      "costumeSilhouette": "长短层叠战袍与贴体肩甲",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "长脸利眉、青黑纵线战袍与单长柄刃",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.199",
+        "illustration": "illustration.199",
+        "battle": [
+          "unit.general.199.idle",
+          "unit.general.199.move",
+          "unit.general.199.attack",
+          "unit.general.199.pain",
+          "unit.general.199.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "144",
+      "sourceName": "徐晃",
+      "displayName": "徐晃",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽肩、方脸、浓短髯",
+      "headHairHelmet": "白巾配低铁额甲",
+      "palette": [
+        "灰白",
+        "黑铁",
+        "铜褐"
+      ],
+      "costumeSilhouette": "布巾步军甲、厚臂护",
+      "weaponVisualFamily": "HEAVY_AXE",
+      "weaponLabel": "重斧",
+      "animationFamily": "HEAVY_AXE",
+      "identitySignature": "白巾与大斧外轮廓；斧柄全动作尺寸固定",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.144",
+        "illustration": "illustration.144",
+        "battle": [
+          "unit.general.144.idle",
+          "unit.general.144.move",
+          "unit.general.144.attack",
+          "unit.general.144.pain",
+          "unit.general.144.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "187",
+      "sourceName": "張郃",
+      "displayName": "张郃",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年修长、窄脸、长眉整髭",
+      "headHairHelmet": "高而窄的铁冠盔",
+      "palette": [
+        "深紫",
+        "钢灰",
+        "白"
+      ],
+      "costumeSilhouette": "修长层甲、长腰垂片",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "窄高冠盔、长腰甲片与灵活枪姿",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.187",
+        "illustration": "illustration.187",
+        "battle": [
+          "unit.general.187.idle",
+          "unit.general.187.move",
+          "unit.general.187.attack",
+          "unit.general.187.pain",
+          "unit.general.187.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "004",
+      "sourceName": "于禁",
+      "displayName": "于禁",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中等结实、方长脸、平直短髯",
+      "headHairHelmet": "低方盔，短缨",
+      "palette": [
+        "深蓝",
+        "铁灰",
+        "褐"
+      ],
+      "costumeSilhouette": "严整步军甲、成排皮扣",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "方整甲扣与平直短髯，纪律感而非冷脸复制",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.004",
+        "illustration": "illustration.004",
+        "battle": [
+          "unit.general.004.idle",
+          "unit.general.004.move",
+          "unit.general.004.attack",
+          "unit.general.004.pain",
+          "unit.general.004.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "333",
+      "sourceName": "樂進",
+      "displayName": "乐进",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年短壮、宽颔、短髯",
+      "headHairHelmet": "短圆盔，低缨",
+      "palette": [
+        "暗赤",
+        "钢灰",
+        "黑"
+      ],
+      "costumeSilhouette": "紧凑短甲、宽护腕",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "短壮体态、短圆盔与前压步姿",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.333",
+        "illustration": "illustration.333",
+        "battle": [
+          "unit.general.333.idle",
+          "unit.general.333.move",
+          "unit.general.333.attack",
+          "unit.general.333.pain",
+          "unit.general.333.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "095",
+      "sourceName": "典韋",
+      "displayName": "典韦",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年极宽肩、方颌、浓眉络腮髯",
+      "headHairHelmet": "厚布巾或低护额固定一版",
+      "palette": [
+        "黑铁",
+        "灰褐",
+        "暗赤"
+      ],
+      "costumeSilhouette": "厚护胸、护臂、实用皮札甲",
+      "weaponVisualFamily": "TWIN_JI",
+      "weaponLabel": "双短戟",
+      "animationFamily": "TWIN_JI",
+      "identitySignature": "双短戟、宽肩低重心和络腮髯，不画超人巨体",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.095",
+        "illustration": "illustration.095",
+        "battle": [
+          "unit.general.095.idle",
+          "unit.general.095.move",
+          "unit.general.095.attack",
+          "unit.general.095.pain",
+          "unit.general.095.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "229",
+      "sourceName": "許褚",
+      "displayName": "许褚",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年厚壮圆肩、圆方脸、短硬髯",
+      "headHairHelmet": "低盔厚缘",
+      "palette": [
+        "土黄褐",
+        "铁灰",
+        "黑"
+      ],
+      "costumeSilhouette": "宽胸重甲、厚皮腰封，完整防护",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "厚壮圆肩与宽胸土黄甲，区别典韦双戟",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.229",
+        "illustration": "illustration.229",
+        "battle": [
+          "unit.general.229.idle",
+          "unit.general.229.move",
+          "unit.general.229.attack",
+          "unit.general.229.pain",
+          "unit.general.229.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "080",
+      "sourceName": "李典",
+      "displayName": "李典",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中高、清瘦方脸、细须",
+      "headHairHelmet": "低冠盔、短蓝缨",
+      "palette": [
+        "青灰",
+        "米白",
+        "旧铜"
+      ],
+      "costumeSilhouette": "轻甲外短袍，护肩小",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "清瘦方脸与文武兼具的青灰短袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.080",
+        "illustration": "illustration.080",
+        "battle": [
+          "unit.general.080.idle",
+          "unit.general.080.move",
+          "unit.general.080.attack",
+          "unit.general.080.pain",
+          "unit.general.080.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "020",
+      "sourceName": "文聘",
+      "displayName": "文聘",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、宽鼻梁、浓短髯",
+      "headHairHelmet": "宽额铁盔",
+      "palette": [
+        "深青",
+        "铜褐",
+        "灰白"
+      ],
+      "costumeSilhouette": "厚甲配水纹边布袍",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "宽额铁盔和深青厚甲，长枪构图沉稳",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.020",
+        "illustration": "illustration.020",
+        "battle": [
+          "unit.general.020.idle",
+          "unit.general.020.move",
+          "unit.general.020.attack",
+          "unit.general.020.pain",
+          "unit.general.020.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "381",
+      "sourceName": "龐德",
+      "displayName": "庞德",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高大、锐目、刚硬短髯",
+      "headHairHelmet": "包耳盔，白缨",
+      "palette": [
+        "灰白",
+        "冷铁",
+        "深褐"
+      ],
+      "costumeSilhouette": "西北骑将甲、白短披与厚皮护腕",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "白缨白短披与刚硬短髯；区别马超无须狮盔",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.381",
+        "illustration": "illustration.381",
+        "battle": [
+          "unit.general.381.idle",
+          "unit.general.381.move",
+          "unit.general.381.attack",
+          "unit.general.381.pain",
+          "unit.general.381.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "303",
+      "sourceName": "滿寵",
+      "displayName": "满宠",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精干、窄眼方颔、细髯",
+      "headHairHelmet": "低文冠加额护",
+      "palette": [
+        "墨青",
+        "褐黑",
+        "灰白"
+      ],
+      "costumeSilhouette": "官袍覆半甲、硬挺袖口",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "官袍半甲与窄眼方颔的执法官剪影",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.303",
+        "illustration": "illustration.303",
+        "battle": [
+          "unit.general.303.idle",
+          "unit.general.303.move",
+          "unit.general.303.attack",
+          "unit.general.303.pain",
+          "unit.general.303.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "163",
+      "sourceName": "郝昭",
+      "displayName": "郝昭",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年壮实、方脸、短络髯",
+      "headHairHelmet": "坚固平顶盔",
+      "palette": [
+        "土灰",
+        "铁黑",
+        "赭"
+      ],
+      "costumeSilhouette": "厚守城甲、宽护腕、短披",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "土灰厚甲与城垛式简几何盾纹，非永久城防特效",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.163",
+        "illustration": "illustration.163",
+        "battle": [
+          "unit.general.163.idle",
+          "unit.general.163.move",
+          "unit.general.163.attack",
+          "unit.general.163.pain",
+          "unit.general.163.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "233",
+      "sourceName": "郭嘉",
+      "displayName": "郭嘉",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年清瘦、细眉、清俊长脸、少须",
+      "headHairHelmet": "松束小巾",
+      "palette": [
+        "灰蓝",
+        "绢白",
+        "墨"
+      ],
+      "costumeSilhouette": "宽松薄外袍，腰带简洁",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "清瘦灰蓝袍与松巾；不以病弱特效替代脸型设计",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.233",
+        "illustration": "illustration.233",
+        "battle": [
+          "unit.general.233.idle",
+          "unit.general.233.move",
+          "unit.general.233.attack",
+          "unit.general.233.pain",
+          "unit.general.233.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "155",
+      "sourceName": "荀彧",
+      "displayName": "荀彧",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年修长、端正长脸、细整髯",
+      "headHairHelmet": "高文冠、对称垂带",
+      "palette": [
+        "深青",
+        "米白",
+        "少量金"
+      ],
+      "costumeSilhouette": "精洁礼袍、规整领袖、佩香囊",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "高文冠礼袍与端正文雅面孔",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.155",
+        "illustration": "illustration.155",
+        "battle": [
+          "unit.general.155.idle",
+          "unit.general.155.move",
+          "unit.general.155.attack",
+          "unit.general.155.pain",
+          "unit.general.155.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "154",
+      "sourceName": "荀攸",
+      "displayName": "荀攸",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中等、宽额沉静眼、短髯",
+      "headHairHelmet": "低梁文冠",
+      "palette": [
+        "灰紫",
+        "墨青",
+        "白"
+      ],
+      "costumeSilhouette": "厚布文袍、低调外氅",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "宽额低冠与灰紫厚袍，明确区别荀彧高冠",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.154",
+        "illustration": "illustration.154",
+        "battle": [
+          "unit.general.154.idle",
+          "unit.general.154.move",
+          "unit.general.154.attack",
+          "unit.general.154.pain",
+          "unit.general.154.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "295",
+      "sourceName": "賈詡",
+      "displayName": "贾诩",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年清瘦、深眼窝、细长灰须",
+      "headHairHelmet": "收口黑巾",
+      "palette": [
+        "墨黑",
+        "灰紫",
+        "褐"
+      ],
+      "costumeSilhouette": "素深袍、短外披、袖口窄",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "深眼窝、细长灰须和紧收黑巾；不用邪术化造型",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.295",
+        "illustration": "illustration.295",
+        "battle": [
+          "unit.general.295.idle",
+          "unit.general.295.move",
+          "unit.general.295.attack",
+          "unit.general.295.pain",
+          "unit.general.295.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "259",
+      "sourceName": "程昱",
+      "displayName": "程昱",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高瘦、长额、灰白短髯",
+      "headHairHelmet": "高窄冠",
+      "palette": [
+        "灰褐",
+        "暗青",
+        "白"
+      ],
+      "costumeSilhouette": "长直袍摆、窄腰束带",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "高瘦长额与长直袍摆，区别贾诩低黑巾",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.259",
+        "illustration": "illustration.259",
+        "battle": [
+          "unit.general.259.idle",
+          "unit.general.259.move",
+          "unit.general.259.attack",
+          "unit.general.259.pain",
+          "unit.general.259.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "328",
+      "sourceName": "劉曄",
+      "displayName": "刘晔",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年匀称、细长脸、短髭",
+      "headHairHelmet": "简洁文冠",
+      "palette": [
+        "灰绿",
+        "米白",
+        "深褐"
+      ],
+      "costumeSilhouette": "短外氅、利落文袍，文书囊",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "利落短氅与卷轴几何轮廓，不凭空添加机械武器",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.328",
+        "illustration": "illustration.328",
+        "battle": [
+          "unit.general.328.idle",
+          "unit.general.328.move",
+          "unit.general.328.attack",
+          "unit.general.328.pain",
+          "unit.general.328.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "241",
+      "sourceName": "陳群",
+      "displayName": "陈群",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中等、方长脸、端正短髯",
+      "headHairHelmet": "宽梁冠",
+      "palette": [
+        "深蓝",
+        "灰白",
+        "旧金"
+      ],
+      "costumeSilhouette": "正式宽袖官袍，边纹成组",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "宽梁冠和蓝灰规整官袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.241",
+        "illustration": "illustration.241",
+        "battle": [
+          "unit.general.241.idle",
+          "unit.general.241.move",
+          "unit.general.241.attack",
+          "unit.general.241.pain",
+          "unit.general.241.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "045",
+      "sourceName": "司馬懿",
+      "displayName": "司马懿",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年修长、狭长眼、深纹长脸、整齐灰髯",
+      "headHairHelmet": "高黑冠，垂带窄",
+      "palette": [
+        "墨黑",
+        "冷灰",
+        "暗紫"
+      ],
+      "costumeSilhouette": "直肩宽袖深袍、外氅长度固定",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "狭长眼与高黑冠、冷灰黑紫长袍；不画怪物爪手",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.045",
+        "illustration": "illustration.045",
+        "battle": [
+          "unit.general.045.idle",
+          "unit.general.045.move",
+          "unit.general.045.attack",
+          "unit.general.045.pain",
+          "unit.general.045.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "043",
+      "sourceName": "司馬師",
+      "displayName": "司马师",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑、冷峻长脸、短髯",
+      "headHairHelmet": "高窄冠配轻额甲",
+      "palette": [
+        "黑",
+        "深蓝",
+        "银"
+      ],
+      "costumeSilhouette": "文武混合层甲长袍",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "高窄冠、斜眉与黑蓝半甲；眼疾表现需单独锁定",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.043",
+        "illustration": "illustration.043",
+        "battle": [
+          "unit.general.043.idle",
+          "unit.general.043.move",
+          "unit.general.043.attack",
+          "unit.general.043.pain",
+          "unit.general.043.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "042",
+      "sourceName": "司馬昭",
+      "displayName": "司马昭",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽肩、方长脸、整齐短髯",
+      "headHairHelmet": "较宽高冠",
+      "palette": [
+        "深紫",
+        "黑铁",
+        "铜金"
+      ],
+      "costumeSilhouette": "宽肩甲袍与整齐短披",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "宽高冠紫铜甲袍；区别司马师窄蓝剪影",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.042",
+        "illustration": "illustration.042",
+        "battle": [
+          "unit.general.042.idle",
+          "unit.general.042.move",
+          "unit.general.042.attack",
+          "unit.general.042.pain",
+          "unit.general.042.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "041",
+      "sourceName": "司馬炎",
+      "displayName": "司马炎",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年高大中身、宽额、短髯",
+      "headHairHelmet": "正式梁冠",
+      "palette": [
+        "暗金",
+        "深绛",
+        "墨黑"
+      ],
+      "costumeSilhouette": "宽袖君主袍，窄幅云纹",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "宽额暗金绛袍，冠形区别曹氏君主",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.041",
+        "illustration": "illustration.041",
+        "battle": [
+          "unit.general.041.idle",
+          "unit.general.041.move",
+          "unit.general.041.attack",
+          "unit.general.041.pain",
+          "unit.general.041.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "351",
+      "sourceName": "鄧艾",
+      "displayName": "邓艾",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精瘦、风霜长脸、短硬髯",
+      "headHairHelmet": "低额轻盔、短巾尾",
+      "palette": [
+        "山灰",
+        "铁银",
+        "暗绿"
+      ],
+      "costumeSilhouette": "山地轻甲、短披、绑腿护胫",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "山灰短披和紧凑翻山便行轮廓",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.351",
+        "illustration": "illustration.351",
+        "battle": [
+          "unit.general.351.idle",
+          "unit.general.351.move",
+          "unit.general.351.attack",
+          "unit.general.351.pain",
+          "unit.general.351.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "365",
+      "sourceName": "鍾會",
+      "displayName": "钟会",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年修长、俊秀窄脸、无须或短髭固定",
+      "headHairHelmet": "文冠与轻盔混合的高冠",
+      "palette": [
+        "灰白",
+        "深紫",
+        "冷银"
+      ],
+      "costumeSilhouette": "精制半甲、长文袍内层",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "俊秀高冠、白紫精制半甲与细直剑",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.365",
+        "illustration": "illustration.365",
+        "battle": [
+          "unit.general.365.idle",
+          "unit.general.365.move",
+          "unit.general.365.attack",
+          "unit.general.365.pain",
+          "unit.general.365.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "238",
+      "sourceName": "陳泰",
+      "displayName": "陈泰",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑、宽额、短髯",
+      "headHairHelmet": "中等梁冠配额甲",
+      "palette": [
+        "墨绿",
+        "银灰",
+        "褐"
+      ],
+      "costumeSilhouette": "文武半甲、短外氅",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "墨绿短氅和宽额中梁冠",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.238",
+        "illustration": "illustration.238",
+        "battle": [
+          "unit.general.238.idle",
+          "unit.general.238.move",
+          "unit.general.238.attack",
+          "unit.general.238.pain",
+          "unit.general.238.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "021",
+      "sourceName": "文鴦",
+      "displayName": "文鸯",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年高大健壮、锐眉、无须",
+      "headHairHelmet": "银铁高盔、白短缨",
+      "palette": [
+        "冷银",
+        "暗蓝",
+        "白"
+      ],
+      "costumeSilhouette": "轻捷层甲、短蓝披、窄腰",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "锐眉白短缨与窄腰敏捷轮廓，区别赵云长白缨蓝巾",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.021",
+        "illustration": "illustration.021",
+        "battle": [
+          "unit.general.021.idle",
+          "unit.general.021.move",
+          "unit.general.021.attack",
+          "unit.general.021.pain",
+          "unit.general.021.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "038",
+      "sourceName": "王濬",
+      "displayName": "王濬",
+      "designGroup": "魏晋",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高瘦、长须、额纹",
+      "headHairHelmet": "低文武冠",
+      "palette": [
+        "海青",
+        "灰白",
+        "铜"
+      ],
+      "costumeSilhouette": "长袍配轻甲、水纹边饰，完整鞋靴",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "海青水纹长袍与长须；王浚为显示别名不改Sequence",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.038",
+        "illustration": "illustration.038",
+        "battle": [
+          "unit.general.038.idle",
+          "unit.general.038.move",
+          "unit.general.038.attack",
+          "unit.general.038.pain",
+          "unit.general.038.dead"
+        ]
+      },
+      "aliases": [
+        "王浚"
+      ],
+      "editorialNameNote": "源原文王濬保持，王浚作为检索别名。"
+    },
+    {
+      "sequence": "135",
+      "sourceName": "孫堅",
+      "displayName": "孙坚",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年健壮、方脸、短髯",
+      "headHairHelmet": "低铁盔，短红缨",
+      "palette": [
+        "暗红",
+        "铁灰",
+        "旧铜"
+      ],
+      "costumeSilhouette": "硬朗层甲、短战袍与宽护肩",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "硬朗方脸红缨与江东君主甲；虎纹只作原创纹饰",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.135",
+        "illustration": "illustration.135",
+        "battle": [
+          "unit.general.135.idle",
+          "unit.general.135.move",
+          "unit.general.135.attack",
+          "unit.general.135.pain",
+          "unit.general.135.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "139",
+      "sourceName": "孫策",
+      "displayName": "孙策",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年高挑健壮、明朗剑眉、无须",
+      "headHairHelmet": "银铜轻盔、短赤缨",
+      "palette": [
+        "赤铜",
+        "米白",
+        "深红"
+      ],
+      "costumeSilhouette": "轻快层甲、短披、露出清晰腰线",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "无须青年赤铜轻甲，区别孙坚宽肩短髯",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.139",
+        "illustration": "illustration.139",
+        "battle": [
+          "unit.general.139.idle",
+          "unit.general.139.move",
+          "unit.general.139.attack",
+          "unit.general.139.pain",
+          "unit.general.139.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "143",
+      "sourceName": "孫權",
+      "displayName": "孙权",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中等宽肩、方长脸、整齐短髯",
+      "headHairHelmet": "低而外展的君主冠",
+      "palette": [
+        "深绛",
+        "墨青",
+        "旧金"
+      ],
+      "costumeSilhouette": "江东君主袍配精甲，肩饰克制",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "深绛墨青双层袍与外展冠；紫髯碧眼仅文学演绎，不夸张荧光",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.143",
+        "illustration": "illustration.143",
+        "battle": [
+          "unit.general.143.idle",
+          "unit.general.143.move",
+          "unit.general.143.attack",
+          "unit.general.143.pain",
+          "unit.general.143.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "138",
+      "sourceName": "孫皓",
+      "displayName": "孙皓",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年中身偏丰、窄眼、细髯",
+      "headHairHelmet": "高而密的梁冠",
+      "palette": [
+        "深紫",
+        "绛",
+        "暗金"
+      ],
+      "costumeSilhouette": "华整君主长袍，纹样精而不堆满",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "高密梁冠紫绛袍；不预设反派怪相",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.138",
+        "illustration": "illustration.138",
+        "battle": [
+          "unit.general.138.idle",
+          "unit.general.138.move",
+          "unit.general.138.attack",
+          "unit.general.138.pain",
+          "unit.general.138.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "100",
+      "sourceName": "周瑜",
+      "displayName": "周瑜",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年至壮年修长、俊朗长脸、无须或细髭固定",
+      "headHairHelmet": "雅致冠盔，短红缨",
+      "palette": [
+        "绢白",
+        "绛红",
+        "银"
+      ],
+      "costumeSilhouette": "白袍轻甲、红短披与整齐护肩",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "白红轻甲、雅冠与修长英俊面孔；不用诸葛羽扇",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.100",
+        "illustration": "illustration.100",
+        "battle": [
+          "unit.general.100.idle",
+          "unit.general.100.move",
+          "unit.general.100.attack",
+          "unit.general.100.pain",
+          "unit.general.100.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "356",
+      "sourceName": "魯肅",
+      "displayName": "鲁肃",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽厚、圆长脸、浓而整短髯",
+      "headHairHelmet": "宽布文巾",
+      "palette": [
+        "土褐",
+        "灰蓝",
+        "米白"
+      ],
+      "costumeSilhouette": "厚布宽袍、简腰带",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "宽厚体态、圆长脸与土褐宽巾",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.356",
+        "illustration": "illustration.356",
+        "battle": [
+          "unit.general.356.idle",
+          "unit.general.356.move",
+          "unit.general.356.attack",
+          "unit.general.356.pain",
+          "unit.general.356.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "076",
+      "sourceName": "呂蒙",
+      "displayName": "吕蒙",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精壮、方脸、短髯",
+      "headHairHelmet": "短冠盔，额线平直",
+      "palette": [
+        "深青",
+        "铁灰",
+        "暗红"
+      ],
+      "costumeSilhouette": "半甲外袍、便行短摆",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "平直冠额和青灰短摆半甲，体现文武兼备",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.076",
+        "illustration": "illustration.076",
+        "battle": [
+          "unit.general.076.idle",
+          "unit.general.076.move",
+          "unit.general.076.attack",
+          "unit.general.076.pain",
+          "unit.general.076.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "247",
+      "sourceName": "陸遜",
+      "displayName": "陆逊",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年修长清俊、柔长眉、无须",
+      "headHairHelmet": "束发文冠，细短垂带",
+      "palette": [
+        "米白",
+        "青蓝",
+        "旧金"
+      ],
+      "costumeSilhouette": "轻袍半甲、长细腰带",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "米白青蓝文武轻装、无须长眉；不要少年儿童化",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.247",
+        "illustration": "illustration.247",
+        "battle": [
+          "unit.general.247.idle",
+          "unit.general.247.move",
+          "unit.general.247.attack",
+          "unit.general.247.pain",
+          "unit.general.247.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "245",
+      "sourceName": "陸抗",
+      "displayName": "陆抗",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑、方长脸、短须",
+      "headHairHelmet": "轻冠盔、短青缨",
+      "palette": [
+        "深青",
+        "银灰",
+        "白"
+      ],
+      "costumeSilhouette": "青色甲袍、稍宽肩护",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "更成熟的方长脸与青色宽肩，避免陆逊同脸换色",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.245",
+        "illustration": "illustration.245",
+        "battle": [
+          "unit.general.245.idle",
+          "unit.general.245.move",
+          "unit.general.245.attack",
+          "unit.general.245.pain",
+          "unit.general.245.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "048",
+      "sourceName": "甘寧",
+      "displayName": "甘宁",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精健、宽颧、短髭",
+      "headHairHelmet": "束巾短结，发带可见",
+      "palette": [
+        "靛蓝",
+        "绛红",
+        "铜金"
+      ],
+      "costumeSilhouette": "锦边短袍、轻皮札甲、腰铃少量固定",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "腰铃、锦边短袍与锐利宽颧；不堆成海盗服",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.048",
+        "illustration": "illustration.048",
+        "battle": [
+          "unit.general.048.idle",
+          "unit.general.048.move",
+          "unit.general.048.attack",
+          "unit.general.048.pain",
+          "unit.general.048.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "016",
+      "sourceName": "太史慈",
+      "displayName": "太史慈",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、长脸、短髯",
+      "headHairHelmet": "铁冠盔、长窄赤缨",
+      "palette": [
+        "青灰",
+        "米白",
+        "赤"
+      ],
+      "costumeSilhouette": "层甲与长护腕、背弓袋",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "长脸长赤缨与弓袋、长枪并存但主动作固定",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.016",
+        "illustration": "illustration.016",
+        "battle": [
+          "unit.general.016.idle",
+          "unit.general.016.move",
+          "unit.general.016.attack",
+          "unit.general.016.pain",
+          "unit.general.016.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "099",
+      "sourceName": "周泰",
+      "displayName": "周泰",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽壮、方脸、可读旧疤、短髯",
+      "headHairHelmet": "低盔带颊护",
+      "palette": [
+        "铁黑",
+        "灰褐",
+        "暗红"
+      ],
+      "costumeSilhouette": "厚护胸和实用短袍，疤痕只在露出部位",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "固定少量旧疤位置、厚护胸与低盔，镜像不得伪换伤侧",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.099",
+        "illustration": "illustration.099",
+        "battle": [
+          "unit.general.099.idle",
+          "unit.general.099.move",
+          "unit.general.099.attack",
+          "unit.general.099.pain",
+          "unit.general.099.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "273",
+      "sourceName": "黃蓋",
+      "displayName": "黄盖",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年强壮、宽脸、灰须",
+      "headHairHelmet": "圆低盔、短赭缨",
+      "palette": [
+        "铜褐",
+        "暗红",
+        "铁灰"
+      ],
+      "costumeSilhouette": "旧铜甲、短重披与宽臂护",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "灰须铜甲宽臂护，沉稳老将动作节奏",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.273",
+        "illustration": "illustration.273",
+        "battle": [
+          "unit.general.273.idle",
+          "unit.general.273.move",
+          "unit.general.273.attack",
+          "unit.general.273.pain",
+          "unit.general.273.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "260",
+      "sourceName": "程普",
+      "displayName": "程普",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高壮、长脸、灰髯",
+      "headHairHelmet": "窄铁盔、白短缨",
+      "palette": [
+        "青黑",
+        "钢灰",
+        "白"
+      ],
+      "costumeSilhouette": "规整层甲、长腰垂片",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "窄盔长脸与青黑规整甲，区别黄盖铜甲宽脸",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.260",
+        "illustration": "illustration.260",
+        "battle": [
+          "unit.general.260.idle",
+          "unit.general.260.move",
+          "unit.general.260.attack",
+          "unit.general.260.pain",
+          "unit.general.260.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "371",
+      "sourceName": "韓當",
+      "displayName": "韩当",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年结实、方颔、浓短髯",
+      "headHairHelmet": "低铁盔、短黑缨",
+      "palette": [
+        "深褐",
+        "暗赤",
+        "铁灰"
+      ],
+      "costumeSilhouette": "弓手护臂、轻甲与背弓袋",
+      "weaponVisualFamily": "RANGED_BOW",
+      "weaponLabel": "弓",
+      "animationFamily": "RANGED_BOW",
+      "identitySignature": "方颔黑短缨与深褐弓手甲",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.371",
+        "illustration": "illustration.371",
+        "battle": [
+          "unit.general.371.idle",
+          "unit.general.371.move",
+          "unit.general.371.attack",
+          "unit.general.371.pain",
+          "unit.general.371.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "001",
+      "sourceName": "丁奉",
+      "displayName": "丁奉",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精壮、宽眉、短须",
+      "headHairHelmet": "低额短盔",
+      "palette": [
+        "灰绿",
+        "铁灰",
+        "浅白"
+      ],
+      "costumeSilhouette": "紧凑步军甲、短披与厚靴",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "宽眉紧凑身段和灰绿短披，动作不必复制所有猛将",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.001",
+        "illustration": "illustration.001",
+        "battle": [
+          "unit.general.001.idle",
+          "unit.general.001.move",
+          "unit.general.001.attack",
+          "unit.general.001.pain",
+          "unit.general.001.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "146",
+      "sourceName": "徐盛",
+      "displayName": "徐盛",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑、方长脸、短髯",
+      "headHairHelmet": "小冠盔、长后带",
+      "palette": [
+        "深蓝",
+        "银灰",
+        "朱"
+      ],
+      "costumeSilhouette": "长身甲袍、边缘短披",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "长后带与深蓝长身甲，枪尖剪影纤长",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.146",
+        "illustration": "illustration.146",
+        "battle": [
+          "unit.general.146.idle",
+          "unit.general.146.move",
+          "unit.general.146.attack",
+          "unit.general.146.pain",
+          "unit.general.146.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "119",
+      "sourceName": "凌統",
+      "displayName": "凌统",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "青年精健、圆颔锐眉、无须",
+      "headHairHelmet": "轻盔、短双带",
+      "palette": [
+        "青绿",
+        "米白",
+        "暗红"
+      ],
+      "costumeSilhouette": "短轻甲、长护腕、窄腰",
+      "weaponVisualFamily": "DUAL_SWORD",
+      "weaponLabel": "双剑/双短刃",
+      "animationFamily": "DUAL_SWORD",
+      "identitySignature": "青年圆颔、青绿短甲与双短刃；文学身份演绎而非数值双击",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.119",
+        "illustration": "illustration.119",
+        "battle": [
+          "unit.general.119.idle",
+          "unit.general.119.move",
+          "unit.general.119.attack",
+          "unit.general.119.pain",
+          "unit.general.119.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "337",
+      "sourceName": "蔣欽",
+      "displayName": "蒋钦",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年强健、宽鼻、短髯",
+      "headHairHelmet": "厚巾配小额甲",
+      "palette": [
+        "海青",
+        "褐皮",
+        "铜"
+      ],
+      "costumeSilhouette": "水军便行短袍、轻皮札甲",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "厚巾水军短袍与小圆盾轮廓",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.337",
+        "illustration": "illustration.337",
+        "battle": [
+          "unit.general.337.idle",
+          "unit.general.337.move",
+          "unit.general.337.attack",
+          "unit.general.337.pain",
+          "unit.general.337.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "061",
+      "sourceName": "朱然",
+      "displayName": "朱然",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年匀称、细长脸、短须",
+      "headHairHelmet": "轻冠盔、短朱缨",
+      "palette": [
+        "暗朱",
+        "灰蓝",
+        "银"
+      ],
+      "costumeSilhouette": "贴体层甲、细短披",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "朱缨灰蓝甲与细长脸，避免按姓氏通用朱红全身",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.061",
+        "illustration": "illustration.061",
+        "battle": [
+          "unit.general.061.idle",
+          "unit.general.061.move",
+          "unit.general.061.attack",
+          "unit.general.061.pain",
+          "unit.general.061.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "059",
+      "sourceName": "朱桓",
+      "displayName": "朱桓",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽肩、方颔、整短髯",
+      "headHairHelmet": "宽护颊盔",
+      "palette": [
+        "深绛",
+        "铁灰",
+        "旧铜"
+      ],
+      "costumeSilhouette": "厚甲短摆、宽肩护",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "宽护颊盔和绛灰宽肩厚甲",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.059",
+        "illustration": "illustration.059",
+        "battle": [
+          "unit.general.059.idle",
+          "unit.general.059.move",
+          "unit.general.059.attack",
+          "unit.general.059.pain",
+          "unit.general.059.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "184",
+      "sourceName": "張昭",
+      "displayName": "张昭",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高瘦、长额、长灰须",
+      "headHairHelmet": "高文冠、长垂带",
+      "palette": [
+        "深褐",
+        "灰白",
+        "墨"
+      ],
+      "costumeSilhouette": "正式长袍、宽袖厚领",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "长灰须、高文冠与深褐厚领",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.184",
+        "illustration": "illustration.184",
+        "battle": [
+          "unit.general.184.idle",
+          "unit.general.184.move",
+          "unit.general.184.attack",
+          "unit.general.184.pain",
+          "unit.general.184.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "189",
+      "sourceName": "張紘",
+      "displayName": "张纮",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年修瘦、窄颊、短灰髯",
+      "headHairHelmet": "中低文巾",
+      "palette": [
+        "青灰",
+        "米白",
+        "褐"
+      ],
+      "costumeSilhouette": "简雅长袍、薄外披",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "窄颊短灰髯和青灰薄披，区别张昭长须厚领",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.189",
+        "illustration": "illustration.189",
+        "battle": [
+          "unit.general.189.idle",
+          "unit.general.189.move",
+          "unit.general.189.attack",
+          "unit.general.189.pain",
+          "unit.general.189.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "349",
+      "sourceName": "諸葛瑾",
+      "displayName": "诸葛瑾",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年瘦高、明显长脸、短髯",
+      "headHairHelmet": "低宽文冠",
+      "palette": [
+        "灰蓝",
+        "绢白",
+        "墨"
+      ],
+      "costumeSilhouette": "长直文袍、窄外氅",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "瘦高长脸与灰蓝长直袍；不滑稽夸张脸长",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.349",
+        "illustration": "illustration.349",
+        "battle": [
+          "unit.general.349.idle",
+          "unit.general.349.move",
+          "unit.general.349.attack",
+          "unit.general.349.pain",
+          "unit.general.349.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "348",
+      "sourceName": "諸葛恪",
+      "displayName": "诸葛恪",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年中身、宽额、锐眉、短须",
+      "headHairHelmet": "高折冠",
+      "palette": [
+        "青紫",
+        "米白",
+        "暗金"
+      ],
+      "costumeSilhouette": "精整宽袖官袍配薄甲",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "高折冠与青紫半甲，区别诸葛瑾低冠长脸",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.348",
+        "illustration": "illustration.348",
+        "battle": [
+          "unit.general.348.idle",
+          "unit.general.348.move",
+          "unit.general.348.attack",
+          "unit.general.348.pain",
+          "unit.general.348.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "398",
+      "sourceName": "顧雍",
+      "displayName": "顾雍",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年中等、圆方脸、灰短须",
+      "headHairHelmet": "平梁文冠",
+      "palette": [
+        "墨青",
+        "灰褐",
+        "白"
+      ],
+      "costumeSilhouette": "宽身素袍、规整袖缘",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "平梁冠、圆方灰须脸与墨青素袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.398",
+        "illustration": "illustration.398",
+        "battle": [
+          "unit.general.398.idle",
+          "unit.general.398.move",
+          "unit.general.398.attack",
+          "unit.general.398.pain",
+          "unit.general.398.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "007",
+      "sourceName": "大喬",
+      "displayName": "大乔",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年端雅修长、鹅蛋脸、柔长眉",
+      "headHairHelmet": "高髻配克制金簪",
+      "palette": [
+        "米白",
+        "柔绛",
+        "旧金"
+      ],
+      "costumeSilhouette": "端正交领长袍、宽袖适度，完整鞋履",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "高髻、鹅蛋脸与米白柔绛配色；与小乔不可同脸换色",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.007",
+        "illustration": "illustration.007",
+        "battle": [
+          "unit.general.007.idle",
+          "unit.general.007.move",
+          "unit.general.007.attack",
+          "unit.general.007.pain",
+          "unit.general.007.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "008",
+      "sourceName": "小喬",
+      "displayName": "小乔",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年轻盈匀称、略圆脸、清晰杏眼",
+      "headHairHelmet": "低双侧发束汇髻，细银簪",
+      "palette": [
+        "浅青",
+        "绢白",
+        "银"
+      ],
+      "costumeSilhouette": "轻柔交领长袍、窄外披，完整鞋履",
+      "weaponVisualFamily": "FAN_COMMAND",
+      "weaponLabel": "羽扇/团扇指挥",
+      "animationFamily": "FAN_COMMAND",
+      "identitySignature": "低髻浅青、略圆脸与小型团扇，不能儿童化",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.008",
+        "illustration": "illustration.008",
+        "battle": [
+          "unit.general.008.idle",
+          "unit.general.008.move",
+          "unit.general.008.attack",
+          "unit.general.008.pain",
+          "unit.general.008.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "131",
+      "sourceName": "孫尚香",
+      "displayName": "孙尚香",
+      "designGroup": "孙吴",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "reserve_not_available",
+      "bodyFaceAge": "成年高挑健壮、方圆脸、英气眉",
+      "headHairHelmet": "高束髻、短红带",
+      "palette": [
+        "暗红",
+        "米白",
+        "钢灰"
+      ],
+      "costumeSilhouette": "完整覆盖轻札甲、便行裤靴、弓袋",
+      "weaponVisualFamily": "RANGED_BOW",
+      "weaponLabel": "弓",
+      "animationFamily": "RANGED_BOW",
+      "identitySignature": "红带与女武将弓袋轻甲；源锁定，仅设计预留，不解锁玩法",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.131",
+        "illustration": "illustration.131",
+        "battle": [
+          "unit.general.131.idle",
+          "unit.general.131.move",
+          "unit.general.131.attack",
+          "unit.general.131.pain",
+          "unit.general.131.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "072",
+      "sourceName": "呂布",
+      "displayName": "吕布",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P0",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高大健壮、长脸英武、无须或短髭固定",
+      "headHairHelmet": "高金铁冠盔、双长翎",
+      "palette": [
+        "黑铁",
+        "暗赤",
+        "旧金"
+      ],
+      "costumeSilhouette": "高肩精甲、长腰垂片、暗赤披风",
+      "weaponVisualFamily": "HALBERD",
+      "weaponLabel": "戟/三尖长柄刃",
+      "animationFamily": "HALBERD",
+      "identitySignature": "双长翎、方天戟与黑赤金高肩剪影；身高不做巨人",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.072",
+        "illustration": "illustration.072",
+        "battle": [
+          "unit.general.072.idle",
+          "unit.general.072.move",
+          "unit.general.072.attack",
+          "unit.general.072.pain",
+          "unit.general.072.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "284",
+      "sourceName": "董卓",
+      "displayName": "董卓",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年厚壮偏丰、宽脸、粗髯",
+      "headHairHelmet": "大冠盔、短粗缨",
+      "palette": [
+        "暗紫",
+        "黑铁",
+        "旧金"
+      ],
+      "costumeSilhouette": "宽胸重甲、厚层外袍",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "宽胸厚袍、粗髯与大冠，不用丑恶畸形表现角色定位",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.284",
+        "illustration": "illustration.284",
+        "battle": [
+          "unit.general.284.idle",
+          "unit.general.284.move",
+          "unit.general.284.attack",
+          "unit.general.284.pain",
+          "unit.general.284.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "266",
+      "sourceName": "貂蟬",
+      "displayName": "貂蝉",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "reserve_not_available",
+      "bodyFaceAge": "成年修长、柔和瓜子脸、安静目光",
+      "headHairHelmet": "高盘髻、精细小金簪",
+      "palette": [
+        "浅紫",
+        "绢白",
+        "旧金"
+      ],
+      "costumeSilhouette": "完整覆盖礼服长袍，层次清楚、裙摆适于静态立绘",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "浅紫层袍与高盘髻；源锁定，非色情化，不擅添武器",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.266",
+        "illustration": "illustration.266",
+        "battle": [
+          "unit.general.266.idle",
+          "unit.general.266.move",
+          "unit.general.266.attack",
+          "unit.general.266.pain",
+          "unit.general.266.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "158",
+      "sourceName": "袁紹",
+      "displayName": "袁绍",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高大、宽额长脸、整齐长须",
+      "headHairHelmet": "高大梁冠，宽垂带",
+      "palette": [
+        "深金褐",
+        "绛",
+        "墨"
+      ],
+      "costumeSilhouette": "贵族层袍与精甲、宽肩披",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "宽额长须、高梁冠与金褐贵族轮廓",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.158",
+        "illustration": "illustration.158",
+        "battle": [
+          "unit.general.158.idle",
+          "unit.general.158.move",
+          "unit.general.158.attack",
+          "unit.general.158.pain",
+          "unit.general.158.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "159",
+      "sourceName": "袁術",
+      "displayName": "袁术",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年偏丰、圆方脸、短髯",
+      "headHairHelmet": "宽高冠，装饰密但克制",
+      "palette": [
+        "紫绛",
+        "旧金",
+        "白"
+      ],
+      "costumeSilhouette": "宽袖锦边君主袍、厚腰带",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "紫绛宽袍和圆方脸，区别袁绍修长重甲",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.159",
+        "illustration": "illustration.159",
+        "battle": [
+          "unit.general.159.idle",
+          "unit.general.159.move",
+          "unit.general.159.attack",
+          "unit.general.159.pain",
+          "unit.general.159.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "014",
+      "sourceName": "公孫瓚",
+      "displayName": "公孙瓒",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑、长脸、短硬髯",
+      "headHairHelmet": "银铁轻盔、白短缨",
+      "palette": [
+        "灰白",
+        "银",
+        "深蓝"
+      ],
+      "costumeSilhouette": "北地骑将轻甲、白短披",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "白披短白缨与北地简甲；不能复制赵云金兽肩长缨",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.014",
+        "illustration": "illustration.014",
+        "battle": [
+          "unit.general.014.idle",
+          "unit.general.014.move",
+          "unit.general.014.attack",
+          "unit.general.014.pain",
+          "unit.general.014.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "317",
+      "sourceName": "劉表",
+      "displayName": "刘表",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高瘦、长脸、长灰髯",
+      "headHairHelmet": "高文冠、宽巾带",
+      "palette": [
+        "墨青",
+        "暗紫",
+        "灰白"
+      ],
+      "costumeSilhouette": "宽袖礼袍、长外氅",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "高文冠长灰髯与墨青紫文士君主剪影",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.317",
+        "illustration": "illustration.317",
+        "battle": [
+          "unit.general.317.idle",
+          "unit.general.317.move",
+          "unit.general.317.attack",
+          "unit.general.317.pain",
+          "unit.general.317.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "326",
+      "sourceName": "劉璋",
+      "displayName": "刘璋",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年中等偏丰、圆长脸、短须",
+      "headHairHelmet": "中等梁冠",
+      "palette": [
+        "浅褐",
+        "墨绿",
+        "米白"
+      ],
+      "costumeSilhouette": "宽松君主文袍、厚腰封",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "圆长脸与浅褐墨绿宽袍，表情温厚但不滑稽",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.326",
+        "illustration": "illustration.326",
+        "battle": [
+          "unit.general.326.idle",
+          "unit.general.326.move",
+          "unit.general.326.attack",
+          "unit.general.326.pain",
+          "unit.general.326.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "249",
+      "sourceName": "陶謙",
+      "displayName": "陶谦",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "老年中等、窄长脸、白髯",
+      "headHairHelmet": "低宽文冠",
+      "palette": [
+        "灰褐",
+        "绢白",
+        "暗蓝"
+      ],
+      "costumeSilhouette": "厚布外氅与宽袖长袍",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "白髯低宽冠与灰褐厚氅",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.249",
+        "illustration": "illustration.249",
+        "battle": [
+          "unit.general.249.idle",
+          "unit.general.249.move",
+          "unit.general.249.attack",
+          "unit.general.249.pain",
+          "unit.general.249.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "018",
+      "sourceName": "孔融",
+      "displayName": "孔融",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中高、长脸、细髯",
+      "headHairHelmet": "儒者高冠",
+      "palette": [
+        "米白",
+        "深青",
+        "浅褐"
+      ],
+      "costumeSilhouette": "端正儒袍、细带、书卷",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "儒冠书卷与米白深青长袍，不用通用羽扇",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.018",
+        "illustration": "illustration.018",
+        "battle": [
+          "unit.general.018.idle",
+          "unit.general.018.move",
+          "unit.general.018.attack",
+          "unit.general.018.pain",
+          "unit.general.018.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "171",
+      "sourceName": "馬騰",
+      "displayName": "马腾",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、宽颧、浓髯",
+      "headHairHelmet": "包耳重盔、短褐缨",
+      "palette": [
+        "沙褐",
+        "铁灰",
+        "绛"
+      ],
+      "costumeSilhouette": "西北骑将重甲、厚皮披肩",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "沙褐皮披肩和包耳盔，成熟浓髯区别马超",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.171",
+        "illustration": "illustration.171",
+        "battle": [
+          "unit.general.171.idle",
+          "unit.general.171.move",
+          "unit.general.171.attack",
+          "unit.general.171.pain",
+          "unit.general.171.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "372",
+      "sourceName": "韓遂",
+      "displayName": "韩遂",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高瘦、窄长脸、花白须",
+      "headHairHelmet": "低额骑盔、短青缨",
+      "palette": [
+        "土黄",
+        "暗青",
+        "铁灰"
+      ],
+      "costumeSilhouette": "皮札甲、短外袍、窄肩",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "花白窄脸与土黄窄肩骑甲，区别马腾宽重甲",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.372",
+        "illustration": "illustration.372",
+        "battle": [
+          "unit.general.372.idle",
+          "unit.general.372.move",
+          "unit.general.372.attack",
+          "unit.general.372.pain",
+          "unit.general.372.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "195",
+      "sourceName": "張魯",
+      "displayName": "张鲁",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中身、宽额、整齐短髯",
+      "headHairHelmet": "简道冠",
+      "palette": [
+        "米白",
+        "赭褐",
+        "暗青"
+      ],
+      "costumeSilhouette": "道袍与官袍融合、窄外披",
+      "weaponVisualFamily": "STAFF",
+      "weaponLabel": "木杖/重杖",
+      "animationFamily": "STAFF",
+      "identitySignature": "简道冠与方节木杖，宗教身份以服饰表现不预设法术",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.195",
+        "illustration": "illustration.195",
+        "battle": [
+          "unit.general.195.idle",
+          "unit.general.195.move",
+          "unit.general.195.attack",
+          "unit.general.195.pain",
+          "unit.general.195.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "181",
+      "sourceName": "張角",
+      "displayName": "张角",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中年清瘦、长颊、长须",
+      "headHairHelmet": "黄巾高束，短布冠",
+      "palette": [
+        "赭黄",
+        "深褐",
+        "灰白"
+      ],
+      "costumeSilhouette": "多层朴素布袍、长腰巾",
+      "weaponVisualFamily": "STAFF",
+      "weaponLabel": "木杖/重杖",
+      "animationFamily": "STAFF",
+      "identitySignature": "黄巾长须与节杖；无常驻闪电/发光眼",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.181",
+        "illustration": "illustration.181",
+        "battle": [
+          "unit.general.181.idle",
+          "unit.general.181.move",
+          "unit.general.181.attack",
+          "unit.general.181.pain",
+          "unit.general.181.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "206",
+      "sourceName": "張寶",
+      "displayName": "张宝",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽厚、方脸、短络髯",
+      "headHairHelmet": "较低黄巾，双短尾",
+      "palette": [
+        "土黄",
+        "灰黑",
+        "褐"
+      ],
+      "costumeSilhouette": "短外袍覆皮甲、宽腰带",
+      "weaponVisualFamily": "STAFF",
+      "weaponLabel": "木杖/重杖",
+      "animationFamily": "STAFF",
+      "identitySignature": "低黄巾方脸和宽腰短袍，区别张角长须长袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.206",
+        "illustration": "illustration.206",
+        "battle": [
+          "unit.general.206.idle",
+          "unit.general.206.move",
+          "unit.general.206.attack",
+          "unit.general.206.pain",
+          "unit.general.206.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "190",
+      "sourceName": "張梁",
+      "displayName": "张梁",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精壮、长脸、短须",
+      "headHairHelmet": "额系黄巾、后高髻",
+      "palette": [
+        "浅黄",
+        "灰绿",
+        "黑"
+      ],
+      "costumeSilhouette": "便行布袍、简札甲护胸",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "黄额巾与灰绿简甲，军事轮廓区别两兄杖袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.190",
+        "illustration": "illustration.190",
+        "battle": [
+          "unit.general.190.idle",
+          "unit.general.190.move",
+          "unit.general.190.attack",
+          "unit.general.190.pain",
+          "unit.general.190.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "065",
+      "sourceName": "何進",
+      "displayName": "何进",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽厚、方脸、浓短髯",
+      "headHairHelmet": "正式武冠",
+      "palette": [
+        "暗朱",
+        "黑",
+        "旧金"
+      ],
+      "costumeSilhouette": "汉廷将军礼袍与半甲、厚腰带",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "暗朱黑金礼袍与宽厚武冠，区别董卓重甲",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.065",
+        "illustration": "illustration.065",
+        "battle": [
+          "unit.general.065.idle",
+          "unit.general.065.move",
+          "unit.general.065.attack",
+          "unit.general.065.pain",
+          "unit.general.065.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "114",
+      "sourceName": "皇甫嵩",
+      "displayName": "皇甫嵩",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高壮、方长脸、灰髯",
+      "headHairHelmet": "规整铁盔、白短缨",
+      "palette": [
+        "暗赤",
+        "钢灰",
+        "绢白"
+      ],
+      "costumeSilhouette": "汉军规整层甲、短披与长护胫",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "灰髯规整汉军甲、白短缨，非神将化",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.114",
+        "illustration": "illustration.114",
+        "battle": [
+          "unit.general.114.idle",
+          "unit.general.114.move",
+          "unit.general.114.attack",
+          "unit.general.114.pain",
+          "unit.general.114.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "357",
+      "sourceName": "盧植",
+      "displayName": "卢植",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年高瘦、长额、灰长须",
+      "headHairHelmet": "儒冠配低额护",
+      "palette": [
+        "深青",
+        "灰白",
+        "铜"
+      ],
+      "costumeSilhouette": "儒袍覆轻甲、长直衣摆",
+      "weaponVisualFamily": "STRAIGHT_SWORD",
+      "weaponLabel": "单直剑",
+      "animationFamily": "STRAIGHT_SWORD",
+      "identitySignature": "儒冠长须与长袍半甲，师儒文武结合",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.357",
+        "illustration": "illustration.357",
+        "battle": [
+          "unit.general.357.idle",
+          "unit.general.357.move",
+          "unit.general.357.attack",
+          "unit.general.357.pain",
+          "unit.general.357.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "062",
+      "sourceName": "朱雋",
+      "displayName": "朱儁",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中高、宽眉、整齐短髯",
+      "headHairHelmet": "低圆铁盔、暗赤缨",
+      "palette": [
+        "铁灰",
+        "深赤",
+        "褐"
+      ],
+      "costumeSilhouette": "朴素规整汉军甲、宽护肩",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "宽眉低盔与铁灰深赤层甲；源名朱雋另列",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.062",
+        "illustration": "illustration.062",
+        "battle": [
+          "unit.general.062.idle",
+          "unit.general.062.move",
+          "unit.general.062.attack",
+          "unit.general.062.pain",
+          "unit.general.062.dead"
+        ]
+      },
+      "aliases": [
+        "朱雋",
+        "朱俊"
+      ],
+      "editorialNameNote": "源原文为朱雋；通用简体显示采用朱儁。"
+    },
+    {
+      "sequence": "028",
+      "sourceName": "王允",
+      "displayName": "王允",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年瘦高、长脸、长灰须",
+      "headHairHelmet": "高梁文冠",
+      "palette": [
+        "深绛",
+        "墨黑",
+        "米白"
+      ],
+      "costumeSilhouette": "正式汉廷礼袍、宽袖与长佩带",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "汉廷高梁冠与绛黑长佩带，不用帝王冠制",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.028",
+        "illustration": "illustration.028",
+        "battle": [
+          "unit.general.028.idle",
+          "unit.general.028.move",
+          "unit.general.028.attack",
+          "unit.general.028.pain",
+          "unit.general.028.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "237",
+      "sourceName": "陳宮",
+      "displayName": "陈宫",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年清瘦、锐眉长脸、短髯",
+      "headHairHelmet": "低折文冠",
+      "palette": [
+        "灰白",
+        "墨青",
+        "深紫"
+      ],
+      "costumeSilhouette": "外氅文袍、束袖以便行",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "低折冠、锐眉与灰白束袖袍",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.237",
+        "illustration": "illustration.237",
+        "battle": [
+          "unit.general.237.idle",
+          "unit.general.237.move",
+          "unit.general.237.attack",
+          "unit.general.237.pain",
+          "unit.general.237.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "175",
+      "sourceName": "高順",
+      "displayName": "高顺",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年精壮、方颔、平直短须",
+      "headHairHelmet": "紧凑护颊重盔",
+      "palette": [
+        "黑铁",
+        "深褐",
+        "暗赤"
+      ],
+      "costumeSilhouette": "厚实步军札甲、方形盾与低裙甲",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "紧凑护颊、方盾和黑铁低重心，非金饰华甲",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.175",
+        "illustration": "illustration.175",
+        "battle": [
+          "unit.general.175.idle",
+          "unit.general.175.move",
+          "unit.general.175.attack",
+          "unit.general.175.pain",
+          "unit.general.175.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "203",
+      "sourceName": "張繡",
+      "displayName": "张绣",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑、长眉、短髭",
+      "headHairHelmet": "窄冠盔、长暗红缨",
+      "palette": [
+        "铁银",
+        "深紫",
+        "绛"
+      ],
+      "costumeSilhouette": "修长轻甲、窄披与长护腕",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "长暗红缨和深紫窄甲、长枪蓄势",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.203",
+        "illustration": "illustration.203",
+        "battle": [
+          "unit.general.203.idle",
+          "unit.general.203.move",
+          "unit.general.203.attack",
+          "unit.general.203.pain",
+          "unit.general.203.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "264",
+      "sourceName": "華雄",
+      "displayName": "华雄",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、宽脸、浓络髯",
+      "headHairHelmet": "高铁盔、短黑缨",
+      "palette": [
+        "黑铁",
+        "铜褐",
+        "暗赤"
+      ],
+      "costumeSilhouette": "厚重西凉甲、宽肩护",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "宽脸络髯与黑铁铜褐重甲、宽刃长刀",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.264",
+        "illustration": "illustration.264",
+        "battle": [
+          "unit.general.264.idle",
+          "unit.general.264.move",
+          "unit.general.264.attack",
+          "unit.general.264.pain",
+          "unit.general.264.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "376",
+      "sourceName": "顏良",
+      "displayName": "颜良",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高壮、长方脸、浓直髯",
+      "headHairHelmet": "角形护额盔、赤短缨",
+      "palette": [
+        "暗赤",
+        "铁灰",
+        "旧金"
+      ],
+      "costumeSilhouette": "大层片重甲、斜披肩",
+      "weaponVisualFamily": "GLAIVE",
+      "weaponLabel": "长柄刀",
+      "animationFamily": "GLAIVE",
+      "identitySignature": "长方脸直髯与角形护额，主长刀",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.376",
+        "illustration": "illustration.376",
+        "battle": [
+          "unit.general.376.idle",
+          "unit.general.376.move",
+          "unit.general.376.attack",
+          "unit.general.376.pain",
+          "unit.general.376.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "022",
+      "sourceName": "文醜",
+      "displayName": "文丑",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽壮、圆方脸、卷络髯",
+      "headHairHelmet": "圆顶宽盔、黑短缨",
+      "palette": [
+        "铁黑",
+        "赭黄",
+        "暗绿"
+      ],
+      "costumeSilhouette": "宽胸重甲、圆护肩",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "圆方脸卷髯与圆护肩，主长矛；与颜良非同脸换色",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.022",
+        "illustration": "illustration.022",
+        "battle": [
+          "unit.general.022.idle",
+          "unit.general.022.move",
+          "unit.general.022.attack",
+          "unit.general.022.pain",
+          "unit.general.022.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "049",
+      "sourceName": "田豐",
+      "displayName": "田丰",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年清瘦、长额、直灰髯",
+      "headHairHelmet": "高窄文冠",
+      "palette": [
+        "灰青",
+        "米白",
+        "深褐"
+      ],
+      "costumeSilhouette": "窄身儒袍、直边外氅",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "长额直灰髯与高窄冠，刚直挺立姿",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.049",
+        "illustration": "illustration.049",
+        "battle": [
+          "unit.general.049.idle",
+          "unit.general.049.move",
+          "unit.general.049.attack",
+          "unit.general.049.pain",
+          "unit.general.049.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "107",
+      "sourceName": "沮授",
+      "displayName": "沮授",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年瘦高、窄颊、细长髯",
+      "headHairHelmet": "低方文冠",
+      "palette": [
+        "灰紫",
+        "墨青",
+        "白"
+      ],
+      "costumeSilhouette": "宽袖长袍、短外披",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "低方冠细长髯与灰紫短披",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.107",
+        "illustration": "illustration.107",
+        "battle": [
+          "unit.general.107.idle",
+          "unit.general.107.move",
+          "unit.general.107.attack",
+          "unit.general.107.pain",
+          "unit.general.107.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "227",
+      "sourceName": "許攸",
+      "displayName": "许攸",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年中等偏瘦、尖颔、稀短髯",
+      "headHairHelmet": "稍偏的软文巾，但每稿固定",
+      "palette": [
+        "赭褐",
+        "灰白",
+        "暗紫"
+      ],
+      "costumeSilhouette": "松身文袍、细长腰带",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "尖颔稀髯与软巾松袍；不用夸张谄媚脸",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.227",
+        "illustration": "illustration.227",
+        "battle": [
+          "unit.general.227.idle",
+          "unit.general.227.move",
+          "unit.general.227.attack",
+          "unit.general.227.pain",
+          "unit.general.227.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "085",
+      "sourceName": "李儒",
+      "displayName": "李儒",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年清瘦、窄眼、细山羊须",
+      "headHairHelmet": "低黑文冠",
+      "palette": [
+        "墨黑",
+        "暗紫",
+        "灰白"
+      ],
+      "costumeSilhouette": "窄袖深袍、短厚披肩",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "细山羊须和黑紫窄袖袍；不以魔法骷髅表现谋士",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.085",
+        "illustration": "illustration.085",
+        "battle": [
+          "unit.general.085.idle",
+          "unit.general.085.move",
+          "unit.general.085.attack",
+          "unit.general.085.pain",
+          "unit.general.085.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "115",
+      "sourceName": "紀靈",
+      "displayName": "纪灵",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年厚壮、宽鼻梁、短浓髯",
+      "headHairHelmet": "宽铁盔、短金褐缨",
+      "palette": [
+        "铜褐",
+        "深赤",
+        "铁黑"
+      ],
+      "costumeSilhouette": "厚胸甲、宽裙甲和短披",
+      "weaponVisualFamily": "HALBERD",
+      "weaponLabel": "戟/三尖长柄刃",
+      "animationFamily": "HALBERD",
+      "identitySignature": "三尖刃头长柄兵器为演绎识别点，刃头和杆连接明确",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.115",
+        "illustration": "illustration.115",
+        "battle": [
+          "unit.general.115.idle",
+          "unit.general.115.move",
+          "unit.general.115.attack",
+          "unit.general.115.pain",
+          "unit.general.115.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "180",
+      "sourceName": "張任",
+      "displayName": "张任",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高挑结实、长眉、短髯",
+      "headHairHelmet": "轻铁盔、短白缨",
+      "palette": [
+        "青灰",
+        "白",
+        "铜"
+      ],
+      "costumeSilhouette": "蜀地守将轻甲、长护臂",
+      "weaponVisualFamily": "LONG_SPEAR",
+      "weaponLabel": "长枪/长矛",
+      "animationFamily": "LONG_SPEAR",
+      "identitySignature": "青灰白短缨与收敛枪姿，区别赵云长缨华甲",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.180",
+        "illustration": "illustration.180",
+        "battle": [
+          "unit.general.180.idle",
+          "unit.general.180.move",
+          "unit.general.180.attack",
+          "unit.general.180.pain",
+          "unit.general.180.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "104",
+      "sourceName": "孟獲",
+      "displayName": "孟获",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年宽壮、方圆脸、厚短髯",
+      "headHairHelmet": "织带束发与小型铜冠饰",
+      "palette": [
+        "深褐",
+        "灰绿",
+        "铜金"
+      ],
+      "costumeSilhouette": "织物、皮甲和铜护片分层，完整防护",
+      "weaponVisualFamily": "HEAVY_AXE",
+      "weaponLabel": "重斧",
+      "animationFamily": "HEAVY_AXE",
+      "identitySignature": "宽壮体态与织纹铜护片、单重斧；不用野兽化五官",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.104",
+        "illustration": "illustration.104",
+        "battle": [
+          "unit.general.104.idle",
+          "unit.general.104.move",
+          "unit.general.104.attack",
+          "unit.general.104.pain",
+          "unit.general.104.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "151",
+      "sourceName": "祝融夫人",
+      "displayName": "祝融夫人",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "成年健壮修长、宽颧锐目",
+      "headHairHelmet": "编发束起，少量铜饰",
+      "palette": [
+        "赭红",
+        "深褐",
+        "铜"
+      ],
+      "costumeSilhouette": "实用织物皮札甲、完整上衣裤靴",
+      "weaponVisualFamily": "SABRE_SHIELD",
+      "weaponLabel": "单刀与盾",
+      "animationFamily": "SABRE_SHIELD",
+      "identitySignature": "编发铜饰与赭红轻甲；飞刀道具可预留但不擅加投掷能力",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.151",
+        "illustration": "illustration.151",
+        "battle": [
+          "unit.general.151.idle",
+          "unit.general.151.move",
+          "unit.general.151.attack",
+          "unit.general.151.pain",
+          "unit.general.151.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "005",
+      "sourceName": "兀突骨",
+      "displayName": "兀突骨",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P1",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年高大壮实、宽脸、短髯或无须固定",
+      "headHairHelmet": "织带高束与简护额",
+      "palette": [
+        "藤褐",
+        "灰绿",
+        "暗铜"
+      ],
+      "costumeSilhouette": "编藤护片与皮甲，轮廓厚但不超人比例",
+      "weaponVisualFamily": "HEAVY_AXE",
+      "weaponLabel": "重斧",
+      "animationFamily": "HEAVY_AXE",
+      "identitySignature": "编藤护甲的块面、重斧与高壮身形；禁止怪兽肤色与尖牙",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.005",
+        "illustration": "illustration.005",
+        "battle": [
+          "unit.general.005.idle",
+          "unit.general.005.move",
+          "unit.general.005.attack",
+          "unit.general.005.pain",
+          "unit.general.005.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "090",
+      "sourceName": "沙摩訶",
+      "displayName": "沙摩柯",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "壮年强壮、宽颧、浓短髯",
+      "headHairHelmet": "编发或束巾固定一种，铜圈少量",
+      "palette": [
+        "灰褐",
+        "暗赤",
+        "铜"
+      ],
+      "costumeSilhouette": "完整织物战衣、皮甲与铜护臂",
+      "weaponVisualFamily": "STAFF",
+      "weaponLabel": "木杖/重杖",
+      "animationFamily": "STAFF",
+      "identitySignature": "厚铜护臂与有棱重杖，文化纹样须独立原创",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.090",
+        "illustration": "illustration.090",
+        "battle": [
+          "unit.general.090.idle",
+          "unit.general.090.move",
+          "unit.general.090.attack",
+          "unit.general.090.pain",
+          "unit.general.090.dead"
+        ]
+      },
+      "aliases": [
+        "沙摩訶",
+        "沙摩诃"
+      ],
+      "editorialNameNote": "源原文沙摩訶；常用简体显示沙摩柯，仅作显示与检索映射。"
+    },
+    {
+      "sequence": "046",
+      "sourceName": "左慈",
+      "displayName": "左慈",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "老年瘦高、长白眉须、清晰皱纹",
+      "headHairHelmet": "低道冠、散白鬓",
+      "palette": [
+        "灰白",
+        "墨青",
+        "赭"
+      ],
+      "costumeSilhouette": "朴素道袍、短外披，完整鞋履",
+      "weaponVisualFamily": "STAFF",
+      "weaponLabel": "木杖/重杖",
+      "animationFamily": "STAFF",
+      "identitySignature": "长白眉须与曲节杖；不把法术粒子烘焙入人物",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.046",
+        "illustration": "illustration.046",
+        "battle": [
+          "unit.general.046.idle",
+          "unit.general.046.move",
+          "unit.general.046.attack",
+          "unit.general.046.pain",
+          "unit.general.046.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "003",
+      "sourceName": "于吉",
+      "displayName": "于吉",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "老年中等瘦、圆长脸、白短髯",
+      "headHairHelmet": "软道巾",
+      "palette": [
+        "米白",
+        "浅褐",
+        "灰青"
+      ],
+      "costumeSilhouette": "层叠素袍、布腰带、药草囊",
+      "weaponVisualFamily": "STAFF",
+      "weaponLabel": "木杖/重杖",
+      "animationFamily": "STAFF",
+      "identitySignature": "软道巾白短髯与药草囊，区别左慈长眉长须",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.003",
+        "illustration": "illustration.003",
+        "battle": [
+          "unit.general.003.idle",
+          "unit.general.003.move",
+          "unit.general.003.attack",
+          "unit.general.003.pain",
+          "unit.general.003.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "263",
+      "sourceName": "華佗",
+      "displayName": "华佗",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "中老年精瘦、温和长脸、灰短须",
+      "headHairHelmet": "低软巾",
+      "palette": [
+        "灰绿",
+        "米白",
+        "药褐"
+      ],
+      "costumeSilhouette": "便行医者长袍、布药囊",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "药囊与灰绿便行袍，医疗身份不凭空加入治疗新机制",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.263",
+        "illustration": "illustration.263",
+        "battle": [
+          "unit.general.263.idle",
+          "unit.general.263.move",
+          "unit.general.263.attack",
+          "unit.general.263.pain",
+          "unit.general.263.dead"
+        ]
+      },
+      "aliases": []
+    },
+    {
+      "sequence": "044",
+      "sourceName": "司馬徽",
+      "displayName": "司马徽",
+      "designGroup": "群雄与特殊",
+      "tier": "A_major_bespoke",
+      "priority": "P2",
+      "availability": "source_eligible_not_current",
+      "bodyFaceAge": "老年高瘦、长脸、白长髯",
+      "headHairHelmet": "儒巾低冠",
+      "palette": [
+        "灰白",
+        "褐",
+        "墨青"
+      ],
+      "costumeSilhouette": "宽袖素儒袍、手持简册",
+      "weaponVisualFamily": "CIVIL_COMMAND",
+      "weaponLabel": "笏/书卷/徒手指挥",
+      "animationFamily": "CIVIL_COMMAND",
+      "identitySignature": "白长髯儒巾与简册，区别左慈道冠节杖",
+      "artRule": "原创重制设计，非原版专属装备或史实外观断言；仅赵云已有用户确认A5图像风格基准，其余待独立设计母版审核",
+      "sourceIdentityVerified": true,
+      "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+      "scenarioVisibilityRule": "由当前来源STATUS/FLAGS及战役状态决定；在五期数据中有记录不等于五期均已出场",
+      "masterStatus": "design_spec_only_no_approved_image",
+      "assetKeys": {
+        "portrait": "portrait.044",
+        "illustration": "illustration.044",
+        "battle": [
+          "unit.general.044.idle",
+          "unit.general.044.move",
+          "unit.general.044.attack",
+          "unit.general.044.pain",
+          "unit.general.044.dead"
+        ]
+      },
+      "aliases": []
+    }
+  ]
+}

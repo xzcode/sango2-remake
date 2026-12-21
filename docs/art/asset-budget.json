@@ -1,0 +1,82 @@
+{
+  "status": "calculation-not-measurement",
+  "assumptions": {
+    "portrait": [
+      256,
+      256
+    ],
+    "illustration": [
+      320,
+      480
+    ],
+    "frame": [
+      256,
+      256
+    ],
+    "framesPerUnit": 12,
+    "bytesPerPixelArithmetic": 4
+  },
+  "currentImporter": {
+    "assetEntries": 1200,
+    "encodedUniqueImageBytes": 100663296,
+    "decodedUniqueImagePixels": 100663296,
+    "singleImageEncodedBytes": 16777216,
+    "singleImageSide": 4096,
+    "manifestBytes": 262144,
+    "activePacks": 1,
+    "eagerDecode": true,
+    "onDemandLoadingImplemented": false
+  },
+  "cases": [
+    {
+      "name": "397-ui-only",
+      "assetKeys": 794,
+      "pixels": 86996992,
+      "pixelMi": 82.966796875,
+      "rgba8SingleCopyMiB": 331.8671875
+    },
+    {
+      "name": "397-generals-plus-13-troops-animation",
+      "assetKeys": 2050,
+      "pixels": 322437120,
+      "pixelMi": 307.5,
+      "rgba8SingleCopyMiB": 1230
+    },
+    {
+      "name": "all-above",
+      "assetKeys": 2844,
+      "pixels": 409434112,
+      "pixelMi": 390.466796875,
+      "rgba8SingleCopyMiB": 1561.8671875
+    },
+    {
+      "name": "24-generals-complete-plus-13-troops",
+      "assetKeys": 233,
+      "pixels": 34357248,
+      "pixelMi": 32.765625,
+      "rgba8SingleCopyMiB": 131.0625
+    },
+    {
+      "name": "16-generals-complete-plus-13-troops",
+      "assetKeys": 177,
+      "pixels": 26312704,
+      "pixelMi": 25.09375,
+      "rgba8SingleCopyMiB": 100.375
+    }
+  ],
+  "excluded": [
+    "terrain",
+    "buildings",
+    "map-icons",
+    "effects",
+    "image/canvas copies",
+    "mipmap",
+    "alignment",
+    "DynamicTexture cache",
+    "actual GPU memory",
+    "CPU heap",
+    "browser overhead"
+  ],
+  "warning": "Disk compression does not reduce decoded pixel budget. A single RGBA8 arithmetic estimate is not a browser RAM or VRAM measurement. Current source file reuse does not guarantee reuse of all downstream display textures."
+}
+

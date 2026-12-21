@@ -1,0 +1,1575 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/sango2/design/character-identity-0.1.schema.json",
+  "title": "Sango2 character identity authoring proposal",
+  "description": "Production-side proposal only. This is not the current runtime art-pack manifest, save format, or implemented random-character API. Source Sequence values are strings and MUST retain original leading zeros. Semantic validators must compare source IDs, keys, and recipe signatures; JSON Schema cannot establish visual identity or art approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "implementationStatus",
+    "identity",
+    "designVersion",
+    "styleReferenceId",
+    "masterReferences",
+    "appearance",
+    "reservedSignatureSetIds",
+    "equipmentPolicy",
+    "battleReuse",
+    "animation",
+    "uiOutputs",
+    "review"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "0.1-draft"
+    },
+    "implementationStatus": {
+      "const": "authoring-proposal-not-runtime"
+    },
+    "identity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/sourceIdentity"
+        },
+        {
+          "$ref": "#/$defs/generatedIdentity"
+        }
+      ]
+    },
+    "designVersion": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "styleReferenceId": {
+      "type": "string",
+      "const": "A5-STYLE-REF-001"
+    },
+    "masterReferences": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/masterReference"
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "genderPresentation",
+        "adultAgeBand",
+        "bodyId",
+        "faceId",
+        "hairId",
+        "headwearId",
+        "beardId",
+        "innerGarmentId",
+        "outerGarmentId",
+        "attachments",
+        "paletteId",
+        "weaponModelId",
+        "compatibilityProfileId",
+        "identityNotes"
+      ],
+      "properties": {
+        "genderPresentation": {
+          "enum": [
+            "male",
+            "female"
+          ]
+        },
+        "adultAgeBand": {
+          "enum": [
+            "18-29",
+            "30-49",
+            "50-69",
+            "70-plus"
+          ]
+        },
+        "bodyId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "faceId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "hairId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "headwearId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "beardId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "innerGarmentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "outerGarmentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "attachments": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        "paletteId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "weaponModelId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "compatibilityProfileId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "identityNotes": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "reservedSignatureSetIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      },
+      "description": "A major character lists the signatures it owns; generic recipes must separately be tested against the complete reserved registry. Empty here does not prove no collision."
+    },
+    "equipmentPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visualMode",
+        "runtimeEquipmentDriven",
+        "gameplayChangesAllowed"
+      ],
+      "properties": {
+        "visualMode": {
+          "const": "fixed-canonical"
+        },
+        "runtimeEquipmentDriven": {
+          "const": false
+        },
+        "gameplayChangesAllowed": {
+          "const": false
+        }
+      }
+    },
+    "battleReuse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "sharedAppearanceId",
+        "sourceDesignIds"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "unique-baked",
+            "shared-generic-baked"
+          ]
+        },
+        "sharedAppearanceId": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          ]
+        },
+        "sourceDesignIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        },
+        "scopeNotes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "unique-baked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sharedAppearanceId": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "shared-generic-baked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sharedAppearanceId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              }
+            },
+            "required": [
+              "scopeNotes"
+            ]
+          }
+        }
+      ]
+    },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "sourceFacing",
+        "frameSize",
+        "anchor",
+        "mirrorPolicy",
+        "mounted",
+        "independentCastAction",
+        "actions"
+      ],
+      "properties": {
+        "family": {
+          "enum": [
+            "LONG_SPEAR",
+            "GLAIVE",
+            "HALBERD",
+            "SABRE_SHIELD",
+            "STRAIGHT_SWORD",
+            "DUAL_SWORD",
+            "HEAVY_AXE",
+            "TWIN_JI",
+            "STAFF",
+            "RANGED_BOW",
+            "FAN_COMMAND",
+            "CIVIL_COMMAND",
+            "RANGED_CROSSBOW",
+            "THROWN_KNIFE",
+            "CHAIN_MACE",
+            "HEAVY_HAMMER",
+            "UNARMED",
+            "RATTAN_SHIELD"
+          ]
+        },
+        "sourceFacing": {
+          "const": "right"
+        },
+        "frameSize": {
+          "const": [
+            256,
+            256
+          ]
+        },
+        "anchor": {
+          "const": [
+            128,
+            210
+          ]
+        },
+        "mirrorPolicy": {
+          "const": "runtime-horizontal-mirror-accepted"
+        },
+        "mounted": {
+          "const": false
+        },
+        "independentCastAction": {
+          "const": false
+        },
+        "actions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "idle",
+            "move",
+            "attack",
+            "pain",
+            "dead"
+          ],
+          "properties": {
+            "idle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assetKey",
+                "file",
+                "frames",
+                "width",
+                "height",
+                "frameMs",
+                "playback"
+              ],
+              "properties": {
+                "assetKey": {
+                  "type": "string",
+                  "pattern": "^unit\\.general\\.[A-Za-z0-9_-]{1,64}\\.idle$"
+                },
+                "file": {
+                  "$ref": "#/$defs/imagePath"
+                },
+                "frames": {
+                  "const": 2
+                },
+                "width": {
+                  "const": 512
+                },
+                "height": {
+                  "const": 256
+                },
+                "frameMs": {
+                  "const": 480
+                },
+                "playback": {
+                  "const": "loop"
+                }
+              }
+            },
+            "move": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assetKey",
+                "file",
+                "frames",
+                "width",
+                "height",
+                "frameMs",
+                "playback"
+              ],
+              "properties": {
+                "assetKey": {
+                  "type": "string",
+                  "pattern": "^unit\\.general\\.[A-Za-z0-9_-]{1,64}\\.move$"
+                },
+                "file": {
+                  "$ref": "#/$defs/imagePath"
+                },
+                "frames": {
+                  "const": 4
+                },
+                "width": {
+                  "const": 1024
+                },
+                "height": {
+                  "const": 256
+                },
+                "frameMs": {
+                  "const": 105
+                },
+                "playback": {
+                  "const": "loop"
+                }
+              }
+            },
+            "attack": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assetKey",
+                "file",
+                "frames",
+                "width",
+                "height",
+                "frameMs",
+                "playback"
+              ],
+              "properties": {
+                "assetKey": {
+                  "type": "string",
+                  "pattern": "^unit\\.general\\.[A-Za-z0-9_-]{1,64}\\.attack$"
+                },
+                "file": {
+                  "$ref": "#/$defs/imagePath"
+                },
+                "frames": {
+                  "const": 3
+                },
+                "width": {
+                  "const": 768
+                },
+                "height": {
+                  "const": 256
+                },
+                "frameMs": {
+                  "const": 100
+                },
+                "playback": {
+                  "const": "hold-last"
+                }
+              }
+            },
+            "pain": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assetKey",
+                "file",
+                "frames",
+                "width",
+                "height",
+                "frameMs",
+                "playback"
+              ],
+              "properties": {
+                "assetKey": {
+                  "type": "string",
+                  "pattern": "^unit\\.general\\.[A-Za-z0-9_-]{1,64}\\.pain$"
+                },
+                "file": {
+                  "$ref": "#/$defs/imagePath"
+                },
+                "frames": {
+                  "const": 2
+                },
+                "width": {
+                  "const": 512
+                },
+                "height": {
+                  "const": 256
+                },
+                "frameMs": {
+                  "const": 150
+                },
+                "playback": {
+                  "const": "hold-last"
+                }
+              }
+            },
+            "dead": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assetKey",
+                "file",
+                "frames",
+                "width",
+                "height",
+                "frameMs",
+                "playback"
+              ],
+              "properties": {
+                "assetKey": {
+                  "type": "string",
+                  "pattern": "^unit\\.general\\.[A-Za-z0-9_-]{1,64}\\.dead$"
+                },
+                "file": {
+                  "$ref": "#/$defs/imagePath"
+                },
+                "frames": {
+                  "const": 1
+                },
+                "width": {
+                  "const": 256
+                },
+                "height": {
+                  "const": 256
+                },
+                "frameMs": {
+                  "const": null
+                },
+                "playback": {
+                  "const": "static"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "uiOutputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "portrait",
+        "illustration"
+      ],
+      "properties": {
+        "portrait": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assetKey",
+            "file",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "assetKey": {
+              "type": "string",
+              "pattern": "^portrait\\.[A-Za-z0-9_-]{1,64}$"
+            },
+            "file": {
+              "$ref": "#/$defs/imagePath"
+            },
+            "width": {
+              "const": 256
+            },
+            "height": {
+              "const": 256
+            }
+          }
+        },
+        "illustration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assetKey",
+            "file",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "assetKey": {
+              "type": "string",
+              "pattern": "^illustration\\.[A-Za-z0-9_-]{1,64}$"
+            },
+            "file": {
+              "$ref": "#/$defs/imagePath"
+            },
+            "width": {
+              "const": 320
+            },
+            "height": {
+              "const": 480
+            }
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "gates"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "DRAFT",
+            "TECH_PASS",
+            "VISUAL_PASS",
+            "IN_GAME_PASS",
+            "APPROVED",
+            "RELEASED",
+            "REJECTED"
+          ]
+        },
+        "gates": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/gate"
+          }
+        },
+        "rejectionReason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "releaseManifestPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "^[A-Za-z0-9_./-]+$",
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "(^|/)\\.\\.(/|$)"
+              },
+              {
+                "pattern": "^/"
+              }
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "REJECTED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rejectionReason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "APPROVED",
+                  "RELEASED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "approvedBy",
+              "approvedAt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "RELEASED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "releaseManifestPath"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "imagePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^[A-Za-z0-9_./-]+\\.(png|webp|jpg|jpeg)$",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "(^|/)\\.\\.(/|$)"
+          },
+          {
+            "pattern": "^/"
+          }
+        ]
+      }
+    },
+    "sourceIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "identityId",
+        "sourceSequence",
+        "canonicalName",
+        "tier",
+        "availability"
+      ],
+      "properties": {
+        "kind": {
+          "const": "source"
+        },
+        "identityId": {
+          "type": "string",
+          "pattern": "^src_[0-9]{1,64}$"
+        },
+        "sourceSequence": {
+          "type": "string",
+          "pattern": "^[0-9]{1,64}$",
+          "description": "Exact source Sequence; do not parseInt, strip leading zeros, pad by guesswork, or derive from list position."
+        },
+        "canonicalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "displayAliases": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "tier": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "availability": {
+          "enum": [
+            "producible",
+            "locked-source-reserved"
+          ]
+        },
+        "sourceEvidenceId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      }
+    },
+    "generatedIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "identityId",
+        "generatedId",
+        "canonicalName",
+        "tier",
+        "generation",
+        "runtimeIntegration"
+      ],
+      "properties": {
+        "kind": {
+          "const": "generated"
+        },
+        "identityId": {
+          "type": "string",
+          "pattern": "^gen_[A-Za-z0-9_-]{1,60}$"
+        },
+        "generatedId": {
+          "type": "string",
+          "pattern": "^gen_[A-Za-z0-9_-]{1,60}$"
+        },
+        "canonicalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tier": {
+          "const": "C"
+        },
+        "generation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generatorVersion",
+            "registryVersion",
+            "seed",
+            "recipeId",
+            "createdAt",
+            "creationScopeId",
+            "frozenRecipe",
+            "battleRngConsumed"
+          ],
+          "properties": {
+            "generatorVersion": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "registryVersion": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "seed": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Selection input recorded for audit; replay uses frozenRecipe, not seed alone."
+            },
+            "recipeId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "creationScopeId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "frozenRecipe": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+              },
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  },
+                  {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    }
+                  }
+                ]
+              }
+            },
+            "battleRngConsumed": {
+              "const": false
+            }
+          }
+        },
+        "runtimeIntegration": {
+          "const": "not-implemented"
+        },
+        "saveMigration": {
+          "const": "not-implemented"
+        }
+      }
+    },
+    "masterReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "referenceId",
+        "usage",
+        "uri",
+        "sha256",
+        "status"
+      ],
+      "properties": {
+        "referenceId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "usage": {
+          "enum": [
+            "style-reference",
+            "identity-master",
+            "face-master",
+            "weapon-master",
+            "battle-pose-master"
+          ]
+        },
+        "uri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Private production locator or approved Library locator. Does not authorize public release."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "enum": [
+            "DRAFT",
+            "APPROVED",
+            "REJECTED"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gateId",
+        "result",
+        "evidence"
+      ],
+      "properties": {
+        "gateId": {
+          "enum": [
+            "G0",
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5"
+          ]
+        },
+        "result": {
+          "enum": [
+            "PENDING",
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 3000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "PASS",
+                  "FAIL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reviewer",
+              "reviewedAt"
+            ],
+            "properties": {
+              "evidence": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "identity": {
+            "properties": {
+              "tier": {
+                "const": "A"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "battleReuse": {
+            "properties": {
+              "mode": {
+                "const": "unique-baked"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "TECH_PASS",
+                  "VISUAL_PASS",
+                  "IN_GAME_PASS",
+                  "APPROVED",
+                  "RELEASED"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "masterReferences": {
+            "not": {
+              "contains": {
+                "properties": {
+                  "status": {
+                    "const": "REJECTED"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "VISUAL_PASS",
+                  "IN_GAME_PASS",
+                  "APPROVED",
+                  "RELEASED"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "masterReferences": {
+            "contains": {
+              "properties": {
+                "usage": {
+                  "const": "identity-master"
+                },
+                "status": {
+                  "const": "APPROVED"
+                }
+              },
+              "required": [
+                "usage",
+                "status"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "state": {
+                "const": "TECH_PASS"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "gates": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G0"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G1"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "state": {
+                "const": "VISUAL_PASS"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "gates": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G0"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G1"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G2"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G3"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "state": {
+                "const": "IN_GAME_PASS"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "gates": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G0"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G1"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G2"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G3"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G4"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "state": {
+                "const": "APPROVED"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "gates": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G0"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G1"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G2"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G3"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G4"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G5"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "state": {
+                "const": "RELEASED"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "gates": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G0"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G1"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G2"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G3"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G4"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "gateId": {
+                          "const": "G5"
+                        },
+                        "result": {
+                          "const": "PASS"
+                        }
+                      },
+                      "required": [
+                        "gateId",
+                        "result"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

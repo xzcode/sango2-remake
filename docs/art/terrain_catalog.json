@@ -1,0 +1,207 @@
+[
+  {
+    "sourceSequence": 0,
+    "sourceName": "城",
+    "inventoryName": "城01",
+    "design": "平整夯土/石路，城墙、城门、屋脊置外围；三城差异先留源身份",
+    "coarseCurrentKey": "terrain.city",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_00",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 1,
+    "sourceName": "城",
+    "inventoryName": "城02",
+    "design": "与城01共用砖石和木门模块，可换墙色/砖尺度/门楼轮廓；差异标原创",
+    "coarseCurrentKey": "terrain.city",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_01",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 2,
+    "sourceName": "城",
+    "inventoryName": "城03",
+    "design": "与前两类共享基本地表，可换城防外观；不据序号断言大小或城防等级",
+    "coarseCurrentKey": "terrain.city",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_02",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 3,
+    "sourceName": "船上",
+    "inventoryName": "船上",
+    "design": "平整甲板、低对比木纹、边缘舷栏、远水；桅杆和绳索避开交战区",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_03",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 4,
+    "sourceName": "草原",
+    "inventoryName": "草原",
+    "design": "灰绿短草与裸土斑，长草仅边缘；中央留低对比交战区",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_04",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 5,
+    "sourceName": "平原",
+    "inventoryName": "平原",
+    "design": "较开阔灰褐土路与稀草，远处农田/低丘；道路不得暗示额外寻路",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_05",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 6,
+    "sourceName": "山地",
+    "inventoryName": "山地",
+    "design": "碎石土与远岩脊，高起岩块放外围；不在可走格上画悬崖",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_06",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 7,
+    "sourceName": "森林",
+    "inventoryName": "森林",
+    "design": "低密度林地和落叶，树干/树冠放外围，中央林间空地",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_07",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 8,
+    "sourceName": "雪原",
+    "inventoryName": "雪原",
+    "design": "灰白积雪与冻土裸露，接触阴影保留；不默认动态降雪、减速",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_08",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 9,
+    "sourceName": "沙漠",
+    "inventoryName": "沙漠",
+    "design": "灰赭沙地与低起伏沙纹，远丘；不将水纹、绿洲画成可点击资源",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_09",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 10,
+    "sourceName": "關卡",
+    "inventoryName": "关卡",
+    "design": "石土通道、关墙和门楼置边界/远景；不新增关门碰撞或可破坏门",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_10",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  },
+  {
+    "sourceSequence": 11,
+    "sourceName": "長城",
+    "inventoryName": "长城",
+    "design": "夯土/砖石长墙、垛口与远线，平整交战台面；不要在步行区画坠落边",
+    "coarseCurrentKey": "terrain.field",
+    "keyStatus": "current-key-is-coarse-only;no-source-terrain-ID-auto-selection",
+    "sourceLayerContract": {
+      "floor": 1,
+      "foregroundVariants": 2,
+      "midgroundVariants": 2,
+      "backgroundVariants": 2
+    },
+    "proposedArtTaskId": "terrain_source_11",
+    "proposedTaskIdIsRuntimeKey": false,
+    "sourceVariantSelection": "unverified;do-not-label-A-B-as-day-night-or-season"
+  }
+]
+

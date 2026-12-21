@@ -1,0 +1,367 @@
+[
+  {
+    "mask": 1,
+    "sourceItemTroopName": "朴刀兵",
+    "name": "朴刀兵",
+    "sourceObjectName": "朴刀兵",
+    "sourceSequences": {
+      "base": 100,
+      "red": 120,
+      "mountedNamed": 140,
+      "mountedNamedRed": 160
+    },
+    "currentLabel": "刀兵",
+    "currentWeaponMotif": "sabre",
+    "silhouette": "窄肩中等体型，短柄宽刃刀形成前下方楔形轮廓；不加长枪或大盾混淆",
+    "materialsAndPalette": "铁灰甲片、灰褐衣、旧皮带，少量暗朱织带",
+    "actions": {
+      "idle": "刀贴身低位戒备，双膝微屈",
+      "move": "短步交替支撑，持刀手稳定",
+      "attack": "提刀蓄势→斜向实斩→收刀护身",
+      "pain": "躯干后让，刀腕保持真实握持",
+      "dead": "侧倒，刀落在同侧，刀刃不穿体"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.1.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 2,
+    "sourceItemTroopName": "長槍兵",
+    "name": "长枪兵",
+    "sourceObjectName": "長槍兵",
+    "sourceSequences": {
+      "base": 101,
+      "red": 121,
+      "mountedNamed": 141,
+      "mountedNamedRed": 161
+    },
+    "currentLabel": "枪兵",
+    "currentWeaponMotif": "spear",
+    "silhouette": "直杆长枪、窄尖、清楚双握点；枪尖是最先识别的轮廓",
+    "materialsAndPalette": "铁灰轻甲、灰绿/米褐布、少量暗红缨",
+    "actions": {
+      "idle": "枪斜前、后手靠腰，两脚稳",
+      "move": "枪身近水平，肩胯交替，枪杆不弹弯",
+      "attack": "后手送杆→前刺→回收，杆长恒定",
+      "pain": "肩部退让，双手及枪轴保持连续",
+      "dead": "身体倒向一侧，完整枪杆顺地落下"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.2.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 4,
+    "sourceItemTroopName": "大刀兵",
+    "name": "大刀兵",
+    "sourceObjectName": "大刀兵",
+    "sourceSequences": {
+      "base": 102,
+      "red": 122,
+      "mountedNamed": 142,
+      "mountedNamedRed": 162
+    },
+    "currentLabel": "关刀兵",
+    "currentWeaponMotif": "glaive",
+    "silhouette": "长柄宽刃、顶部偏重，区别于细尖长枪；不复制关羽个人装饰",
+    "materialsAndPalette": "较厚铁甲、暗褐衬衣、旧铜少量",
+    "actions": {
+      "idle": "两手持重刃，重心低",
+      "move": "双手稳定重物，迈步稍沉但不改变世界速度",
+      "attack": "提刃→斜劈或短横斩→收势，单一攻击弧",
+      "pain": "肩胯一并受力，重刃不漂浮",
+      "dead": "随重心侧倒，刀柄接地、刃朝外"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.4.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 8,
+    "sourceItemTroopName": "弓箭兵",
+    "name": "弓箭兵",
+    "sourceObjectName": "弓箭兵",
+    "sourceSequences": {
+      "base": 103,
+      "red": 123,
+      "mountedNamed": 143,
+      "mountedNamedRed": 163
+    },
+    "currentLabel": "弓兵",
+    "currentWeaponMotif": "bow",
+    "silhouette": "纵向弓弧、可辨弓弦和侧后箭囊，与横弩明确区分",
+    "materialsAndPalette": "土褐布甲、皮护腕、灰青帽",
+    "actions": {
+      "idle": "放低弓，另一手接近箭囊",
+      "move": "弓靠身侧，避免弦穿腿",
+      "attack": "举弓拉弦→释放→弓臂回收；不得把箭画成长驻光线",
+      "pain": "持弓手稳定，肩部内缩",
+      "dead": "弓与箭囊随身落地，弓弦保持结构"
+    },
+    "currentRange": 3,
+    "assetKey": "unit.troop.8.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 16,
+    "sourceItemTroopName": "鍊錘兵",
+    "name": "链锤兵",
+    "sourceObjectName": "鍊錘兵",
+    "sourceSequences": {
+      "base": 104,
+      "red": 124,
+      "mountedNamed": 144,
+      "mountedNamedRed": 164
+    },
+    "currentLabel": "链锤兵",
+    "currentWeaponMotif": "chain",
+    "silhouette": "一个锤头、连续链段和握柄；链弧区别于铁锤硬杆",
+    "materialsAndPalette": "深铁甲、灰布、旧银链节",
+    "actions": {
+      "idle": "锤头受重力下垂，链略松",
+      "move": "收短链防绊腿，重量有延迟",
+      "attack": "短幅起链→链拉紧甩击→链回收，不能每帧增减锤头",
+      "pain": "握点不脱手，链随惯性变化",
+      "dead": "链落地松弛，锤头独立接地，禁止拉直漂浮"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.16.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 32,
+    "sourceItemTroopName": "飛刀兵",
+    "name": "飞刀兵",
+    "sourceObjectName": "飛刀兵",
+    "sourceSequences": {
+      "base": 105,
+      "red": 125,
+      "mountedNamed": 145,
+      "mountedNamedRed": 165
+    },
+    "currentLabel": "飞刀兵",
+    "currentWeaponMotif": "knife",
+    "silhouette": "小型短刃、贴身刀囊、投掷前臂剪影；避免蒙面忍者套式",
+    "materialsAndPalette": "暗灰布衣、皮护臂、低饱和绛褐带",
+    "actions": {
+      "idle": "短刃置于腰前，收肘",
+      "move": "低幅快步姿态，实际位移仍由逻辑决定",
+      "attack": "引腕→前掷手势→回手取刀；当前射程仍为1，不烘焙长距离飞刀",
+      "pain": "侧身护胸，刀囊与腰带不换位",
+      "dead": "侧倒并保留刀囊，短刃不悬空"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.32.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 64,
+    "sourceItemTroopName": "武鬥家",
+    "name": "武斗家",
+    "sourceObjectName": "武鬥兵",
+    "sourceSequences": {
+      "base": 106,
+      "red": 126,
+      "mountedNamed": 146,
+      "mountedNamedRed": 166
+    },
+    "currentLabel": "武斗兵",
+    "currentWeaponMotif": "fist",
+    "silhouette": "露出清楚双拳/缠手轮廓、紧袖或短袖、无长兵器；体态成年",
+    "materialsAndPalette": "灰褐/深靛布、布绑腿、少量皮护腕",
+    "actions": {
+      "idle": "双拳护中线，稳定架势",
+      "move": "小幅交替步，拳架不散",
+      "attack": "收拳→直拳或肘击→回架；不用凭空剑气表示普通攻击",
+      "pain": "护头收腹，避免橡皮四肢",
+      "dead": "身体自然侧伏，双臂落地"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.64.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 128,
+    "sourceItemTroopName": "蠻族兵",
+    "name": "蛮族兵",
+    "sourceObjectName": "蠻族兵",
+    "sourceSequences": {
+      "base": 107,
+      "red": 127,
+      "mountedNamed": 147,
+      "mountedNamedRed": 167
+    },
+    "currentLabel": "蛮兵",
+    "currentWeaponMotif": "axe",
+    "silhouette": "结实体态、粗革护具、短斧形轮廓；斧是当前重制选择，非已证原精灵复刻",
+    "materialsAndPalette": "灰褐粗布、深皮革、旧木柄、低饱和土红",
+    "actions": {
+      "idle": "斧低持、肩背放松",
+      "move": "宽稳步态，饰物克制",
+      "attack": "提斧→斜劈→回收，重量来自肩胯",
+      "pain": "上身顺冲量偏转，脚下重心仍成立",
+      "dead": "斧身接地，四肢维持成年人长度"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.128.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 256,
+    "sourceItemTroopName": "鐵鎚兵",
+    "name": "铁锤兵",
+    "sourceObjectName": "鐵鎚兵",
+    "sourceSequences": {
+      "base": 108,
+      "red": 128,
+      "mountedNamed": 148,
+      "mountedNamedRed": 168
+    },
+    "currentLabel": "铁锤兵",
+    "currentWeaponMotif": "hammer",
+    "silhouette": "刚性柄与实心锤头，粗壮上肢；不可和链锤共用甩链轨迹",
+    "materialsAndPalette": "暗铁厚甲、深灰布、皮护腰",
+    "actions": {
+      "idle": "双手或主辅手稳定重锤",
+      "move": "锤头振幅小，肩胯承重",
+      "attack": "举锤→短程砸击→回收；无额外地震伤害",
+      "pain": "重心后退、柄与双手连续",
+      "dead": "重锤先接近地面，身体侧倒，不压成儿童比例"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.256.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 512,
+    "sourceItemTroopName": "籐甲兵",
+    "name": "藤甲兵",
+    "sourceObjectName": "籐甲兵",
+    "sourceSequences": {
+      "base": 109,
+      "red": 129,
+      "mountedNamed": 149,
+      "mountedNamedRed": 169
+    },
+    "currentLabel": "藤甲兵",
+    "currentWeaponMotif": "rattan",
+    "silhouette": "粗编织甲面、圆盾形轮廓与短刃；盾刀组合是原创制作选择",
+    "materialsAndPalette": "土黄藤编、旧褐皮边、灰绿布",
+    "actions": {
+      "idle": "盾护躯干，短刃后藏但可辨",
+      "move": "盾随胸侧移动，脚步可见",
+      "attack": "盾保持防护→短刃探击→收回；不凭盾形自动新增格挡",
+      "pain": "盾倾斜受力，身体可见局部回缩",
+      "dead": "盾侧落、编织厚度可见，不能化成金属盘"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.512.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 1024,
+    "sourceItemTroopName": "黃巾賊",
+    "name": "黄巾贼",
+    "sourceObjectName": "黃巾賊",
+    "sourceSequences": {
+      "base": 110,
+      "red": 130,
+      "mountedNamed": 150,
+      "mountedNamedRed": 170
+    },
+    "currentLabel": "贼兵",
+    "currentWeaponMotif": "staff",
+    "silhouette": "头巾是稳定识别点、朴素成年兵体；短棍/杆是当前重制选择",
+    "materialsAndPalette": "灰褐布、褪黄头巾、旧皮带；黄色不承担敌我含义",
+    "actions": {
+      "idle": "短杆靠侧，姿态警觉",
+      "move": "布衣与头巾轻微滞后，腿部完整",
+      "attack": "回杆→前击→护身，不作法术施放姿态",
+      "pain": "弯腰侧避但不改变单位坐标",
+      "dead": "头巾仍在，短杆随侧落地"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.1024.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 2048,
+    "sourceItemTroopName": "弩兵",
+    "name": "弩兵",
+    "sourceObjectName": "弩兵",
+    "sourceSequences": {
+      "base": 111,
+      "red": 131,
+      "mountedNamed": 151,
+      "mountedNamedRed": 171
+    },
+    "currentLabel": "弩兵",
+    "currentWeaponMotif": "crossbow",
+    "silhouette": "水平弩臂、弩床、双手承托，区别于竖弓和大型攻城弩",
+    "materialsAndPalette": "铁灰轻甲、灰褐衣、皮护臂",
+    "actions": {
+      "idle": "弩置胸腹前低位",
+      "move": "弩随身保持水平，小幅上下",
+      "attack": "抬弩瞄准→击发→压弩回收；装填只是表现不增冷却",
+      "pain": "胸肩受冲量，弩臂不弯折",
+      "dead": "弩落在身体侧前，弩床/弩臂仍完整"
+    },
+    "currentRange": 3,
+    "assetKey": "unit.troop.2048.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  },
+  {
+    "mask": 4096,
+    "sourceItemTroopName": "女兵",
+    "name": "女兵",
+    "sourceObjectName": "女兵",
+    "sourceSequences": {
+      "base": 112,
+      "red": 132,
+      "mountedNamed": 152,
+      "mountedNamedRed": 172
+    },
+    "currentLabel": "女兵",
+    "currentWeaponMotif": "swords",
+    "silhouette": "成年女性自然比例、束发、实用轻甲；双短剑沿用当前重制选择，不能只靠粉色和缩小身体辨识",
+    "materialsAndPalette": "铁灰甲、深靛或暗绛布、少量旧铜；不露腹高跟",
+    "actions": {
+      "idle": "双刃错开护中线，握点明确",
+      "move": "自然成年人步幅，甲裙不过度飘起",
+      "attack": "一前一后协调短斩→回架；一轮动画仍只有逻辑规定攻击",
+      "pain": "肩胯联动回缩，脸和发型稳定",
+      "dead": "侧倒、双剑各有落点，避免武器穿体"
+    },
+    "currentRange": 1,
+    "assetKey": "unit.troop.4096.<action>",
+    "designStatus": "original-design-standard;not-production-approved",
+    "sourceIdentityStatus": "verified-clear-INI-and-GDD",
+    "mountedRuntimeStatus": "source-name-series-present;class-to-mounted-appearance-not-fully-verified;art-pack-no-class-key"
+  }
+]
+

@@ -1,0 +1,817 @@
+[
+  {
+    "family": 1,
+    "representativeSequence": 1,
+    "representativeSourceName": "命療術",
+    "memberSequences": [
+      1,
+      60
+    ],
+    "currentExecutor": "heal",
+    "currentMotif": "aura",
+    "designCategory": "治疗/恢复",
+    "visualStandard": "浅玉绿环、温暖柔光向内收拢，施法者与实际恢复对象一致",
+    "currentDeviationOrGuard": "可沿用恢复语义；降低大面积遮罩",
+    "assetKey": "effect.1",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 2,
+    "representativeSequence": 2,
+    "representativeSourceName": "落月弓",
+    "memberSequences": [
+      2,
+      13,
+      52,
+      59
+    ],
+    "currentExecutor": "projectile",
+    "currentMotif": "blade",
+    "designCategory": "弓矢/单发",
+    "visualStandard": "月白箭矢或月弧箭光，前端、箭杆与运动方向明确；不是近战刀斩",
+    "currentDeviationOrGuard": "blade会误读为刀气，需纠正为弓矢母题",
+    "assetKey": "effect.2",
+    "implementationStatus": "needs-presentation-correction",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 3,
+    "representativeSequence": 3,
+    "representativeSourceName": "地泉衝",
+    "memberSequences": [
+      3,
+      18,
+      26
+    ],
+    "currentExecutor": "area",
+    "currentMotif": "spring",
+    "designCategory": "地面喷涌",
+    "visualStandard": "青灰水柱、土裂与短促竖向喷涌，根部绑定实际效果位置",
+    "currentDeviationOrGuard": "spring方向相符；范围/脉冲仍用现有状态",
+    "assetKey": "effect.3",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 4,
+    "representativeSequence": 4,
+    "representativeSourceName": "火箭",
+    "memberSequences": [
+      4,
+      15,
+      30,
+      45,
+      72,
+      87
+    ],
+    "currentExecutor": "volley",
+    "currentMotif": "arrow",
+    "designCategory": "箭阵",
+    "visualStandard": "火头短箭与少量暗橙尾迹，保留箭矢间隙",
+    "currentDeviationOrGuard": "arrow方向相符；不要将稠密程度当额外弹数",
+    "assetKey": "effect.4",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 5,
+    "representativeSequence": 5,
+    "representativeSourceName": "伏兵組陣",
+    "memberSequences": [
+      5,
+      17,
+      57,
+      81
+    ],
+    "currentExecutor": "summon",
+    "currentMotif": "summon",
+    "designCategory": "前方补兵",
+    "visualStandard": "土金集结纹、短旗号或尘光，实际兵员只由生成状态出现",
+    "currentDeviationOrGuard": "summon方向相符；快照未提供生成口时只作施法提示",
+    "assetKey": "effect.5",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 6,
+    "representativeSequence": 6,
+    "representativeSourceName": "木輪攻",
+    "memberSequences": [
+      6,
+      20,
+      35
+    ],
+    "currentExecutor": "volley",
+    "currentMotif": "wheel",
+    "designCategory": "木轮滚行",
+    "visualStandard": "木质轮辐与磨损木边，滚转方向清楚，少量扬尘",
+    "currentDeviationOrGuard": "wheel方向相符；避免金属飞锯外形",
+    "assetKey": "effect.6",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 7,
+    "representativeSequence": 7,
+    "representativeSourceName": "虎咆",
+    "memberSequences": [
+      7,
+      16,
+      23
+    ],
+    "currentExecutor": "volley",
+    "currentMotif": "shock",
+    "designCategory": "咆哮冲波",
+    "visualStandard": "浅赭扇状压力波，可含短暂虎纹轮廓，不生成常驻猛兽",
+    "currentDeviationOrGuard": "shock方向相符；不能画成可控制虎兵",
+    "assetKey": "effect.7",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 8,
+    "representativeSequence": 8,
+    "representativeSourceName": "火雷",
+    "memberSequences": [
+      8,
+      24,
+      32
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "fire",
+    "designCategory": "火雷爆发",
+    "visualStandard": "焦橙火团和深烟边，短促明暗核心",
+    "currentDeviationOrGuard": "fire方向相符；不与蓝白落雷混同",
+    "assetKey": "effect.8",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 9,
+    "representativeSequence": 9,
+    "representativeSourceName": "雷擊",
+    "memberSequences": [
+      9,
+      14,
+      22,
+      28,
+      39
+    ],
+    "currentExecutor": "area",
+    "currentMotif": "lightning",
+    "designCategory": "区域落雷",
+    "visualStandard": "细而分叉的蓝白雷束，触地点清楚",
+    "currentDeviationOrGuard": "lightning方向相符；减少全屏白闪",
+    "assetKey": "effect.9",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 10,
+    "representativeSequence": 10,
+    "representativeSourceName": "炎龍",
+    "memberSequences": [
+      10,
+      21,
+      29,
+      33,
+      41
+    ],
+    "currentExecutor": "sweep",
+    "currentMotif": "dragon",
+    "designCategory": "炎龙扫掠",
+    "visualStandard": "火龙头、脊线与焰尾形成连续推进轮廓，留出单位可见缝隙",
+    "currentDeviationOrGuard": "dragon方向相符；位置由真实sweep任务给出",
+    "assetKey": "effect.10",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 11,
+    "representativeSequence": 11,
+    "representativeSourceName": "伏焰",
+    "memberSequences": [
+      11,
+      34,
+      36
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "fire",
+    "designCategory": "地面伏焰",
+    "visualStandard": "从地面起的低矮火舌，暗焦根部与短亮峰",
+    "currentDeviationOrGuard": "fire方向相符；地面贴花不画永久燃烧区",
+    "assetKey": "effect.11",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 12,
+    "representativeSequence": 12,
+    "representativeSourceName": "拒陸馬",
+    "memberSequences": [
+      12,
+      27,
+      40
+    ],
+    "currentExecutor": "trap",
+    "currentMotif": "trap",
+    "designCategory": "持续拒马",
+    "visualStandard": "低矮木叉/拒马轮廓加轻薄地面提示；保留接触后消耗身份",
+    "currentDeviationOrGuard": "当前trap抽象形不足以辨识拒马；立体木叉可能需地面+竖面分层",
+    "assetKey": "effect.12",
+    "implementationStatus": "needs-presentation-correction",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 13,
+    "representativeSequence": 19,
+    "representativeSourceName": "後伏連兵",
+    "memberSequences": [
+      19,
+      31,
+      37
+    ],
+    "currentExecutor": "summon",
+    "currentMotif": "blade",
+    "designCategory": "后方补兵",
+    "visualStandard": "与伏兵族共享集结材质，以后方进入方向与独立标记区分；不画攻击斩痕",
+    "currentDeviationOrGuard": "executor=summon但母题blade，必须优先纠偏",
+    "assetKey": "effect.13",
+    "implementationStatus": "needs-presentation-correction",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 14,
+    "representativeSequence": 25,
+    "representativeSourceName": "黃龍天翔",
+    "memberSequences": [
+      25
+    ],
+    "currentExecutor": "strike",
+    "currentMotif": "dragon",
+    "designCategory": "黄龙定点冲击",
+    "visualStandard": "暖金龙形直指实际主将目标，受击处短暂光核",
+    "currentDeviationOrGuard": "dragon方向相符；不增加追踪/碰撞范围",
+    "assetKey": "effect.14",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 15,
+    "representativeSequence": 38,
+    "representativeSourceName": "大地狂嘯",
+    "memberSequences": [
+      38
+    ],
+    "currentExecutor": "area",
+    "currentMotif": "quake",
+    "designCategory": "震地",
+    "visualStandard": "碎裂土环、低飞石屑与地面震纹，中央保持可视",
+    "currentDeviationOrGuard": "quake方向相符；不强制镜头抖动或改变地形",
+    "assetKey": "effect.15",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 16,
+    "representativeSequence": 42,
+    "representativeSourceName": "五雷轟頂",
+    "memberSequences": [
+      42
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "lightning",
+    "designCategory": "主将落雷",
+    "visualStandard": "主将目标上方集中雷束，与区域雷击以布局区分",
+    "currentDeviationOrGuard": "lightning方向相符；雷束数量为表现不改命中次数",
+    "assetKey": "effect.16",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 17,
+    "representativeSequence": 43,
+    "representativeSourceName": "狂雷天牢",
+    "memberSequences": [
+      43
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "lightning",
+    "designCategory": "雷牢",
+    "visualStandard": "围绕实际目标的分段电弧与短雷柱，中心人物仍可见",
+    "currentDeviationOrGuard": "lightning方向相符；不把视觉牢笼当新增禁行碰撞",
+    "assetKey": "effect.17",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 18,
+    "representativeSequence": 44,
+    "representativeSourceName": "天地無用",
+    "memberSequences": [
+      44
+    ],
+    "currentExecutor": "combo",
+    "currentMotif": "combo",
+    "designCategory": "复合天地",
+    "visualStandard": "复用火、雷、地裂的材质，按当前combo阶段组织主次",
+    "currentDeviationOrGuard": "combo过于泛化；需要按现有任务阶段而非同时堆满",
+    "assetKey": "effect.18",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 19,
+    "representativeSequence": 46,
+    "representativeSourceName": "連弩",
+    "memberSequences": [
+      46,
+      62,
+      85
+    ],
+    "currentExecutor": "volley",
+    "currentMotif": "arrow",
+    "designCategory": "连弩",
+    "visualStandard": "细直弩矢、冷木铁色箭身，短密发射节奏",
+    "currentDeviationOrGuard": "arrow方向相符；与火箭以材质和束形区分",
+    "assetKey": "effect.19",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 20,
+    "representativeSequence": 47,
+    "representativeSourceName": "突石",
+    "memberSequences": [
+      47,
+      55,
+      64
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "stone",
+    "designCategory": "突石",
+    "visualStandard": "尖棱石柱从地面突出，落点和方向明确",
+    "currentDeviationOrGuard": "stone可用但不能做成从天而降的落石",
+    "assetKey": "effect.20",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 21,
+    "representativeSequence": 48,
+    "representativeSourceName": "落石",
+    "memberSequences": [
+      48,
+      91,
+      105
+    ],
+    "currentExecutor": "area",
+    "currentMotif": "stone",
+    "designCategory": "落石",
+    "visualStandard": "上方坠落石块、接地碎屑，区别于地面突石",
+    "currentDeviationOrGuard": "stone可共材质；需保持上下运动语义",
+    "assetKey": "effect.21",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 22,
+    "representativeSequence": 49,
+    "representativeSourceName": "刀劍亂",
+    "memberSequences": [
+      49,
+      86
+    ],
+    "currentExecutor": "area",
+    "currentMotif": "blade",
+    "designCategory": "刀剑乱",
+    "visualStandard": "短促多向刀剑光片，保留实体刀刃形，不能占满整屏",
+    "currentDeviationOrGuard": "blade方向相符；数量不等于额外攻击事件",
+    "assetKey": "effect.22",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 23,
+    "representativeSequence": 50,
+    "representativeSourceName": "半月斬",
+    "memberSequences": [
+      50,
+      83,
+      107
+    ],
+    "currentExecutor": "volley",
+    "currentMotif": "blade",
+    "designCategory": "半月斩",
+    "visualStandard": "薄月牙横向斩弧、明暗双边、前进方向清楚",
+    "currentDeviationOrGuard": "blade方向相符；与落月弓严格区分",
+    "assetKey": "effect.23",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 24,
+    "representativeSequence": 51,
+    "representativeSourceName": "旋龍",
+    "memberSequences": [
+      51,
+      75,
+      100
+    ],
+    "currentExecutor": "area",
+    "currentMotif": "tornado",
+    "designCategory": "旋龙",
+    "visualStandard": "灰青螺旋风柱、轻尘与细长龙形轮廓的原创演绎",
+    "currentDeviationOrGuard": "tornado可表达现执行器；名称不充分证明原龙造型，待原图比对",
+    "assetKey": "effect.24",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 25,
+    "representativeSequence": 53,
+    "representativeSourceName": "八面火",
+    "memberSequences": [
+      53,
+      67
+    ],
+    "currentExecutor": "orbit",
+    "currentMotif": "orbit",
+    "designCategory": "八面火",
+    "visualStandard": "从中心向周边展开的短火瓣与放射式环，留中心空白",
+    "currentDeviationOrGuard": "orbit可复用材质；不与旋灯火画成同一图",
+    "assetKey": "effect.25",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 26,
+    "representativeSequence": 54,
+    "representativeSourceName": "旋燈火",
+    "memberSequences": [
+      54,
+      77,
+      89,
+      103
+    ],
+    "currentExecutor": "orbit",
+    "currentMotif": "orbit",
+    "designCategory": "旋灯火",
+    "visualStandard": "离散火灯/火珠沿环排列，灯体与光晕可分辨",
+    "currentDeviationOrGuard": "orbit方向相符；火珠不能被误认独立可攻击单位",
+    "assetKey": "effect.26",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 27,
+    "representativeSequence": 56,
+    "representativeSourceName": "太極門",
+    "memberSequences": [
+      56,
+      78
+    ],
+    "currentExecutor": "orbit",
+    "currentMotif": "aura",
+    "designCategory": "太极门",
+    "visualStandard": "灰白/旧墨双涡、门形线索与低饱和环纹",
+    "currentDeviationOrGuard": "aura抽象圆环不足，需太极/门的语义设计",
+    "assetKey": "effect.27",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 28,
+    "representativeSequence": 58,
+    "representativeSourceName": "八門金鎖",
+    "memberSequences": [
+      58
+    ],
+    "currentExecutor": "freeze",
+    "currentMotif": "ice",
+    "designCategory": "八门金锁/冻结状态",
+    "visualStandard": "旧金锁印、八向阵线和约束环，目标受控时显示状态符号",
+    "currentDeviationOrGuard": "ice会误读冰法；freeze执行器代表控制状态，不要求冰块外观",
+    "assetKey": "effect.28",
+    "implementationStatus": "needs-presentation-correction",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 29,
+    "representativeSequence": 61,
+    "representativeSourceName": "地茅刺",
+    "memberSequences": [
+      61,
+      73,
+      93
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "stone",
+    "designCategory": "地刺",
+    "visualStandard": "细长矛状尖刺从地面成排突出，区别粗厚突石与透明冰柱",
+    "currentDeviationOrGuard": "stone误作岩块；需修正为地茅刺的尖刺母题",
+    "assetKey": "effect.29",
+    "implementationStatus": "needs-presentation-correction",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 30,
+    "representativeSequence": 63,
+    "representativeSourceName": "冰柱刺",
+    "memberSequences": [
+      63,
+      76,
+      97
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "ice",
+    "designCategory": "冰柱刺",
+    "visualStandard": "灰青半透明棱柱，清楚底座和向上尖端",
+    "currentDeviationOrGuard": "ice方向相符；与八门金锁分开",
+    "assetKey": "effect.30",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 31,
+    "representativeSequence": 65,
+    "representativeSourceName": "衝車",
+    "memberSequences": [
+      65,
+      82
+    ],
+    "currentExecutor": "charge",
+    "currentMotif": "charge",
+    "designCategory": "冲车",
+    "visualStandard": "木制冲车的梁、轮与撞头剪影，沿当前任务路径推进",
+    "currentDeviationOrGuard": "charge为抽象冲锋，需补可辨器械造型",
+    "assetKey": "effect.31",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 32,
+    "representativeSequence": 66,
+    "representativeSourceName": "神劍",
+    "memberSequences": [
+      66,
+      84,
+      98
+    ],
+    "currentExecutor": "volley",
+    "currentMotif": "blade",
+    "designCategory": "神剑",
+    "visualStandard": "竖直或斜飞剑形灵光，剑格/剑刃结构区别于半月弧",
+    "currentDeviationOrGuard": "blade方向相符；不复制主将佩剑实体或添装备",
+    "assetKey": "effect.32",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 33,
+    "representativeSequence": 68,
+    "representativeSourceName": "突襲石",
+    "memberSequences": [
+      68,
+      79,
+      94
+    ],
+    "currentExecutor": "charge",
+    "currentMotif": "wheel",
+    "designCategory": "突袭石/滚石",
+    "visualStandard": "粗石球或滚石轮廓、滚转纹与低尘尾，按charge状态移动",
+    "currentDeviationOrGuard": "wheel只是转动占位，木轮/石轮材质必须分开",
+    "assetKey": "effect.33",
+    "implementationStatus": "needs-presentation-correction",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 34,
+    "representativeSequence": 69,
+    "representativeSourceName": "龍砲",
+    "memberSequences": [
+      69,
+      74,
+      90
+    ],
+    "currentExecutor": "volley",
+    "currentMotif": "dragon",
+    "designCategory": "龙炮",
+    "visualStandard": "龙首轮廓的炮焰或短焰弹，紧凑直进，与长炎龙区分",
+    "currentDeviationOrGuard": "dragon方向相符；不凭名称创造永久炮台",
+    "assetKey": "effect.34",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 35,
+    "representativeSequence": 70,
+    "representativeSourceName": "火牛陣",
+    "memberSequences": [
+      70,
+      92,
+      108
+    ],
+    "currentExecutor": "charge",
+    "currentMotif": "charge",
+    "designCategory": "火牛阵",
+    "visualStandard": "牛角、低头冲势与背部火焰的短暂技能形体",
+    "currentDeviationOrGuard": "charge需补火牛身份；不计入13兵种/常驻军团",
+    "assetKey": "effect.35",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 36,
+    "representativeSequence": 71,
+    "representativeSourceName": "生死門",
+    "memberSequences": [
+      71,
+      101
+    ],
+    "currentExecutor": "area",
+    "currentMotif": "seal",
+    "designCategory": "生死门",
+    "visualStandard": "暗绿/灰金门状阵纹、开合分段与脚下薄环",
+    "currentDeviationOrGuard": "seal可复用材质；需要门形，不能只换颜色",
+    "assetKey": "effect.36",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 37,
+    "representativeSequence": 80,
+    "representativeSourceName": "八卦奇陣",
+    "memberSequences": [
+      80
+    ],
+    "currentExecutor": "hazard",
+    "currentMotif": "seal",
+    "designCategory": "八卦奇阵",
+    "visualStandard": "低对比八卦方位结构、中心留白和边缘脉动",
+    "currentDeviationOrGuard": "seal方向相符；持续时间只跟hazard状态",
+    "assetKey": "effect.37",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 38,
+    "representativeSequence": 88,
+    "representativeSourceName": "三聖華斬",
+    "memberSequences": [
+      88,
+      109
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "blade",
+    "designCategory": "三圣华斩",
+    "visualStandard": "有节奏的重斩光弧，冷白刃边和克制暗绛辅色",
+    "currentDeviationOrGuard": "blade方向相符；不按名称擅增三名实体人物",
+    "assetKey": "effect.38",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 39,
+    "representativeSequence": 95,
+    "representativeSourceName": "劍輪舞",
+    "memberSequences": [
+      95
+    ],
+    "currentExecutor": "orbit",
+    "currentMotif": "orbit",
+    "designCategory": "剑轮舞",
+    "visualStandard": "环形排列可辨剑身，间隙清楚，中心角色露出",
+    "currentDeviationOrGuard": "orbit需剑轮形；不能用同一火环换色",
+    "assetKey": "effect.39",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 40,
+    "representativeSequence": 96,
+    "representativeSourceName": "分身斬",
+    "memberSequences": [
+      96
+    ],
+    "currentExecutor": "duel",
+    "currentMotif": "clone",
+    "designCategory": "分身斩",
+    "visualStandard": "施法者同身份淡影与短斩弧，影子不可交互",
+    "currentDeviationOrGuard": "clone只能给提示，当前family位图不能自动复制每名武将脸/服甲",
+    "assetKey": "effect.40",
+    "implementationStatus": "needs-render-extension-for-identity-clones",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 41,
+    "representativeSequence": 99,
+    "representativeSourceName": "炎牆",
+    "memberSequences": [
+      99,
+      106
+    ],
+    "currentExecutor": "hazard",
+    "currentMotif": "wall",
+    "designCategory": "炎墙",
+    "visualStandard": "窄而连续的火墙条带，底部连续、顶部有透视间隙",
+    "currentDeviationOrGuard": "wall方向相符；不能赋予视觉墙新增阻挡",
+    "assetKey": "effect.41",
+    "implementationStatus": "bindable-await-original-art",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 42,
+    "representativeSequence": 102,
+    "representativeSourceName": "集火柱",
+    "memberSequences": [
+      102
+    ],
+    "currentExecutor": "burst",
+    "currentMotif": "fire",
+    "designCategory": "集火柱",
+    "visualStandard": "向实际目标汇聚的窄柱火焰，目标附近高亮、外围收敛",
+    "currentDeviationOrGuard": "fire需柱状集中布局，与火雷团块区分",
+    "assetKey": "effect.42",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 43,
+    "representativeSequence": 104,
+    "representativeSourceName": "神鬼亂舞",
+    "memberSequences": [
+      104
+    ],
+    "currentExecutor": "duel",
+    "currentMotif": "clone",
+    "designCategory": "神鬼乱舞",
+    "visualStandard": "快速多段近身斩痕与短促威势影，保留实际施法者身份",
+    "currentDeviationOrGuard": "clone容易等同分身斩；该族应以连击语义区分，人物分身需另核原图",
+    "assetKey": "effect.43",
+    "implementationStatus": "needs-presentation-correction",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  },
+  {
+    "family": 44,
+    "representativeSequence": 110,
+    "representativeSourceName": "鬼哭神號",
+    "memberSequences": [
+      110
+    ],
+    "currentExecutor": "combo",
+    "currentMotif": "combo",
+    "designCategory": "鬼哭神号",
+    "visualStandard": "依真实combo阶段复用龙焰、冲势、雷光等已有形体；每阶段只保留一个主要焦点",
+    "currentDeviationOrGuard": "combo泛化占位不能算完成终极技，需阶段编排与真实任务对齐",
+    "assetKey": "effect.44",
+    "implementationStatus": "needs-composition-design",
+    "semanticStatus": "source-name-verified;visual-language-original-design;engine-parameters-bounded-remake",
+    "logicChangeAllowed": false
+  }
+]
+

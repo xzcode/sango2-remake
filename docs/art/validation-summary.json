@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-21",
+  "scope": "Design data and documentation only; no new production art or runtime integration verified",
+  "implementationBaseline": "119a33349318e5b5ca12e47211d49f9df5aeb3f0",
+  "sourceFingerprint": "06550cdc3b01a04284f093cdd33d6294eccd8204ef0a5a76dc8b5cbc687e509c",
+  "checks": {
+    "sourceIdentities": 400,
+    "majorDesigns": 142,
+    "majorEligible": 139,
+    "majorReserved": 3,
+    "otherNamedEligible": 258,
+    "all400MutuallyExclusiveCovered": true,
+    "majorSourceNamesMatch": true,
+    "sequenceStringsAndLeadingZerosPreserved": true,
+    "troopMasks": 13,
+    "terrainIds": 12,
+    "skillFamilies": 44,
+    "skillMembersUnique": 110,
+    "csvRowCountsMatch": true,
+    "jsonParsePass": true,
+    "identitySchemaSelfValidation": "PASS",
+    "relativeLinksResolved": true
+  },
+  "groups": {
+    "蜀汉": 31,
+    "魏晋": 41,
+    "孙吴": 29,
+    "群雄与特殊": 41
+  },
+  "priorities": {
+    "P0": 12,
+    "P1": 88,
+    "P2": 42
+  },
+  "artProduced": 0,
+  "newRuntimeFeaturesImplemented": 0,
+  "result": "PASS"
+}
