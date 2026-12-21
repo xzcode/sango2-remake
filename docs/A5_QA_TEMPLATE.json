@@ -1,0 +1,106 @@
+{
+  "schema": "sango2-a5-qa-record-v1",
+  "standardVersion": "1.0",
+  "referenceId": "A5-STYLE-REF-001",
+  "referenceSha256": "6e7f97765aea9026b4b26bfd5afb1e40486586ea2954490e0f98b604a24c4bbe",
+  "recordType": "template-not-a-review",
+  "asset": {
+    "kind": "general",
+    "sequence": "310",
+    "troopMask": null,
+    "version": "v02",
+    "name": "赵云",
+    "license": null,
+    "sourceMethod": null,
+    "sourceFiles": [],
+    "frameFiles": [],
+    "manifestKeys": []
+  },
+  "design": {
+    "referenceFiles": [],
+    "identityLocked": false,
+    "bodyProportions": null,
+    "faceHairHelmet": null,
+    "armorClothing": null,
+    "palette": [],
+    "weapon": null,
+    "view": "right-facing three-quarter oblique",
+    "frameSize": [
+      256,
+      256
+    ],
+    "groundAnchor": [
+      128,
+      210
+    ]
+  },
+  "expectedFrames": {
+    "idle": 2,
+    "move": 4,
+    "attack": 3,
+    "pain": 2,
+    "dead": 1
+  },
+  "gate": {
+    "G0_source": null,
+    "G1_technical": null,
+    "G2_visual": null,
+    "G3_motion": null,
+    "G4_game": null,
+    "G5_delivery": null
+  },
+  "technicalChecks": {
+    "decode": null,
+    "rgbaAlpha": null,
+    "frameDimensions": null,
+    "frameCounts": null,
+    "alpha16MarginAtLeast10px": null,
+    "anchorAndUniformScale": null,
+    "hashes": null,
+    "manifestUniqueKeys": null,
+    "packBudgets": null,
+    "zipCrc": null
+  },
+  "visualChecks": {
+    "adultRealisticProportions": null,
+    "styleMatchesReference": null,
+    "identityConsistent": null,
+    "armorMaterialAndStructure": null,
+    "weaponStraightAndComplete": null,
+    "handGripAndAnatomy": null,
+    "noExtraSubjectsTextBackground": null,
+    "noClippingOrHalo": null,
+    "mirrorAndSmallSizeReadable": null
+  },
+  "motionChecks": {
+    "distinctFrames": null,
+    "consistentEquipmentAndScale": null,
+    "plantedFeetAndWeight": null,
+    "weaponMotion": null,
+    "deathGrounding": null
+  },
+  "gameChecks": {
+    "actualSourceBattle": null,
+    "classic2d": null,
+    "hybrid25d": null,
+    "defaultAndZoomedViews": null,
+    "allFiveActions": null,
+    "formationAndFacing": null,
+    "v11WorldUnchanged": null,
+    "noPageErrors": null,
+    "realBattleUnitCount": null,
+    "syntheticStressEntityCount": null,
+    "performanceEvidence": null,
+    "screenshots": []
+  },
+  "review": {
+    "status": "DRAFT",
+    "productionApproved": false,
+    "userApprovedInGameSample": false,
+    "reviewer": null,
+    "date": null,
+    "rejectionReasons": [],
+    "nextRevision": null,
+    "evidence": []
+  }
+}
