@@ -18,8 +18,8 @@ export function mountFrontDoor(app:HTMLElement,opts:FrontDoorOptions){
    <canvas id="vl1-title-landscape" width="1600" height="900" aria-hidden="true" hidden></canvas>
    <div class="vl1-title-wash" aria-hidden="true"></div>
    <canvas id="vl1-title-cast" width="900" height="1000" aria-hidden="true" hidden></canvas>
-   <div class="vl1-full-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="vl1-frame-crest">◇</div></div>
-   <div id="vl1-wordmark" class="vl1-wordmark"><span class="vl1-wordmark-medallion" aria-hidden="true">漢</span>
+   <div class="vl1-full-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="vl1-frame-crest"></div></div>
+   <div id="vl1-wordmark" class="vl1-wordmark"><span class="vl1-wordmark-medallion" aria-hidden="true"></span>
     <canvas id="vl1-title-logo" width="1200" height="300" aria-hidden="true" hidden></canvas>
     <h1 id="vl1-title-text">三国群英传<span>Ⅱ</span></h1><span class="vl1-title-subtitle">SANGO II · 历史战役重制</span>
    </div>

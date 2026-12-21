@@ -92,3 +92,87 @@
 }
 @media(max-height:500px) and (orientation:landscape){.vl1-title-actions{top:27%;gap:3px}.vl1-title-actions>.vl1-ornate-button{min-height:36px;height:11vh;font-size:17px}.vl1-title-utilities{bottom:4.5%;font-size:10px}.vl1-title-utilities button{min-height:24px;font-size:10px}.vl1-wordmark{top:4%;height:22%}}
 @media(prefers-reduced-motion:reduce){.vl1-ornate-button{transition:none}.vl1-ornate-button[aria-busy=true] span:after{animation:none}}
+
+/* VL1-v2: REF-01 measured anchors, layered independent metal ornaments.
+   Desktop anchor geometry follows locked 1672 × 941 reference. Typography and
+   materials remain review candidates; only the layout anchors are measured. */
+.vl1-title-screen{background-color:#101c17}
+.vl1-title-wash{
+ background:url('./cloth.svg') right center/180px 180px repeat,
+ linear-gradient(90deg,#111d1738 0%,#111d1700 43%,#101a1540 69%,#0c1713d1 100%),
+ linear-gradient(180deg,#0b1512d6 0%,#0d1816b8 22%,#0e18142a 38%,transparent 70%,#0d1612a8 93%);
+}
+.vl1-title-screen[data-landscape-art=missing] .vl1-title-wash{background:url('./cloth.svg'),radial-gradient(ellipse at 45% 48%,#31403688,transparent 65%),linear-gradient(100deg,#101a1740,#101914ae)}
+.vl1-full-frame{border:1px solid #b99b64;box-shadow:0 0 0 2px #36281c,0 0 0 3px #80643b,inset 0 0 0 2px #261d14,inset 0 0 0 3px #b39867}
+.vl1-full-frame:before,.vl1-full-frame:after{height:3px;left:3px;right:3px;border:0;background:linear-gradient(180deg,#d9bb85,#836139 47%,#38291b 65%,#b79b65)}
+.vl1-full-frame:before{top:3px}.vl1-full-frame:after{bottom:3px}
+.vl1-full-frame>i{width:clamp(35px,4.5vw,72px)}
+.vl1-frame-crest{
+ width:clamp(135px,21vw,350px);height:auto;aspect-ratio:350/110;
+ border:0;border-radius:0;box-shadow:none;background:url('./crest.svg') center/contain no-repeat;
+ bottom:-4.2vh;filter:drop-shadow(0 3px 4px #070b08c9)
+}
+.vl1-wordmark-medallion{
+ inset:0;transform:none;border:0;border-radius:0;box-shadow:none;width:100%;height:100%;
+ aspect-ratio:auto;display:block;background:url('./title-insignia.svg') center/contain no-repeat
+}
+.vl1-wordmark{isolation:isolate}
+#vl1-title-logo{position:relative;display:block;width:86%;height:auto;aspect-ratio:4/1;object-fit:contain;filter:drop-shadow(1px 4px 4px #100b08b5)}
+#vl1-title-logo[hidden]{display:none!important}
+.vl1-title-subtitle{display:none}
+.vl1-ornate-button{--vl-bg:#23332c;--vl-top:#384638;--vl-bottom:#101d18;--vl-text:#f3e5c5;font-weight:600;letter-spacing:.08em;text-shadow:0 2px 2px #110e0be6,0 0 3px #0e1510}
+.vl1-ornate-button:before{
+ inset:4px 6px;clip-path:polygon(4% 0,96% 0,96% 10%,98% 10%,98% 20%,100% 20%,100% 80%,98% 80%,98% 90%,96% 90%,96% 100%,4% 100%,4% 90%,2% 90%,2% 80%,0 80%,0 20%,2% 20%,2% 10%,4% 10%);
+ background:url('./patina.svg') center/130px,url('./cloth.svg') center/92px,linear-gradient(180deg,var(--vl-top),var(--vl-bg) 46%,var(--vl-bottom));
+ box-shadow:inset 0 2px 5px #dfc59130,inset 0 -4px 8px #070c08a0
+}
+.vl1-ornate-button:after{border-width:18px 25px;border-image:url('./button-frame.svg') 30 37 30 37 stretch;filter:drop-shadow(0 3px 3px #080a06b0)}
+.vl1-ornate-button[data-tone=primary]{--vl-bg:#75512e;--vl-top:#a88954;--vl-bottom:#422b1b;--vl-text:#f9e9c4}
+.vl1-ornate-button[data-tone=normal]{--vl-bg:#334339;--vl-top:#53624d;--vl-bottom:#1c291f}
+.vl1-ornate-button[data-tone=danger]{--vl-bg:#6d3c2d;--vl-top:#a36a4b;--vl-bottom:#3f2019}
+.vl1-ornate-button:is([aria-pressed=true],[data-sample-state=selected]){--vl-bg:#8c6337;--vl-top:#bc985b;--vl-bottom:#5b3d21}
+.vl1-paper-dialog{background:url('./patina.svg') center/160px,radial-gradient(ellipse,#e8dcb8,#c3ad7e)}
+@media(min-width:1000px) and (min-height:540px){
+ .vl1-title-screen{background:#16231e url('./cloth.svg')}
+ .vl1-full-frame{inset:10px 10px 4.65%}
+ .vl1-full-frame:after{bottom:0}
+ .vl1-wordmark{left:33.49%;top:1.92%;width:59.33%;height:27.42%}
+ .vl1-title-actions{top:31.99%;right:3.947%;width:20.275%;max-width:none;gap:1.913vh}
+ .vl1-title-actions>.vl1-ornate-button{
+  height:7.651vh;min-height:44px;width:95.28%;justify-self:end;font-size:clamp(21px,2.28vw,42px);letter-spacing:.06em;padding-inline:16px
+ }
+ .vl1-title-actions>.vl1-ornate-button:first-child{height:8.289vh;width:100%}
+ #vl1-title-cast{left:0;bottom:4.65%;width:48%;height:94%;object-position:left bottom}
+ .vl1-title-utilities{bottom:.3%;width:27%;right:2%;justify-content:flex-end;gap:6px}
+ .vl1-title-utilities button{min-height:34px;font-size:11px}
+ .vl1-art-status{bottom:.5%;left:2%;max-width:48%;font-size:11px}
+ .vl1-title-status{bottom:5.2%;right:4.1%;max-width:27%;font-size:10px}
+}
+@media(max-width:650px) and (orientation:portrait){
+ .vl1-title-wash{background:linear-gradient(180deg,#101a15b9,#101a1555 25%,#101a1598 35%,#0d1712bc 80%,#0c130fcf)}
+ .vl1-frame-crest{width:135px;bottom:-15px;height:auto}
+ .vl1-wordmark-medallion{width:100%;height:100%}
+ #vl1-title-logo{width:99%}
+ .vl1-title-actions>.vl1-ornate-button{font-size:24px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .vl1-frame-crest{width:125px;bottom:-12px}
+ .vl1-ornate-button:after{border-width:12px 18px}
+}
+
+/* Final v2 QA refinement: the source uses subtle dark ornament around the
+   title/menu, never repeated translucent circles across the painted river. */
+.vl1-title-wash{
+ background:linear-gradient(90deg,#111d1738 0%,#111d1700 43%,#101a1540 69%,#0c1713df 100%),
+ linear-gradient(180deg,#0b1512e8 0%,#0d1816c4 22%,#0e181420 40%,transparent 70%,#0d1612b8 93%);
+}
+.vl1-title-wash:after{
+ content:"";position:absolute;inset:0;
+ background:url('./cloth.svg') center/96px 96px repeat;
+ opacity:.18;mask-image:linear-gradient(180deg,#000 0%,#0008 22%,transparent 42%);
+ pointer-events:none
+}
+@media(max-width:650px) and (orientation:portrait){
+ .vl1-title-wash{background:linear-gradient(180deg,#101a15b9,#101a1555 25%,#101a1598 35%,#0d1712bc 80%,#0c130fcf)}
+ .vl1-title-wash:after{opacity:.11}
+}

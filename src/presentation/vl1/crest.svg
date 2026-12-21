@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 110" width="350" height="110">
+ <defs>
+  <linearGradient id="gold" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#e9cf96"/><stop offset=".28" stop-color="#b18a50"/><stop offset=".53" stop-color="#694326"/><stop offset=".75" stop-color="#d2af72"/><stop offset="1" stop-color="#74522e"/></linearGradient>
+  <linearGradient id="dark" x2="0" y2="1"><stop stop-color="#7a5a35"/><stop offset=".55" stop-color="#2c2319"/><stop offset="1" stop-color="#8a693d"/></linearGradient>
+  <g id="wings">
+   <path d="M169 22C142 22 137 32 119 39L30 39L4 51H121L141 43L169 43Z" fill="url(#dark)" stroke="#c0a06b" stroke-width="1.5"/>
+   <path d="M13 49H120L142 39H164M37 42L118 42L137 33" fill="none" stroke="#e1be83" stroke-width="1"/>
+   <path d="M43 46Q73 34 107 42Q117 45 110 48Q98 52 96 43M72 43Q83 50 93 45" fill="none" stroke="#a38553" stroke-width="1.3"/>
+  </g>
+ </defs>
+ <use href="#wings"/><use href="#wings" transform="translate(350 0) scale(-1 1)"/>
+ <path d="M175 6C150 5 136 17 134 39C121 43 122 56 130 63L145 71L154 85L175 88L196 85L205 71L220 63C228 56 229 43 216 39C214 17 200 5 175 6Z" fill="#241d16" stroke="#1a130d" stroke-width="7"/>
+ <path d="M175 6C150 5 136 17 134 39C121 43 122 56 130 63L145 71L154 85L175 88L196 85L205 71L220 63C228 56 229 43 216 39C214 17 200 5 175 6Z" fill="url(#dark)" stroke="url(#gold)" stroke-width="2.2"/>
+ <!-- Symmetrical beast mask carved as relief, with separate metal ring. -->
+ <g id="mane" fill="url(#gold)" stroke="#593f25" stroke-width="1.4">
+  <path d="M175 11L168 24L155 16L156 31L143 27L147 43L132 44L145 55L135 62L154 65L148 77L164 74L175 85Z"/>
+  <path d="M175 11L182 24L195 16L194 31L207 27L203 43L218 44L205 55L215 62L196 65L202 77L186 74L175 85Z"/>
+ </g>
+ <path d="M144 45Q151 33 168 40L175 45L182 40Q199 33 206 45L198 58L187 62L175 57L163 62L152 58Z" fill="#c0a065" stroke="#72512d" stroke-width="1.8"/>
+ <path d="M148 45Q160 38 169 49L158 50Z M181 49Q190 38 202 45L192 50Z" fill="#251c14" stroke="#5d4327" stroke-width="1.2"/>
+ <path d="M166 51L175 48L184 51L182 59L175 64L168 59Z" fill="#594025" stroke="#d6b47a" stroke-width="1.3"/>
+ <path d="M153 62Q164 59 175 65Q186 59 197 62L190 74L184 77L175 73L166 77L160 74Z" fill="#271d15" stroke="#997044" stroke-width="1.6"/>
+ <path d="M158 63L164 63L163 71Z M192 63L186 63L187 71Z" fill="#e6d1a3"/>
+ <ellipse cx="175" cy="85" rx="20" ry="19" fill="none" stroke="#20160d" stroke-width="9"/>
+ <ellipse cx="175" cy="85" rx="20" ry="19" fill="none" stroke="url(#gold)" stroke-width="5.5"/>
+ <path d="M159 77Q166 65 179 69" fill="none" stroke="#f0d59e" stroke-width="1.2" opacity=".8"/>
+</svg>

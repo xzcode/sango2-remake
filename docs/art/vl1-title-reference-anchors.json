@@ -1,0 +1,17 @@
+{
+  "schema": "sango2-vl1-title-reference-anchors-v1",
+  "reference": "A5-U1-REF-01",
+  "sha256": "4b78f512522bd573f79d99cdb8e0bd990a97d1bb1044624ff4f1ba95f8647524",
+  "viewport": [1672, 941],
+  "measurement": "Manually located menu rectangles on the locked source and cross-checked the long gold edge peaks in the original image. Values describe target outer button bounds in CSS pixels, not a claim of identical image pixels.",
+  "buttonToleranceCssPx": 2,
+  "buttons": [
+    {"id":"vl1-menu-new","x":1267,"y":301,"width":339,"height":78},
+    {"id":"vl1-menu-continue","x":1283,"y":397,"width":323,"height":72},
+    {"id":"vl1-menu-scenario","x":1283,"y":487,"width":323,"height":72},
+    {"id":"vl1-menu-settings","x":1283,"y":577,"width":323,"height":72},
+    {"id":"vl1-menu-exit","x":1283,"y":667,"width":323,"height":72}
+  ],
+  "artStatus": "Title logo, bronze insignia, crest and material variants are review candidates. Exact locked typography, cast and painted detail still require visual approval.",
+  "contentException": "Use the real title 三国群英传Ⅱ, independent accessible text, actual menu permissions and true data; the reference's text and visual content do not create new game rules."
+}
