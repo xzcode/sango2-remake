@@ -15,7 +15,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(30000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
+ await page.goto(url+'?entry=workspace',{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  assert.ok(await page.locator('#welcome-art').isVisible());
  const dir=process.env.M8_SCREENSHOT_DIR;if(dir){await fs.mkdir(dir,{recursive:true});await page.screenshot({path:dir+'/menu.jpg',type:'jpeg',quality:80})}
  await page.locator('#source-folder').setInputFiles(root);await page.waitForFunction(()=>document.querySelector('#campaign-new')?.disabled===false);

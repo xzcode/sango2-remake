@@ -12,7 +12,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url,{waitUntil:'networkidle'});
+ await page.goto(url+'?entry=workspace',{waitUntil:'networkidle'});
  const canvas=page.locator('#game-canvas');
  await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  await page.locator('.fixture-tools summary').click();

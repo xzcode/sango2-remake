@@ -81,3 +81,11 @@ test('A5 local entry backgrounds and explicitly aligned map keys are bounded',()
   assert.throws(()=>parsePackManifest({...m,assets:[bad]}));
  }
 });
+test('VL1 independent title logo and group layers are optional local single-frame artwork',()=>{
+ const m={format:'sango2-art-pack',version:1,name:'Title components',assets:[
+ {key:'ui.title',file:'title.webp'},{key:'ui.title.cast',file:'cast.png'},{key:'ui.title.logo',file:'logo.png'}]};
+ assert.equal(parsePackManifest(m).assets.length,3);
+ for(const bad of [{key:'ui.title.anything',file:'x.png'},{key:'ui.title.cast',file:'x.png',frames:2},{key:'ui.title.logo',file:'x.svg'}]){
+  assert.throws(()=>parsePackManifest({...m,assets:[bad]}));
+ }
+});

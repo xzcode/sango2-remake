@@ -1,3 +1,4 @@
+import {mountFrontDoor} from './presentation/vl1/frontDoor.ts';
 import {assetRevision,drawCoverAsset,hasAsset} from './render/assetPack.ts';
 import {GameAudio} from './presentation/audio.ts';
 import {mountPresentationSettings} from './presentation/settings.ts';
@@ -11,10 +12,12 @@ import {buildSnapshot} from './render/snapshot.ts';
 import {isRenderMode,type RenderMode,type SceneKind,type RenderSnapshot,type SceneRenderer} from './render/contracts.ts';
 import './style.css';
 import './presentation/theme-a5.css';
+import './presentation/vl1/frontDoor.css';
 const app=document.querySelector<HTMLElement>('#app')!;
 app.innerHTML=`<header class="app-header"><div class="brand"><div class="brand-mark" aria-hidden="true">Ⅱ</div><div><div class="brand-kicker">SANGO II / REMAKE</div><h1>三国群英传Ⅱ</h1></div></div><div class="header-center"><span class="edition">历史战役重制</span><span id="header-scene">战役入口</span></div><div class="header-actions"><button id="quick-audio" title="启用或关闭声音" aria-pressed="false">声音关闭</button><button id="quick-settings" title="游戏表现设置">设置</button><button id="quick-menu" title="战役菜单 (Esc)">战役菜单</button><button id="quick-save" disabled title="保存当前槽 (Ctrl/⌘+S)">保存</button><button id="quick-load" disabled>读档</button></div></header><div class="layout"><section class="scene-column"><div id="scene-hud-host"></div><div class="viewport-frame"><div class="toolbar"><div class="scene-name"><span class="scene-indicator"></span><strong id="viewport-name">战略地图</strong></div><label for="render-mode" class="visually-hidden">显示模式</label><select id="render-mode"><option value="classic-2d">经典 2D</option><option value="hybrid-2.5d">2.5D 混合</option><option value="full-3d">3D 模型</option></select><div class="preview-select"><label for="scene-kind" class="visually-hidden">场景</label><select id="scene-kind"><option value="strategy">战略地图</option><option value="battle-preview">战场预览</option><option value="battle" disabled>正式战场</option></select></div><div class="camera-tools"><button id="zoom-out" title="缩小" aria-label="缩小地图">−</button><button id="zoom-in" title="放大" aria-label="放大地图">+</button><button id="reset-view" title="恢复视角">复位</button></div></div><div id="game"><canvas id="game-canvas" aria-label="游戏地图与战场" tabindex="0" data-ready="false"></canvas><div id="welcome-art" class="welcome-art"><canvas id="entry-hero-art" width="1600" height="900" aria-hidden="true" hidden></canvas><div class="entry-hero-frame" aria-hidden="true"></div><div class="entry-hero-content"><div class="entry-hero-kicker">历史战略 · 即时战术</div><div class="welcome-emblem">群英</div><small>SANGO II / REMAKE</small><h2>天下未定<br><span>谁主沉浮</span></h2><p>五期战役，群雄并起。<br>运筹城池军政，亲临即时战场。</p><div class="entry-hero-facts"><div><strong>05</strong><small>历史剧本</small></div><div><strong>48</strong><small>经济城池</small></div><div><strong>13</strong><small>兵种类型</small></div></div><span class="entry-hero-note">从右侧选择资料、剧本与势力，开启战役。</span></div><div id="entry-art-caption" class="entry-hero-caption">原创重制 · 当前为界面样板，正式标题美术待制作</div></div><div id="scene-legend" class="scene-legend" hidden><span><i class="friendly"></i>本方</span><span><i class="hostile"></i>其他势力（多色）</span><span><i class="neutral"></i>无主 / 地点</span></div><div id="map-help" class="map-help">滚轮缩放 · 右键拖动地图</div></div><p id="scene-note" class="muted"></p></div><div id="touch-controls" class="touch-controls" hidden><button id="touch-time">时间暂停 / 继续</button><button id="touch-panel">指挥面板</button></div><footer class="scene-footer"><div class="status" id="status" role="status">初始化</div><span>Space 暂停 / 继续 · Esc 战役菜单</span></footer></section><aside class="control-column"><div id="fixture-controls"><details class="fixture-tools"><summary>工程演示与诊断</summary><p id="identity"></p><div id="roster"></div><div class="actions"><button id="new">新建演示世界</button><button id="hp">模拟 HP 变更</button><button id="save">保存</button><button id="load">读取</button></div><p class="muted">人工夹具独立于历史战役。</p></details></div></aside></div>`;
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
-const status=(s:string)=>{$('status').textContent=s};
+let frontDoor:ReturnType<typeof mountFrontDoor>|null=null;
+const status=(s:string)=>{$('status').textContent=s;frontDoor?.setStatus(s)};
 let entryArtCache='';
 function refreshEntryArt(){
  const period=$<HTMLSelectElement>('scenario-select')?.value;
@@ -89,9 +92,10 @@ $('load').onclick=()=>{try{const r=restoreWorld(localStorage,fixture);if(r.kind=
 campaignPanel=mountCampaignPanel(document.querySelector('aside')!,s=>{
  historicalSnapshot=s;$('fixture-controls').hidden=!!s;sceneSelect.disabled=!!s;document.querySelector<HTMLElement>('.preview-select')!.hidden=!!s;
  if(s){sceneKind=s.scene;sceneSelect.value=s.scene}else if(sceneKind==='battle'){sceneKind='strategy';sceneSelect.value='strategy'}
- refresh();
-},s=>{status(s);quick()},refreshEntryArt);
-const settings=mountPresentationSettings(app,audio,()=>{renderer?.reloadAssets?.();campaignPanel?.refreshArt();refresh()},()=>campaignPanel?.pause(),async resource=>{if(!renderer?.validateModel)throw Error('WebGL 不可用，无法核验模型');await renderer.validateModel(resource)},()=>campaignPanel?.artSources()??{scenarios:[],fingerprint:null});
+ refresh();frontDoor?.setLive(!!s);renderer?.resize();
+},s=>{status(s);quick()},()=>{refreshEntryArt();frontDoor?.sync()});
+const settings=mountPresentationSettings(app,audio,()=>{renderer?.reloadAssets?.();campaignPanel?.refreshArt();refresh();frontDoor?.updateArt()},()=>campaignPanel?.pause(),async resource=>{if(!renderer?.validateModel)throw Error('WebGL 不可用，无法核验模型');await renderer.validateModel(resource)},()=>campaignPanel?.artSources()??{scenarios:[],fingerprint:null});
+frontDoor=mountFrontDoor(app,{state:()=>campaignPanel!.entryState(),openWorkspace:()=>campaignPanel?.openMenu(),openSettings:()=>settings.open(),resumePreview:()=>{renderer?.resize();refresh()},initialDiagnostics:new URLSearchParams(location.search).get('entry')==='workspace'});
 const audioButton=()=>{const b=$('quick-audio');b.textContent=audio.preferences.enabled?'声音开启':'声音关闭';b.setAttribute('aria-pressed',String(audio.preferences.enabled))};
 audio.subscribe(audioButton);audioButton();
 $('quick-audio').onclick=()=>{audio.setPreferences({enabled:!audio.preferences.enabled});if(audio.preferences.enabled)void audio.unlock();audioButton()};
@@ -108,7 +112,7 @@ document.addEventListener('change',e=>{if(e.target instanceof HTMLInputElement&&
 window.addEventListener('keydown',e=>{
  if($<HTMLDialogElement>('presentation-settings').open)return;
  const target=e.target as HTMLElement|null;if(target?.matches('input,select,textarea,[contenteditable=true]'))return;
- if(e.key==='Escape'){campaignPanel?.openMenu();return}
+ if(e.key==='Escape'){if(!frontDoor?.escape())campaignPanel?.openMenu();return}
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'&&historicalSnapshot){e.preventDefault();$('campaign-save').click();return}
  if(e.code==='Space'&&historicalSnapshot&&!target?.matches('button,summary')){const b=$<HTMLButtonElement>(snapshot.scene==='battle'?'battle-run':'strategy-run');if(b&&!b.disabled){e.preventDefault();b.click()}}
 });

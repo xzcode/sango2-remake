@@ -77,7 +77,7 @@ try{
  await page.evaluate(()=>window.__modelCheck.r.dispose());
  console.log('GLB renderer PASS: independent bones/clips, actual animated joint, action and movement, 64 soldier budget, static city, mode change and reset');
  // Exercise settings and IndexedDB using the actual game UI.
- await page.goto(base+'/',{waitUntil:'networkidle'});
+ await page.goto(base+'/?entry=workspace',{waitUntil:'networkidle'});
  await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  await page.locator('#quick-settings').click();
  await page.waitForFunction(()=>!document.querySelector('#model-pack-folder')?.disabled);

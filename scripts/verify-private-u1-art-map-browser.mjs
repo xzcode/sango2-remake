@@ -42,7 +42,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(45000);
- await page.goto(url,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
+ await page.goto(url+'?entry=workspace',{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  const raw=await fs.readFile(original);
  const title=await page.evaluate(async b64=>{
   const im=await createImageBitmap(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:'image/png'}));
@@ -127,7 +127,7 @@ try{
  assert.equal(await page.locator('#game-canvas').getAttribute('data-map-texture-size'),'1024x768');
  await page.locator('#quick-save').click();assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('sango2-remake.campaign.v11'))),JSON.parse(save));
  const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});phone.on('pageerror',e=>errors.push(e.message));
- await phone.goto(url,{waitUntil:'networkidle'});await phone.locator('#quick-settings').click();await phone.locator('#art-pack-folder').setInputFiles(titlePack);
+ await phone.goto(url+'?entry=workspace',{waitUntil:'networkidle'});await phone.locator('#quick-settings').click();await phone.locator('#art-pack-folder').setInputFiles(titlePack);
  await phone.waitForFunction(()=>document.querySelector('#art-pack-status')?.textContent?.includes('素材键'));
  await phone.locator('#settings-close').click();await phone.waitForFunction(()=>document.querySelector('#welcome-art')?.dataset.entryArt==='ui.title');
  await phone.evaluate(()=>window.scrollTo(0,0));

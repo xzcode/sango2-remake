@@ -26,7 +26,7 @@ try {
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(45000);
- await page.goto(url,{waitUntil:'networkidle'});
+ await page.goto(url+'?entry=workspace',{waitUntil:'networkidle'});
  await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  const webgl=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));assert.ok(webgl);
  assert.ok(await page.locator('#campaign-new').isDisabled());
@@ -86,7 +86,7 @@ try {
  // Independent mobile context, actual 390px viewport and touch.
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  mobile.on('pageerror',e=>errors.push(e.message));mobile.setDefaultTimeout(45000);
- await mobile.goto(url,{waitUntil:'networkidle'});await mobile.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
+ await mobile.goto(url+'?entry=workspace',{waitUntil:'networkidle'});await mobile.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  await mobile.locator('#source-folder').setInputFiles(staged);await mobile.waitForFunction(()=>document.querySelector('#source-state')?.dataset.state==='ready');
  await mobile.locator('.scenario-card').filter({hasText:String(s.year)}).tap();await mobile.locator('#ruler-select').selectOption(k.id);
  assert.equal(await mobile.locator('.scenario-card').count(),5);

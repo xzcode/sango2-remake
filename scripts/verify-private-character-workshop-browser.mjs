@@ -25,7 +25,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});page.setDefaultTimeout(30000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
+ await page.goto(url+'?entry=workspace',{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  await page.locator('#source-folder').setInputFiles(root);await page.waitForFunction(()=>!document.querySelector('#campaign-new')?.disabled);
  await page.locator('#campaign-new').click();await page.waitForFunction(()=>document.querySelector('.source-panel')?.dataset.tab==='orders');
  await page.locator('#quick-save').click();assert.match(await page.locator('#status').innerText(),/已保存/);

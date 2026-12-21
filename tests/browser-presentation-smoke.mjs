@@ -23,7 +23,7 @@ try{
   window.__audioProbe={contexts:[],oscillators:0,sources:[]};
   if(C)window.AudioContext=class extends C{constructor(...args){super(...args);window.__audioProbe.contexts.push(this)}createOscillator(){window.__audioProbe.oscillators++;return super.createOscillator()}createBufferSource(){const node=super.createBufferSource(),row={node,started:false,stopped:false};const start=node.start.bind(node),stop=node.stop.bind(node);node.start=(...args)=>{row.started=true;return start(...args)};node.stop=(...args)=>{row.stopped=true;return stop(...args)};node.addEventListener('ended',()=>row.stopped=true);window.__audioProbe.sources.push(row);return node}};
  });
- await page.goto(url,{waitUntil:'networkidle'});
+ await page.goto(url+'?entry=workspace',{waitUntil:'networkidle'});
  await page.waitForFunction(()=>document.querySelector('#game-canvas')?.dataset.ready==='true');
  assert.equal(await page.evaluate(()=>window.__audioProbe.contexts.length),0);
  await page.locator('#quick-settings').click();assert.ok(await page.locator('#presentation-settings').isVisible());
