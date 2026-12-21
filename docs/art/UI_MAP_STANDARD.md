@@ -222,3 +222,7 @@ ID 为本轮设计编号，不是原版菜单数量，也不要求全部是独�
 - [原版 GDD 第10章](https://github.com/xzcode/sango2-research/blob/fd62a251fa11f242dbbe588c2a7a55dca574c921/docs/gdd/delivery/r60_01_original_gdd.md#chapter-10)、[第54章](https://github.com/xzcode/sango2-research/blob/fd62a251fa11f242dbbe588c2a7a55dca574c921/docs/gdd/delivery/r60_01_original_gdd.md#chapter-54)：界面、原资源和业务事件；精确原Win32热区/颜色/时序并未完全证明。
 - [现有渲染快照](../../src/render/campaignSnapshot.ts)、[地图渲染](../../src/render/babylon.ts)、[工作区导航](../../src/workspace.ts)、[资源包合同](../ART_PACK.md)。
 - 本轮数据核验仅覆盖设计表、五期源节点名称/类型/编号、资源预算和当前工程入口；未绘制正式 UI/地图/城池或运行新功能。
+
+## 全量覆盖审计（A5-U2）
+
+新增 [UI覆盖审计与二级设计清单](UI_COVERAGE_AUDIT.md)、[136项细分验收](ui-detail-inventory.csv)、[原版资源核对](ui-source-resource-audit.json)。覆盖全部40个主视图，重点补内政宫殿/搜索招募/满城等待/原脚本对话/平局/继任/片尾/资源异常/公共控件等；原MENU 166文件均已按前缀归类，仍需逐文件用途映射。三张原结局资源不等于三种现有结局。按覆盖审计逐项制作，不能仅以页面数量结项。

@@ -1,0 +1,164 @@
+{
+  "schema": "sango2-ui-source-coverage-audit-v1",
+  "date": "2026-12-21",
+  "scope": "actual private directory file-count and filename-family audit; not original pixel reproduction or full original callsite mapping",
+  "sourceGdd": "fd62a251fa11f242dbbe588c2a7a55dca574c921",
+  "sourceRoot": "Shape (private authorized extraction)",
+  "menu": {
+    "total": 166,
+    "classifiedByPrefix": 166,
+    "unclassifiedPrefixCount": 0,
+    "fullyVerifiedIndividualRuntimeMappings": null,
+    "groups": [
+      {
+        "prefix": "Button",
+        "count": 23,
+        "designScope": "通用按钮与选中/按压反馈",
+        "evidence": "U:文件前缀已核；单图状态含义待核"
+      },
+      {
+        "prefix": "C3/C4",
+        "count": 8,
+        "designScope": "保留独立待映射菜单族",
+        "evidence": "U:不可凭前缀定业务"
+      },
+      {
+        "prefix": "Company/Staff",
+        "count": 2,
+        "designScope": "启动与名单/许可的原资源参考",
+        "evidence": "U:准确触发待核"
+      },
+      {
+        "prefix": "D0-D8",
+        "count": 62,
+        "designScope": "菜单/城内及二级界面待映射集合",
+        "evidence": "U:单资源用途需按已有研究/调用复核"
+      },
+      {
+        "prefix": "E1",
+        "count": 3,
+        "designScope": "保留独立待映射菜单族",
+        "evidence": "U:不可凭前缀定业务"
+      },
+      {
+        "prefix": "Force",
+        "count": 13,
+        "designScope": "13兵种图形入口候选",
+        "evidence": "S:数量已核；映射需核"
+      },
+      {
+        "prefix": "Main",
+        "count": 8,
+        "designScope": "主菜单/主控图形候选",
+        "evidence": "U:准确状态待核"
+      },
+      {
+        "prefix": "S01/S02",
+        "count": 4,
+        "designScope": "保留独立待映射菜单族",
+        "evidence": "U:不可凭前缀定业务"
+      },
+      {
+        "prefix": "sb",
+        "count": 16,
+        "designScope": "横/纵滚动部件候选",
+        "evidence": "S:文件组已核；实际映射待核"
+      },
+      {
+        "prefix": "Title",
+        "count": 2,
+        "designScope": "标题背景候选",
+        "evidence": "S:文件组已核；具体使用待核"
+      },
+      {
+        "prefix": "War",
+        "count": 13,
+        "designScope": "战术菜单图形候选",
+        "evidence": "U:动作和资源对应待核"
+      },
+      {
+        "prefix": "WarInfo",
+        "count": 5,
+        "designScope": "战斗信息界面候选",
+        "evidence": "U:单图语义待核"
+      },
+      {
+        "prefix": "WarPrep",
+        "count": 7,
+        "designScope": "战前准备图形候选",
+        "evidence": "U:单图语义待核"
+      }
+    ]
+  },
+  "other": [
+    {
+      "group": "Fonts",
+      "files": 53,
+      "detail": "Cnum/Tnum/Wb/Wp/Ws filename families; numeric glyphs and text style; exact consumers pending"
+    },
+    {
+      "group": "Map",
+      "files": 11,
+      "detail": "6 SHP,4 MSK,1 TEX; ChinaMap,4 city shape files,Point; identity/class mapping requires evidence"
+    },
+    {
+      "group": "TROOP",
+      "files": 150,
+      "detail": "108 FLAG files (27 name groups ×4),42 SOL files; not 27 factions or extra troop types"
+    },
+    {
+      "group": "Jewel",
+      "files": 57,
+      "detail": "57 SHP; 77 ITEM records require individual reference mapping, not 77 distinct originals"
+    },
+    {
+      "group": "Policy",
+      "files": 12,
+      "detail": "5 Palais and Yield name pairs SHP/TEX; exact screen/trigger mapping pending"
+    },
+    {
+      "group": "BG",
+      "files": 98,
+      "detail": "86 SHP,12 TGA; scenery and environmental effects remain in scene standard, not UI counts"
+    },
+    {
+      "group": "root",
+      "files": 10,
+      "detail": "Cursor,Default,NULSHAPE,End1–3,Staff,Rain1–3; 3 End files not proof of 3 game outcomes"
+    }
+  ],
+  "sourceMessages": {
+    "total": 524,
+    "withPlaceholders": 473,
+    "withoutDetectedPlaceholders": 51,
+    "reference": "R6.0 chapter 54.5",
+    "individualTriggerCoverage": "not established"
+  },
+  "candidateTacticalMenu": {
+    "dynamicActions": 18,
+    "configurations": 10,
+    "fixedActions": 4,
+    "currentRemakeOrders": 8,
+    "reference": "R6.0 chapter 67; candidate static evidence, not owner exact runtime"
+  },
+  "validation": {
+    "topLevelViews": 40,
+    "detailRows": 136,
+    "parentCoverage": 40,
+    "statusCounts": {
+      "新增视觉": 47,
+      "现有细化": 72,
+      "待接入": 15,
+      "待考证": 2
+    },
+    "uniqueDetailIds": true,
+    "menuPrefixCountsMatch": true
+  },
+  "pending": [
+    "resolve original resource-to-view mapping using authorized local evidence; record unknown individually, no invention",
+    "bind message IDs and actual triggers, placeholders and confirmation semantics; no raw copyrighted dialogue in public repository",
+    "only two current campaign ending outcomes; map three original End files before deciding artwork use",
+    "verify original named Policy/Staff/Company scenes; do not equate file names with live functionality",
+    "implement and test extended UI, new asset keys, WebGL, no runtime work in this commit"
+  ]
+}
