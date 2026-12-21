@@ -36,7 +36,7 @@ export function mountWorkspace(panel:HTMLElement,onSelect:(id:Tab)=>void=()=>{})
   else menu.append(node);
  }
  const h=menu.querySelector('h2');if(h)h.textContent='战役入口';
- const intro=document.createElement('p');intro.className='menu-intro';intro.textContent='选择历史剧本与君主，开启属于你的三国征程。首次进入需导入合法本地配置。';
+ const intro=document.createElement('p');intro.className='menu-intro';intro.textContent='选择剧本与势力，开始新的历史战役。已有进度可从本机存档继续。';
  h?.after(intro);
  // Keep current world header visible regardless of tab.
  panel.prepend(nav);for(const root of sections.values())panel.append(root);
