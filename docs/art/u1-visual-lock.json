@@ -1,0 +1,88 @@
+{
+  "schema": "sango2-a5-u1-visual-lock-v1",
+  "date": "2026-12-21",
+  "decision": "User approved U1 design and requires 100% visual design realization",
+  "baselineCommit": "bf73f42479ea2d2f2cbac8e33f48bba4f2f01b4d",
+  "referenceRoot": "art-production/A5/references/A5-U1-VISUAL-LOCK-001",
+  "referencePolicy": "All six original image bytes hash-locked; five boards are approved visual/layout references, still rejected as directly usable runtime art. No gameplay, text, character identity, or geographic authority inherited from boards.",
+  "references": [
+    {
+      "id": "A5-U1-REF-00",
+      "file": "00-title-landscape.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2850489,
+      "sha256": "269fefb75354f10aea905e24f11f1c45ee630f3c451ace31c6a7d83db6b71480",
+      "role": "标题山河原稿",
+      "visualReference": true,
+      "runtimeAssetStatus": "candidate-preview-not-final-approved"
+    },
+    {
+      "id": "A5-U1-REF-01",
+      "file": "01-title-menu.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 3019272,
+      "sha256": "4b78f512522bd573f79d99cdb8e0bd990a97d1bb1044624ff4f1ba95f8647524",
+      "role": "标题与主菜单",
+      "visualReference": true,
+      "runtimeAssetStatus": "REJECTED_AS_RUNTIME_IMAGE"
+    },
+    {
+      "id": "A5-U1-REF-02",
+      "file": "02-scenario-selection.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2650993,
+      "sha256": "6e68fe7da9b5433f84bcf6eb93969b9cff1a3b836c362e5e80359260f2e56f57",
+      "role": "五期剧本",
+      "visualReference": true,
+      "runtimeAssetStatus": "REJECTED_AS_RUNTIME_IMAGE"
+    },
+    {
+      "id": "A5-U1-REF-03",
+      "file": "03-strategic-map.png",
+      "width": 1448,
+      "height": 1086,
+      "bytes": 3508965,
+      "sha256": "07521d1d5b77551bc3810c4fb101d0becd397a2439951b8a63df3055057dd310",
+      "role": "战略地图",
+      "visualReference": true,
+      "runtimeAssetStatus": "REJECTED_AS_RUNTIME_IMAGE"
+    },
+    {
+      "id": "A5-U1-REF-04",
+      "file": "04-ruler-selection.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2834851,
+      "sha256": "281d33c24030425e084138ed8b657578511d9c2f14d167529b9d3873ac34e47d",
+      "role": "君主选择",
+      "visualReference": true,
+      "runtimeAssetStatus": "REJECTED_AS_RUNTIME_IMAGE"
+    },
+    {
+      "id": "A5-U1-REF-05",
+      "file": "05-component-system.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2631573,
+      "sha256": "9b8ceaa626628aa9eb58b86e2595bfd3cc1768604fa3779a8a53696941dc0cc7",
+      "role": "UI组件体系",
+      "visualReference": true,
+      "runtimeAssetStatus": "REJECTED_AS_RUNTIME_IMAGE"
+    }
+  ],
+  "acceptance": {
+    "designRequirementsCoveragePercent": 100,
+    "unapprovedVisualDeviationsAllowed": 0,
+    "unapprovedPlaceholdersAllowed": 0,
+    "wholeBoardUsedAsRuntimeImageAllowed": false,
+    "sourceDataParityRequired": true,
+    "allApplicableStateChecksRequired": true,
+    "staticAndDynamicMasksSeparate": true,
+    "approvalRequiredForReferenceOrDesignChange": true,
+    "initialStatus": "REFERENCE_LOCKED_IMPLEMENTATION_NOT_VERIFIED",
+    "finalVisualApproval": "user required"
+  }
+}
