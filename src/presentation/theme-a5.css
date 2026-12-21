@@ -141,3 +141,14 @@ button:disabled,select:disabled,input:disabled {opacity:.55}
  button:not(.map-label),.header-actions button,.source-panel select,.source-panel input:not([type=checkbox]):not([type=file]){min-height:44px}
 }
 @media(prefers-reduced-motion:reduce) {button{transition:none}}
+
+/* A5 authored menu artwork is local, independent of real interactive labels. */
+#welcome-art #entry-hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0}
+#welcome-art[data-entry-art]:not([data-entry-art=fallback]):after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101b16b5,#101b1670 48%,#101b1640),linear-gradient(0deg,#101b16bb,transparent 32%);z-index:0;pointer-events:none}
+#welcome-art[data-entry-art]:not([data-entry-art=fallback]) .entry-hero-frame{z-index:1}
+#welcome-art .entry-hero-caption{z-index:2}
+#welcome-art[data-entry-art]:not([data-entry-art=fallback]) .entry-hero-content{filter:drop-shadow(0 2px 6px #0b100ed9)}
+.entry-section .scenario-card{position:relative;isolation:isolate;overflow:hidden}
+.entry-section .scenario-card .period-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-2}
+.entry-section .scenario-card.has-period-art:after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,#14221eef,#14221eb8 65%,#14221e70);z-index:-1;pointer-events:none}
+.entry-section .scenario-card.has-period-art.selected:after{background:linear-gradient(90deg,#252a19ed,#252a19ad 65%,#252a1970)}

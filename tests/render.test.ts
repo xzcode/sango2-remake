@@ -56,3 +56,16 @@ test('officer identity and animation frame selection are deterministic visual da
  const e={id:'a',kind:'soldier' as const,name:'fixture',x:0,z:0,side:0 as const,troopClass:1 as const,forceMask:2};
  assert.equal(unitVisualKey(e),unitVisualKey({...e,id:'b',x:10}));assert.notEqual(unitVisualKey(e),unitVisualKey({...e,forceMask:4}));
 });
+
+import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapPoint,sourceMapPixel,sourceMapUV} from '../src/render/sourceMap.ts';
+test('aligned strategic texture and ground preserve source map coordinates and UV corners',()=>{
+ assert.equal(SOURCE_MAP_GROUND.width/SOURCE_MAP_GROUND.height,4/3);
+ assert.deepEqual(SOURCE_MAP_TEXTURE,{width:2560,height:1920});
+ for(const [x,y] of [[0,0],[1280,960],[640,480],[237,651],[1279,959]]){
+  const p=sourceMapPoint(x,y),q=sourceMapPixel(p.x,p.z),uv=sourceMapUV(p.x,p.z);
+  assert.ok(Math.abs(q.x-x)<1e-10&&Math.abs(q.y-y)<1e-10);
+  assert.ok(Math.abs(uv.u-x/SOURCE_MAP.width)<1e-10);
+  assert.ok(Math.abs(uv.v-(1-y/SOURCE_MAP.height))<1e-10);
+ }
+ assert.deepEqual(sourceMapUV(-SOURCE_MAP_GROUND.width/2,SOURCE_MAP_GROUND.height/2),{u:0,v:1});
+});

@@ -1,4 +1,4 @@
-import {hasAsset,drawAsset} from './render/assetPack.ts';
+import {hasAsset,drawAsset,drawCoverAsset} from './render/assetPack.ts';
 import {portraitCanvas,paintCharacter} from './render/characterArt.ts';
 import {officerArt,troopArt,poseFor} from './render/visualProfiles.ts';
 import {mountWorkspace} from './workspace.ts';
@@ -17,7 +17,7 @@ import {loadSource,type SourceBundle} from './data/source.ts';
 import {scenarios,contentCounts,startCampaign,encodeCampaign,decodeCampaign,cityRoster,selectGeneralConfiguration,CAMPAIGN_SAVE,LEGACY_CAMPAIGN_SAVE,LEGACY_V9_SAVE,LEGACY_V8_SAVE,LEGACY_V7_SAVE,LEGACY_V6_SAVE,LEGACY_V5_SAVE,LEGACY_V4_SAVE,LEGACY_V3_SAVE,LEGACY_V2_SAVE,type CampaignWorld,type ScenarioSource} from './domain/campaign.ts';
 import {campaignSnapshot} from './render/campaignSnapshot.ts';
 import type {RenderSnapshot} from './render/contracts.ts';
-export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|null)=>void,status:(message:string)=>void){
+export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|null)=>void,status:(message:string)=>void,entryArtChanged:()=>void=()=>{}){
   const panel=document.createElement('div');
   panel.className='source-panel';
   panel.innerHTML=`<h2>历史战役</h2>
@@ -143,7 +143,14 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     for(const card of Array.from(el('scenario-cards').querySelectorAll<HTMLButtonElement>('button'))){
       card.classList.toggle('selected',card.value===scenario.value);card.setAttribute('aria-pressed',String(card.value===scenario.value));
     }
-    renderRulerPreview();
+    renderRulerPreview();entryArtChanged();
+  }
+  function refreshScenarioArt(){
+    for(const card of Array.from(el('scenario-cards').querySelectorAll<HTMLButtonElement>('button'))){
+      const canvas=card.querySelector('canvas');if(!canvas)continue;const ctx=canvas.getContext('2d');
+      const drawn=!!ctx&&drawCoverAsset(ctx,'ui.scenario.'+card.value,canvas.width,canvas.height);
+      canvas.hidden=!drawn;card.classList.toggle('has-period-art',drawn);
+    }
   }
   function scenarioCards(){
     const root=el('scenario-cards');root.replaceChildren();
@@ -152,8 +159,10 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
       const year=document.createElement('span');year.className='period-year';year.textContent=String(s.year);
       const info=document.createElement('div');info.className='period-info';text(info,'strong',s.name);text(info,'small',periodNotes[s.year]??'历史战役');
       const count=document.createElement('small');count.className='period-count';count.textContent=s.kings.filter(k=>k.selectable).length+' 势力';
-      b.append(year,info,count);b.onclick=()=>{scenario.value=s.id;fillRulers()};root.append(b);
+      const background=document.createElement('canvas');background.className='period-art';background.width=640;background.height=144;background.hidden=true;background.setAttribute('aria-hidden','true');
+      b.append(background,year,info,count);b.onclick=()=>{scenario.value=s.id;fillRulers()};root.append(b);
     }
+    refreshScenarioArt();
   }
   function generalDetails(id:string){
     const p=el('general-details');p.replaceChildren();
@@ -278,5 +287,5 @@ export function mountCampaignPanel(parent:HTMLElement,change:(s:RenderSnapshot|n
     if(src.flags===4)text(p,'p','金钱 '+c.money+' · 人口 '+c.population+' · 城防 '+c.defense+' · 驻将 '+cityRoster(world,c.id).length+'/'+cityCapacity(c.population));
     if(filter){strategy.selectCity(id);civic.selectCity(id);selectedCity=id;selectedGeneral=null;el('general-details').replaceChildren();roster()}
   }
-  return {artSources:()=>({scenarios:list,fingerprint:bundle?.fingerprint??null}),pause(){strategy.pause();battle.pause()},refreshArt(){renderRulerPreview();if(selectedGeneral&&!world?.battle)generalDetails(selectedGeneral)},openControls(){if(world)workspace.select(world.battle?'battle':'orders')},openMenu(){strategy.pause();battle.pause();workspace.select('menu')},selectCity,selectEntity(id:string){if(world?.battle){workspace.select('battle');battle.selectUnit(id);return}if(world?.strategy.armies.some(a=>a.id===id)){workspace.select('orders');strategy.selectArmy(id)}else{workspace.select('roster');selectCity(id)}}};
+  return {artSources:()=>({scenarios:list,fingerprint:bundle?.fingerprint??null}),pause(){strategy.pause();battle.pause()},refreshArt(){refreshScenarioArt();renderRulerPreview();entryArtChanged();if(selectedGeneral&&!world?.battle)generalDetails(selectedGeneral)},openControls(){if(world)workspace.select(world.battle?'battle':'orders')},openMenu(){strategy.pause();battle.pause();workspace.select('menu')},selectCity,selectEntity(id:string){if(world?.battle){workspace.select('battle');battle.selectUnit(id);return}if(world?.strategy.armies.some(a=>a.id===id)){workspace.select('orders');strategy.selectArmy(id)}else{workspace.select('roster');selectCity(id)}}};
 }

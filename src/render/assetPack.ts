@@ -3,7 +3,7 @@ import {POSE_FRAMES,type UnitAction} from './visualProfiles.ts';
 /** Local-only raster asset overrides. No network URLs, scripts, source data or save mutations. */
 export const PACK_MANIFEST='sango2-art-pack.json';
 const MAX_FILES=1200,MAX_BYTES=96*1024*1024,MAX_IMAGE=16*1024*1024,MAX_PIXELS=96*1024*1024;
-const keyRE=/^(?:terrain\.(?:strategy|field|city)|map\.(?:city|waypoint|army)|(?:portrait|illustration)\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
+const keyRE=/^(?:terrain\.(?:strategy(?:\.aligned)?|field|city)|ui\.(?:title|scenario\.times[1-5])|map\.(?:city|waypoint|army)|(?:portrait|illustration)\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
 const safePath=(s:unknown):s is string=>safeLocalPath(s)&&/\.(png|jpe?g|webp)$/i.test(s);
 export type PackEntry={key:string;file:string;frames:number};
 export type PackManifest={format:'sango2-art-pack';version:1;name:string;assets:PackEntry[]};
@@ -60,6 +60,7 @@ export async function loadAssetPack(files:readonly LocalPackFile[]):Promise<{nam
     pixels+=image.width*image.height;
     if(!image.width||!image.height||image.width>4096||image.height>4096||pixels>MAX_PIXELS)throw Error('素材尺寸或解码像素预算超限');
    }
+   if(entry.key==='terrain.strategy.aligned'&&!((image.width===1280&&image.height===960)||(image.width===2560&&image.height===1920)))throw Error('对齐战略底图必须为1280×960或2560×1920');
    if(image.width%entry.frames!==0)throw Error('横向帧条宽度不能整除帧数：'+entry.file);
    assets.set(entry.key,{image,frames:entry.frames});
   }
@@ -78,4 +79,12 @@ export function drawAsset(ctx:CanvasRenderingContext2D,key:string,width:number,h
  if(stretch){ctx.fillStyle='#26382e';ctx.fillRect(0,0,width,height)}
  if(facing===-1){ctx.translate(width,0);ctx.scale(-1,1)}
  ctx.drawImage(asset.image,sourceX,0,sw,sh,(width-dw)/2,(height-dh)/2,dw,dh);ctx.restore();return true;
+}
+
+/** A background image is decorative. Crop proportionally instead of stretching or embedding any UI. */
+export function drawCoverAsset(ctx:CanvasRenderingContext2D,key:string,width:number,height:number):boolean{
+ const asset=active?.assets.get(key);if(!asset||asset.frames!==1)return false;
+ const sw=asset.image.width,sh=asset.image.height,scale=Math.max(width/sw,height/sh);
+ const dw=sw*scale,dh=sh*scale;
+ ctx.save();ctx.clearRect(0,0,width,height);ctx.drawImage(asset.image,(width-dw)/2,(height-dh)/2,dw,dh);ctx.restore();return true;
 }

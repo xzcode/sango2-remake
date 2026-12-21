@@ -70,3 +70,14 @@ test('strategic icon asset keys allow city, waypoint and army but not arbitrary 
  assert.throws(()=>parsePackManifest({...m,assets:[{key:'map.unknown',file:'x.png'}]}));
  assert.throws(()=>parsePackManifest({...m,assets:[{key:'map.city',file:'x.png',frames:2}]}));
 });
+
+test('A5 local entry backgrounds and explicitly aligned map keys are bounded',()=>{
+ const m={format:'sango2-art-pack',version:1,name:'Entry',assets:[
+  {key:'ui.title',file:'title.png'},...Array.from({length:5},(_,i)=>({key:'ui.scenario.times'+(i+1),file:'period'+(i+1)+'.png'})),
+  {key:'terrain.strategy.aligned',file:'map.png'}
+ ]};
+ assert.equal(parsePackManifest(m).assets.length,7);
+ for(const bad of [{key:'ui.scenario.times6',file:'x.png'},{key:'ui.anything',file:'x.png'},{key:'ui.title',file:'x.png',frames:2},{key:'terrain.strategy.aligned',file:'x.png',frames:4}]){
+  assert.throws(()=>parsePackManifest({...m,assets:[bad]}));
+ }
+});

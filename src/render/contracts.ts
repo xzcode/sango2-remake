@@ -30,6 +30,7 @@ export interface RenderSnapshot {
   readonly scene:SceneKind;
   readonly sceneId?:string;
   readonly terrain?:'city'|'field';
+  readonly mapProjection?:'owner-1280x960';
   readonly battleOutcome?:'win'|'loss'|'draw';
   readonly hud?:SceneHud;
   readonly effects?:readonly RenderEffect[];

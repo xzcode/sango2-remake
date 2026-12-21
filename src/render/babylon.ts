@@ -1,3 +1,5 @@
+import {drawAsset,hasAsset} from './assetPack.ts';
+import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapUV} from './sourceMap.ts';
 import {modelKey,modelAsset,modelRevision,type ModelResource} from './modelPack.ts';
 import type {LoadedModel,ModelActor} from './glbRuntime.ts';
 import {TouchGesture} from '../presentation/gestures.ts';
@@ -179,7 +181,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   setSnapshot(snapshot:RenderSnapshot){
     if(this.disposed)return;
-    const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.sceneId,snapshot.terrain,snapshot.scene==='battle'?[]:snapshot.entities.map(e=>e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
+    const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.sceneId,snapshot.terrain,snapshot.mapProjection,snapshot.scene==='battle'?[]:snapshot.entities.map(e=>e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
     this.snapshot=snapshot;
     if(next===this.key&&this.scene){
       for(const e of snapshot.entities){
@@ -454,9 +456,30 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(prior){camera.setTarget(prior.target);camera.alpha=prior.alpha;camera.beta=prior.beta;camera.radius=prior.radius}
     const light=new HemisphericLight('ambient',new Vector3(.3,1,.4),s);light.intensity=.94;
     const strategy=this.snapshot.scene==='strategy',battle=this.snapshot.scene==='battle'||this.snapshot.scene==='battle-preview';
-    const ground=MeshBuilder.CreateGround('ground',{width:46,height:30},s);ground.isPickable=false;
-    const terrain=new DynamicTexture('painted-terrain',{width:1024,height:768},s,false);
-    paintTerrain(terrain.getContext() as unknown as CanvasRenderingContext2D,1024,768,strategy?'strategy':this.snapshot.terrain==='city'?'city':'field');terrain.update();
+    // Legacy art keeps its existing dimensions. Only explicitly aligned source art uses the owner coordinate rectangle.
+    const aligned=strategy&&this.snapshot.mapProjection===SOURCE_MAP.id&&hasAsset('terrain.strategy.aligned');
+    const dimensions=aligned?SOURCE_MAP_GROUND:{width:46,height:30};
+    const ground=MeshBuilder.CreateGround('ground',dimensions,s);ground.isPickable=false;
+    const textureSize=aligned?SOURCE_MAP_TEXTURE:{width:1024,height:768};
+    const terrain=new DynamicTexture('painted-terrain',textureSize,s,false);
+    const terrainContext=terrain.getContext() as unknown as CanvasRenderingContext2D;
+    if(aligned){
+      drawAsset(terrainContext,'terrain.strategy.aligned',textureSize.width,textureSize.height,0,1,true);
+      // Compare the actual ground mesh UVs to the source coordinate transform. This is a diagnostic only.
+      const position=ground.getVerticesData('position'),uv=ground.getVerticesData('uv');
+      let maxError=0;
+      if(position&&uv)for(let i=0;i<position.length/3;i++){
+        const expected=sourceMapUV(position[i*3],position[i*3+2]);
+        maxError=Math.max(maxError,Math.abs(expected.u-uv[i*2]),Math.abs(expected.v-uv[i*2+1]));
+      }
+      this.canvas.dataset.mapRegistrationError=String(position&&uv?maxError:Infinity);
+      this.canvas.dataset.mapProjection=SOURCE_MAP.id;
+    }else{
+      delete this.canvas.dataset.mapRegistrationError;delete this.canvas.dataset.mapProjection;
+      paintTerrain(terrainContext,textureSize.width,textureSize.height,strategy?'strategy':this.snapshot.terrain==='city'?'city':'field');
+    }
+    this.canvas.dataset.mapTextureSize=textureSize.width+'x'+textureSize.height;
+    terrain.update();
     const terrainMat=new StandardMaterial('terrain-art',s);terrainMat.diffuseTexture=terrain;terrainMat.diffuseColor=Color3.White();terrainMat.emissiveColor=Color3.Black();terrainMat.specularColor=Color3.Black();ground.material=terrainMat;
     if(battle&&this.snapshot.terrain==='city'){
       const wallMat=this.material(s,'fort-wall',new Color3(.48,.44,.33)),roofMat=this.material(s,'fort-tile',new Color3(.22,.30,.27));
