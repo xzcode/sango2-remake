@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-21",
+  "scope": "candidate concept and exact-count diagnostics, not final art",
+  "reference": "A5-STYLE-REF-001",
+  "concept": {
+    "regular": {
+      "file": "regular-30-concept.png",
+      "sha256": "a19271ad7565161e19b0db47e12392c94a73cb7f2d983e5dc0e119d32c198fda",
+      "status": "CANDIDATE_VISUAL_REFERENCE"
+    },
+    "fullAttempts": [
+      {
+        "file": "full-200-rejected-01.png",
+        "sha256": "b3143dff4b4a79f6be9707ea4f44e90aba460dd0b435d630daebb08c8347b86b",
+        "status": "REJECTED_LAYOUT"
+      },
+      {
+        "file": "full-200-rejected-02.png",
+        "sha256": "6673681a11c965f00a27aef3ab02144a68103442174b5a768527d5186961267f",
+        "status": "REJECTED_LAYOUT"
+      }
+    ]
+  },
+  "geometry": {
+    "grid": [
+      71,
+      14
+    ],
+    "formationCases": 36,
+    "allPass": true,
+    "exampleMask": 1,
+    "viewport": [
+      1440,
+      900
+    ],
+    "fieldHeight": 750,
+    "checks": [
+      {
+        "entities": 62,
+        "soldiers": [
+          30,
+          30
+        ],
+        "zoom": 1.28,
+        "gridStep": [
+          19.2,
+          36.27974567791359
+        ],
+        "planePx": [
+          39.42857142857142,
+          49.28571428571428
+        ],
+        "allBoundsInside": true
+      },
+      {
+        "entities": 402,
+        "soldiers": [
+          200,
+          200
+        ],
+        "zoom": 1,
+        "gridStep": [
+          15,
+          28.343551310869994
+        ],
+        "planePx": [
+          30.803571428571423,
+          38.50446428571428
+        ],
+        "allBoundsInside": true
+      }
+    ]
+  },
+  "webgl": {
+    "baseline": "3668958",
+    "browser1243": false,
+    "browser1260": true,
+    "synthetic": true,
+    "mode": "hybrid-2.5d",
+    "counts": [
+      62,
+      402
+    ],
+    "allEnabled": true,
+    "soldierScale": 1.15,
+    "generalScale": 2.05,
+    "pageErrors": [],
+    "pass": true
+  },
+  "productionApproved": false,
+  "finalArtProduced": 0,
+  "coreChanged": false
+}
