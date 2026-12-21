@@ -25,6 +25,8 @@ npm run test:browser
 - [重制路线](docs/ROADMAP.md)
 - [架构及验收约束](docs/ARCHITECTURE.md)
 - [最新交接](docs/HANDOFF.md)
+- [A5 写实国风 2D/2.5D 美术生产规范](docs/A5_ART_STANDARD.md)（用户已确认风格方向；素材仍须逐项验收）
+- [A5 美术质检模板](docs/A5_QA_TEMPLATE.json)
 
 默认2.5D；经典2D、2.5D混合、3D占位模型可以运行时切换。战略地图及战场固定阵列共用同一渲染接口；战场预览不代表正式战斗。
 
