@@ -1,0 +1,137 @@
+{
+  "schema": "sango2-ui-map-design-v1",
+  "status": "design-target-not-runtime",
+  "reference": "A5-STYLE-REF-001",
+  "palette": {
+    "background": "#192421",
+    "panel": "#28352F",
+    "raised": "#34443B",
+    "input": "#17211C",
+    "text": "#F0E6D0",
+    "muted": "#B5B9A9",
+    "accent": "#B69A62",
+    "accentText": "#192421",
+    "selected": "#C3A77A",
+    "danger": "#A35043",
+    "dangerText": "#F0E6D0",
+    "positive": "#70988B",
+    "neutral": "#8C9184",
+    "line": "#526258"
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32
+  ],
+  "textCssPx": {
+    "body": 14,
+    "secondary": 12,
+    "section": 18,
+    "page": 24,
+    "mapLabel": 12
+  },
+  "minimumTargetCssPx": {
+    "desktop": 36,
+    "touch": 44
+  },
+  "contrast": {
+    "bodyTextMin": 4.5,
+    "largeTextAndEssentialNonTextMin": 3
+  },
+  "viewports": [
+    "1440x900",
+    "1440x1000",
+    "1280x720",
+    "1920x1080",
+    "768x1024",
+    "390x844",
+    "844x390"
+  ],
+  "map": {
+    "sourceCanvas": [
+      1280,
+      960
+    ],
+    "master": [
+      3840,
+      2880
+    ],
+    "recommendedRuntime": [
+      2560,
+      1920
+    ],
+    "sourceProjection": "x=(sourceX-640)/36; z=(480-sourceY)/36",
+    "economicNodes": 48,
+    "auxiliaryNodes": 12,
+    "pathRecords": 116,
+    "absentPathIds": [
+      "047",
+      "048"
+    ],
+    "markerSourceSize": {
+      "city": [
+        256,
+        256
+      ],
+      "auxiliary": [
+        128,
+        128
+      ],
+      "army": [
+        128,
+        128
+      ],
+      "flag": [
+        128,
+        128
+      ]
+    },
+    "defaultDesktopIconHeightCssPx": {
+      "economic": [
+        28,
+        46
+      ],
+      "auxiliary": [
+        16,
+        24
+      ]
+    },
+    "factionColor": "stable by factionKey; relation text and shape separate; ownership runtime",
+    "cityFamilies": [
+      "capital",
+      "regional",
+      "market",
+      "frontier",
+      "port",
+      "mountain",
+      "south",
+      "fort_marker",
+      "road_marker",
+      "bridge_marker",
+      "pass_marker",
+      "ford_marker"
+    ]
+  },
+  "statusNames": [
+    "default",
+    "hover",
+    "pressed",
+    "selected",
+    "focused",
+    "disabled",
+    "loading",
+    "error",
+    "success",
+    "empty",
+    "locked"
+  ],
+  "budget": {
+    "currentArtPackMaxKeys": 1200,
+    "currentArtPackMaxDecodedMiPixels": 96,
+    "currentArtPackMaxBytesMiB": 96,
+    "newKeyProposalNotSupported": true
+  }
+}

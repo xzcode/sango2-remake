@@ -27,6 +27,7 @@ npm run test:browser
 - [最新交接](docs/HANDOFF.md)
 - [A5 写实国风 2D/2.5D 美术生产规范](docs/A5_ART_STANDARD.md)（用户已确认风格方向；素材仍须逐项验收）
 - [A5 美术质检模板](docs/A5_QA_TEMPLATE.json)
+- [A5-U UI 与战略地图美术标准（40视图、60节点）](docs/art/UI_MAP_STANDARD.md)
 - [全内容美术设计总册 v1.0](docs/art/README.md)（142名将逐人设计、258实名复用、13兵种、12地形、44技能主体；设计完成，素材仍待制作验收）
 
 默认2.5D；经典2D、2.5D混合、3D占位模型可以运行时切换。战略地图及战场固定阵列共用同一渲染接口；战场预览不代表正式战斗。
