@@ -17,6 +17,7 @@ export interface RenderEntity {
   readonly auxiliary?:boolean;
   readonly action?:'idle'|'move'|'attack'|'pain'|'dead';
   readonly visible?:boolean;
+  readonly locomotion?:'walk'|'run';
   readonly troopClass?:0|1|2;
   readonly forceMask?:number;
   readonly officer?:OfficerArt;

@@ -10,3 +10,6 @@ private-data/
 .DS_Store
 
 .browser-libs/
+
+# Private, opt-in v15 skeletal preview input (never publish).
+/public/__spear_rig_v15
