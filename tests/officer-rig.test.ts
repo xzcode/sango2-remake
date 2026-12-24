@@ -86,3 +86,29 @@ test('glaive and single-hand sabre candidate trajectories preserve limb lengths 
  }
  const a=sampleOfficerPose('attack',.48,'sabre');assert.ok(dist(a.joints.farGrip,a.bones.weapon.origin)>80);
 });
+
+import {parseTroopRigPack} from '../src/render/officerRigCore.ts';
+import {troopRigIdentity,troopRigStyle,troopRigWorldHeight} from '../src/render/troopRigProfile.ts';
+test('troop candidates are explicit side/force/class matches and require independent second-tier shield attachments',()=>{
+ const base={id:'s',kind:'soldier',name:'soldier',x:0,z:0,side:1,visible:true,forceMask:1,troopClass:1} as const;
+ assert.equal(troopRigIdentity(base),'sabre-1');assert.equal(troopRigIdentity({...base,troopClass:2}),'sabre-2');assert.equal(troopRigIdentity({...base,side:0,forceMask:2,troopClass:2}),'spear-2');
+ for(const e of [{...base,side:0 as const},{...base,kind:'general' as const},{...base,visible:false},{...base,forceMask:2},{...base,troopClass:0 as const}])assert.equal(troopRigIdentity(e),null);
+ const troop={...pack,format:'sango2-troop-rig-candidate',identity:'sabre-1',attachments:pack.attachments.filter(a=>!['cape','plume','tassel'].includes(a.bone))};
+ assert.equal(parseTroopRigPack(troop).identity,'sabre-1');
+ assert.throws(()=>parseTroopRigPack({...troop,identity:'sabre-2'}));
+ const shield={...troop.attachments[0],name:'shield',file:'parts/shield.png',bone:'farFore'};
+ assert.equal(parseTroopRigPack({...troop,identity:'spear-2',attachments:[...troop.attachments,shield]}).identity,'spear-2');
+ assert.throws(()=>parseOfficerRigPack(troop));assert.equal(troopRigStyle('spear-2'),'spear-shield');assert.equal(troopRigStyle('sabre-2'),'sabre-shield');assert.ok(troopRigWorldHeight('spear-2')<OFFICER_RIG_DIMENSIONS.worldHeight);
+});
+test('shield carriers preserve one-handed weapon attachment and fixed bone lengths through each clip',()=>{
+ for(const style of ['sabre-shield','spear-shield'] as const)for(const clip of OFFICER_CLIPS)for(let i=0;i<=60;i++){
+  const p=sampleOfficerPose(clip,i/60,style);
+  for(const s of ['near','far']){
+   near(dist(p.joints[s+'Hip'],p.joints[s+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+   near(dist(p.joints[s+'Knee'],p.joints[s+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+   near(dist(p.joints[s+'Shoulder'],p.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+   near(dist(p.joints[s+'Elbow'],p.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+  }
+  if(!p.released){near(dist(p.joints.nearGrip,p.bones.weapon.origin),0,1e-4);assert.ok(Math.max(...p.gripError)<1e-4);}
+ }
+});

@@ -4,6 +4,7 @@ import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapUV} from './sou
 import {modelKey,modelAsset,modelRevision,type ModelResource} from './modelPack.ts';
 import type {SpearRigBattle} from './spearRigBattle.ts';
 import type {OfficerRigBattle} from './officerRigBattle.ts';
+import type {TroopRigBattle} from './troopRigBattle.ts';
 import {SpriteBattleBatch} from './spriteBattleBatch.ts';
 import {ContactShadowBatch} from './contactShadowBatch.ts';
 import {contactShadowProfile} from './contactShadowProfile.ts';
@@ -122,6 +123,18 @@ export class BabylonSceneRenderer implements SceneRenderer {
       this.canvas.dataset.officerRigAvailability=JSON.stringify(Object.fromEntries(ids.map((id,i)=>[id,results[i].status==='fulfilled'?'candidate':'unavailable'])));
       if(resources.length){this.officerRig=new m.OfficerRigBattle(scene,resources);this.canvas.dataset.officerRig='candidate';}else this.canvas.dataset.officerRig='unavailable';
     }).catch(()=>{if(this.scene===scene&&epoch===this.officerEpoch)this.canvas.dataset.officerRig='unavailable';});
+  }
+  private troopRig:TroopRigBattle|null=null;
+  private troopEpoch=0;
+  private readonly troopPreview=new URLSearchParams(location.search).get('troopRig')==='1';
+  private clearTroopRig(){this.troopEpoch++;this.troopRig?.dispose();this.troopRig=null;delete this.canvas.dataset.troopRig;delete this.canvas.dataset.troopRigStats;delete this.canvas.dataset.troopRigAvailability;}
+  private queueTroopRig(scene:Scene){
+    if(!this.troopPreview||!this.preset().side||!this.engine.getCaps().instancedArrays)return;
+    const epoch=this.troopEpoch;this.canvas.dataset.troopRig='loading';
+    void import('./troopRigBattle.ts').then(async m=>{const r=await m.loadTroopRigs();if(this.disposed||this.scene!==scene||this.troopEpoch!==epoch)return;
+      this.canvas.dataset.troopRigAvailability=JSON.stringify(r.availability);
+      if(r.resources.length){this.troopRig=new m.TroopRigBattle(scene,r.resources);this.canvas.dataset.troopRig='candidate';}else this.canvas.dataset.troopRig='unavailable';
+    }).catch(()=>{if(this.scene===scene&&this.troopEpoch===epoch)this.canvas.dataset.troopRig='unavailable';});
   }
   private spriteBatch:SpriteBattleBatch|null=null;
   private contactShadows:ContactShadowBatch|null=null;
@@ -246,7 +259,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       }
       if(snapshot.scene==='battle'){
         const present=new Set(snapshot.entities.map(e=>e.id));
-        for(const [id,m] of this.motion)if(!present.has(id)){this.officerRig?.detach(id);this.spearRig?.detach(id,m.meshes);this.removeExternal(id);for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
+        for(const [id,m] of this.motion)if(!present.has(id)){this.officerRig?.detach(id);this.troopRig?.detach(id,m.meshes);this.spearRig?.detach(id,m.meshes);this.removeExternal(id);for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
         this.syncEffects(snapshot.effects??[]);
       }
       return;
@@ -288,6 +301,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const e=m.entity;const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
     if(e.kind==='army'||e.kind==='city')return;
     if(this.officerRig?.apply(e,m.meshes,m.x,m.z,m.facing,now)){m.frameKey='';return;}
+    if(this.troopRig?.eligible(e))for(const mesh of m.meshes)this.spriteBatch?.release(mesh);
+    if(this.troopRig?.apply(e,m.meshes,m.x,m.z,m.facing)){m.frameKey='';return;}
     if(this.spearRig){if(this.spearRig.eligible(e))for(const mesh of m.meshes)this.spriteBatch?.release(mesh);if(this.spearRig.apply(e,m.meshes,m.facing,now)){m.frameKey='';return}}
     if(e.visible===false)return;
     const action=e.action??'idle',frame=animationFrame(action,now-m.actionSince,m.phase),full=this.mode==='full-3d';
@@ -305,7 +320,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private animateArmies(){
     const fraction=Math.min(1,this.engine.getDeltaTime()/85),now=performance.now();
-    this.officerRig?.begin();this.spearRig?.begin(now);this.spriteBatch?.begin();this.contactShadows?.begin();
+    this.officerRig?.begin();this.troopRig?.begin(now);this.spearRig?.begin(now);this.spriteBatch?.begin();this.contactShadows?.begin();
     for(const m of this.motion.values()){
       const dx=(m.tx-m.x)*fraction,dz=(m.tz-m.z)*fraction;
       if(Math.abs(dx)+Math.abs(dz)>=0.00001){
@@ -314,12 +329,13 @@ export class BabylonSceneRenderer implements SceneRenderer {
       }
       this.updatePose(m,now);
       this.contactShadows?.collect(contactShadowProfile(m.entity,m.x,m.z));
-      if(this.spriteBatch&&!this.spearRig?.eligible(m.entity))for(const mesh of m.meshes)this.spriteBatch.collect(m.entity,mesh,now);
+      if(this.spriteBatch&&!this.spearRig?.eligible(m.entity)&&!this.troopRig?.eligible(m.entity))for(const mesh of m.meshes)this.spriteBatch.collect(m.entity,mesh,now);
     }
     this.contactShadows?.end();if(this.contactShadows)this.canvas.dataset.contactShadowStats=JSON.stringify(this.contactShadows.diagnostics);
     this.spriteBatch?.end(now);if(this.spriteBatch)this.canvas.dataset.spriteBatchStats=JSON.stringify(this.spriteBatch.diagnostics);
     if(this.spearRig){this.spearRig.end(now);this.canvas.dataset.spearRigStats=JSON.stringify(this.spearRig.diagnostics)}
     if(this.officerRig)this.canvas.dataset.officerRigStats=JSON.stringify(this.officerRig.diagnostics);
+    if(this.troopRig){this.troopRig.end();this.canvas.dataset.troopRigStats=JSON.stringify(this.troopRig.diagnostics);}
   }
   reloadAssets(){if(!this.disposed&&this.snapshot)this.rebuild()}
   resize(){
@@ -387,7 +403,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
-    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
+    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
   /** Independent world-space backdrop planes; no units, UI or source art baked into them. */
@@ -549,7 +565,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
-    this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
+    this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);this.sideLayers=null;
     if(this.spriteBatchPreview&&this.mode!=='full-3d'&&this.snapshot.scene.startsWith('battle')&&this.engine.getCaps().instancedArrays)this.spriteBatch=new SpriteBattleBatch(s);
     const preset=this.preset(),full=this.mode==='full-3d';
@@ -620,6 +636,6 @@ export class BabylonSceneRenderer implements SceneRenderer {
       const id=this.pickedEntity(info.pickInfo);
       if(typeof id==='string'&&this.snapshot?.entities.some(e=>e.id===id&&e.visible!==false&&e.action!=='dead'))this.onSelect(id);
     });
-    this.resize();this.queueSpearRig(s);this.queueOfficerRig(s);
+    this.resize();this.queueSpearRig(s);this.queueOfficerRig(s);this.queueTroopRig(s);
   }
 }
