@@ -8,6 +8,7 @@ import {Material} from '@babylonjs/core/Materials/material';
 import {Color3} from '@babylonjs/core/Maths/math.color';
 import {Camera} from '@babylonjs/core/Cameras/camera';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import {BillboardMatrices,ThinBatchWriter} from './thinBatchWriter.ts';
 import type {Geometry} from '@babylonjs/core/Meshes/geometry';
 import type {RenderEntity} from './contracts.ts';
 import {artHash} from './visualProfiles.ts';
@@ -53,7 +54,7 @@ const durations:Record<Clip,number>={idle:1800,walk:1320,run:780,attack:260,hit:
 const cycle=(a:Clip)=>a==='idle'||a==='walk'||a==='run';
 const phase=(a:Clip,now:number,since:number,cohort:number)=>cycle(a)?((now/durations[a]+cohort/4)%1+1)%1:Math.max(0,Math.min(1,(now-since)/durations[a]));
 type ActorState={action:Clip;since:number;previous:Clip;previousSince:number;cohort:number;changed:boolean};
-type Slot={template:Mesh;stamp:number;used:number;order:string;entries:{id:string;proxy:Mesh}[];matrix:Float32Array|null};
+type Slot={template:Mesh;stamp:number;used:number;order:string;entries:{id:string;proxy:Mesh}[];matrix:Float32Array|null;writer:ThinBatchWriter};
 type Original={geometry:Geometry;material:Mesh['material'];scales:[number,number,number];y:number;active:boolean;visible:boolean};
 const clipFor=(e:RenderEntity):Clip=>e.action==='move'?(e.locomotion==='run'?'run':'walk'):e.action==='attack'?'attack':e.action==='pain'?'hit':e.action==='dead'?'down':'idle';
 
@@ -69,6 +70,8 @@ export class SpearRigBattle {
  private activeSlots=new Set<string>();
  private batched:boolean;
  private lod:1|2=1;
+ private matrices=new BillboardMatrices();
+ private matrixUploads=0;private boundsRefreshes=0;
  private submitted=0;
  private vertices=0;
  private actionMaterials=new Map<Clip,StandardMaterial>();
@@ -87,9 +90,10 @@ export class SpearRigBattle {
   this.lod=this.batched&&pixels<42?2:1;
   const interval=this.lod===2?50:25;this.stamp=Math.floor(now/interval)*interval;
   this.count=0;this.updates=0;this.submitted=0;this.vertices=0;this.activeSlots.clear();
+  this.matrices.begin(camera??null);this.matrixUploads=0;this.boundsRefreshes=0;
   for(const slot of this.slots.values())slot.entries.length=0;
  }
- get diagnostics(){return {status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices}}
+ get diagnostics(){return {status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,boundsRefreshes:this.boundsRefreshes}}
  private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;}this.original.delete(mesh)}
  private stop(){this.failed=true;for(const slot of this.slots.values())slot.template.setEnabled(false);for(const mesh of this.original.keys())this.restore(mesh)}
  detach(id:string,meshes:Mesh[]){this.states.delete(id);for(const mesh of meshes)this.restore(mesh)}
@@ -102,20 +106,11 @@ export class SpearRigBattle {
  private flush(){
   if(!this.batched||this.failed)return;
   for(const slot of this.slots.values()){
-   const {template,entries}=slot,n=entries.length;
-   if(!n){template.thinInstanceCount=0;template.setEnabled(false);continue}
-   const cam=this.scene.activeCamera,cp=cam?.globalPosition;
-   if(cp)entries.sort((a,b)=>{const d=(m:Mesh)=>{const p=m.position;return (p.x-cp.x)**2+(p.y-cp.y)**2+(p.z-cp.z)**2};return d(b.proxy)-d(a.proxy)});
-   let resize=false;
-   if(!slot.matrix||slot.matrix.length<n*16){slot.matrix=new Float32Array(Math.max(8,2**Math.ceil(Math.log2(n)))*16);resize=true}
-   const matrix=slot.matrix;
-   for(let i=0;i<n;i++)entries[i].proxy.computeWorldMatrix(true).copyToArray(matrix,i*16);
-   if(resize){template.doNotSyncBoundingInfo=true;template.thinInstanceSetBuffer('matrix',matrix,16,false);template.doNotSyncBoundingInfo=false}
-   template.thinInstanceCount=n;
-   if(!resize)template.thinInstanceBufferUpdated('matrix');
-   template.metadata={spearRigEntityIds:entries.map(x=>x.id)};
-   template.thinInstanceRefreshBoundingInfo(true);
-   template.setEnabled(true);this.submitted++;this.vertices+=template.getTotalVertices();
+   const {template,entries}=slot;
+   if(!entries.length){slot.writer.clear();continue}
+   const result=slot.writer.write(entries,this.matrices,this.scene.activeCamera,slot.stamp);
+   this.matrixUploads+=result.upload;this.boundsRefreshes+=result.bounds;
+   this.submitted++;this.vertices+=template.getTotalVertices();
   }
  }
  end(now:number){
@@ -124,9 +119,10 @@ export class SpearRigBattle {
    for(const [key,slot] of this.slots)if(now-slot.used>1500){slot.template.dispose(false,false);this.slots.delete(key)}
    for(const mesh of this.original.keys())if(mesh.isDisposed())this.original.delete(mesh);
  }
+ eligible(e:RenderEntity){return !this.failed&&e.kind==='soldier'&&e.forceMask===2&&e.side===0&&e.troopClass!==2&&e.visible!==false}
  apply(e:RenderEntity,meshes:Mesh[],facing:1|-1,now:number):boolean{
   // Only the friendly, ordinary spear variant has the correct palette/attachments.
-  if(this.failed||e.kind!=='soldier'||e.forceMask!==2||e.side!==0||e.troopClass===2||e.visible===false){this.detach(e.id,meshes);return false}
+  if(!this.eligible(e)){this.detach(e.id,meshes);return false}
   try{
    let a=this.states.get(e.id);const target=clipFor(e),cohort=artHash(e.id)%4,epoch=Math.floor(now/50)*50;
    if(!a){a={action:target,since:epoch,previous:target,previousSince:epoch,cohort,changed:false};this.states.set(e.id,a)}
@@ -157,8 +153,8 @@ export class SpearRigBattle {
      }
      if(!positions.length||positions.some(v=>!Number.isFinite(v)))throw Error('invalid bone mesh');
      const order=chunks.map(x=>x.file).join('|');
-     if(!slot){const template=new Mesh('spear-rig-slot:'+key,this.scene);template.setEnabled(false);template.isPickable=false;const v=new VertexData();v.positions=positions;v.uvs=uvs;v.indices=indices;v.normals=normals;v.applyToMesh(template,true);if(this.batched){template.material=this.materialFor(target);template.thinInstanceEnablePicking=true;template.isPickable=true;template.alwaysSelectAsActiveMesh=true;}
-       slot={template,stamp:poseStamp,used:now,order,entries:[],matrix:null};this.slots.set(key,slot)}
+     if(!slot){const template=new Mesh('spear-rig-slot:'+key,this.scene);template.setEnabled(false);template.isPickable=false;const v=new VertexData();v.positions=positions;v.uvs=uvs;v.indices=indices;v.normals=normals;v.applyToMesh(template,true);if(this.batched){template.material=this.materialFor(target);template.thinInstanceEnablePicking=target!=='down';template.isPickable=target!=='down';template.alwaysSelectAsActiveMesh=true;}
+       slot={template,stamp:poseStamp,used:now,order,entries:[],matrix:null,writer:new ThinBatchWriter(template)};this.slots.set(key,slot)}
      else {slot.template.updateVerticesData(VertexBuffer.PositionKind,positions,!this.batched,false);if(order!==slot.order){slot.template.updateVerticesData(VertexBuffer.UVKind,uvs);slot.template.setIndices(indices);slot.order=order}slot.stamp=poseStamp}
      this.updates++;
    }

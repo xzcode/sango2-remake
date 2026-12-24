@@ -2,6 +2,7 @@ import {drawAsset,hasAsset} from './assetPack.ts';
 import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapUV} from './sourceMap.ts';
 import {modelKey,modelAsset,modelRevision,type ModelResource} from './modelPack.ts';
 import type {SpearRigBattle} from './spearRigBattle.ts';
+import {SpriteBattleBatch} from './spriteBattleBatch.ts';
 import type {LoadedModel,ModelActor} from './glbRuntime.ts';
 import {TouchGesture} from '../presentation/gestures.ts';
 import {animationFrame,artHash,poseFor,skillArt,unitVisualKey,type UnitAction} from './visualProfiles.ts';
@@ -89,6 +90,9 @@ export class BabylonSceneRenderer implements SceneRenderer {
     c.setTarget(target);
   }
   private spearRig:SpearRigBattle|null=null;
+  private spriteBatch:SpriteBattleBatch|null=null;
+  private readonly spriteBatchPreview=new URLSearchParams(location.search).get('spriteBatch')==='1';
+  private clearSpriteBatch(){this.spriteBatch?.dispose();this.spriteBatch=null;delete this.canvas.dataset.spriteBatchStats;}
   private spearEpoch=0;
   private readonly spearPreview=new URLSearchParams(location.search).get('spearRig')==='1';
   private readonly spearBatch=new URLSearchParams(location.search).get('spearBatch')!=='0';
@@ -247,7 +251,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private updatePose(m:Motion,now:number){
     const e=m.entity;const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
     if(e.kind==='army'||e.kind==='city')return;
-    if(this.spearRig){if(this.spearRig.apply(e,m.meshes,m.facing,now)){m.frameKey='';return}}
+    if(this.spearRig){if(this.spearRig.eligible(e))for(const mesh of m.meshes)this.spriteBatch?.release(mesh);if(this.spearRig.apply(e,m.meshes,m.facing,now)){m.frameKey='';return}}
     if(e.visible===false)return;
     const action=e.action??'idle',frame=animationFrame(action,now-m.actionSince,m.phase),full=this.mode==='full-3d';
     const key=unitVisualKey(e)+':'+action+':'+frame+':'+m.facing;
@@ -264,7 +268,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private animateArmies(){
     const fraction=Math.min(1,this.engine.getDeltaTime()/85),now=performance.now();
-    this.spearRig?.begin(now);
+    this.spearRig?.begin(now);this.spriteBatch?.begin();
     for(const m of this.motion.values()){
       const dx=(m.tx-m.x)*fraction,dz=(m.tz-m.z)*fraction;
       if(Math.abs(dx)+Math.abs(dz)>=0.00001){
@@ -272,7 +276,9 @@ export class BabylonSceneRenderer implements SceneRenderer {
         for(const mesh of m.meshes){mesh.position.x+=dx;mesh.position.z+=dz}
       }
       this.updatePose(m,now);
+      if(this.spriteBatch&&!this.spearRig?.eligible(m.entity))for(const mesh of m.meshes)this.spriteBatch.collect(m.entity,mesh,now);
     }
+    this.spriteBatch?.end(now);if(this.spriteBatch)this.canvas.dataset.spriteBatchStats=JSON.stringify(this.spriteBatch.diagnostics);
     if(this.spearRig){this.spearRig.end(now);this.canvas.dataset.spearRigStats=JSON.stringify(this.spearRig.diagnostics)}
   }
   reloadAssets(){if(!this.disposed&&this.snapshot)this.rebuild()}
@@ -341,7 +347,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
-    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
+    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
   private material(scene:Scene,name:string,color:Color3){
@@ -462,8 +468,9 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
-    this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
+    this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);
+    if(this.spriteBatchPreview&&this.mode!=='full-3d'&&this.snapshot.scene.startsWith('battle')&&this.engine.getCaps().instancedArrays)this.spriteBatch=new SpriteBattleBatch(s);
     s.clearColor=new Color4(.075,.105,.092,1);
     const classic=this.mode==='classic-2d', full=this.mode==='full-3d';
     this.canvas.dataset.mode=this.mode;this.canvas.dataset.scene=this.snapshot.scene;
