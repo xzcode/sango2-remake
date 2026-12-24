@@ -1,3 +1,4 @@
+import {CombatTrace} from './combatTrace.ts';
 import {requireRunning} from './chronicle.ts';
 import {sideTactics,openingTactics,tacticalOrder,tacticalBlocked,tacticalHitAdjustment,tacticalDamage} from './tactics.ts';
 import {newSkills,battleRandom,queueMagic,advanceSkillTasks,advanceTraps,advanceHazards,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
@@ -153,11 +154,12 @@ function kill(b:BattleState,u:Unit,occupied:Map<number,Unit>){
  u.alive=false;u.action='dead';u.targetId=null;u.deathTick=b.tick;u.cooldown=0;occupied.delete(pos(u.x,u.y));
  if(u.kind==='general'){b.sides[u.side].hp=0;b.result={winner:opposite(u.side),reason:'general-defeat',tick:b.tick};note(b,'主将败阵')}
 }
-function strike(b:BattleState,a:Unit,t:Unit,occupied:Map<number,Unit>){
- if(!hits(b,a,t))return;
- if(t.kind==='soldier'){kill(b,t,occupied);return}
- const s=b.sides[t.side];s.hp=Math.max(0,s.hp-tacticalDamage(b,t,damage(b,a)));t.action='pain';
+function strike(b:BattleState,a:Unit,t:Unit,occupied:Map<number,Unit>,trace?:CombatTrace){
+ if(!hits(b,a,t)){trace?.emit(b,'miss',t,a);return;}
+ if(t.kind==='soldier'){kill(b,t,occupied);trace?.emit(b,'hit',t,a,undefined,true);return}
+ const s=b.sides[t.side],before=s.hp;s.hp=Math.max(0,s.hp-tacticalDamage(b,t,damage(b,a)));t.action='pain';
  if(s.hp===0)kill(b,t,occupied);
+ trace?.emit(b,'hit',t,a,before-s.hp,!t.alive);
 }
 const range=(b:BattleState,u:Unit)=>u.kind==='soldier'&&[8,2048].includes(b.sides[u.side].force)?3:1;
 function nearest(b:BattleState,u:Unit,enemies:Unit[],preferGeneral=false){
@@ -178,16 +180,17 @@ function move(u:Unit,goal:{x:number;y:number},occupied:Map<number,Unit>){
  const p=options[0];if(!p)return false;
  occupied.delete(pos(u.x,u.y));u.x=p.x;u.y=p.y;occupied.set(pos(u.x,u.y),u);u.action='move';return true;
 }
-function step(b:BattleState,autonomous=false){
- b.tick++;
+function step(b:BattleState,autonomous=false,trace?:CombatTrace){
+ b.tick++;trace?.begin(b.tick);
  if(b.tick===1)openingTactics(b);
  advanceRecovery(b);
  const hurt=(target:Unit,amount:number)=>{
   if(!target.alive||amount<=0)return;
   const occupied=new Map(b.units.filter(u=>u.alive).map(u=>[pos(u.x,u.y),u]));
-  if(target.kind==='soldier'){kill(b,target,occupied);return}
-  const s=b.sides[target.side];s.hp=Math.max(0,s.hp-tacticalDamage(b,target,amount));target.action='pain';
+  if(target.kind==='soldier'){kill(b,target,occupied);trace?.emit(b,'skill-hit',target,undefined,undefined,true);return}
+  const s=b.sides[target.side],before=s.hp;s.hp=Math.max(0,s.hp-tacticalDamage(b,target,amount));target.action='pain';
   if(s.hp===0)kill(b,target,occupied);
+  trace?.emit(b,'skill-hit',target,undefined,before-s.hp,!target.alive);
  };
  advanceSkillTasks(b,hurt);
  if(b.result)return;
@@ -205,7 +208,7 @@ function step(b:BattleState,autonomous=false){
   }
   if(u.targetId!==null){
    const t=byId.get(u.targetId);u.targetId=null;
-   if(t?.alive&&t.side!==u.side&&distance(u,t)<=range(b,u)&&!withdrawing){u.action='attack';strike(b,u,t,occupied)}
+   if(t?.alive&&t.side!==u.side&&distance(u,t)<=range(b,u)&&!withdrawing){u.action='attack';strike(b,u,t,occupied,trace)}
    else u.action='idle';
    u.cooldown=2;continue;
   }
@@ -217,7 +220,7 @@ function step(b:BattleState,autonomous=false){
    move(u,{x,y:u.y},occupied);if(withdrawing&&tactic.escape)move(u,{x,y:u.y},occupied);continue;
   }
   const t=nearest(b,u,enemy,command==='charge');
-  if(t&&distance(u,t)<=range(b,u)){u.targetId=t.id;u.action='attack';continue}
+  if(t&&distance(u,t)<=range(b,u)){u.targetId=t.id;u.action='attack';trace?.emit(b,'attack',t,u);continue}
   const general=sides[u.side].find(x=>x.kind==='general'&&x.alive);
   const npcGeneral=u.side!==b.playerSide&&u.kind==='general'&&command==='hold'&&!sides[u.side].some(x=>x.kind==='soldier'&&x.alive);
   if(command==='charge'||command==='advance'||npcGeneral){
@@ -248,7 +251,9 @@ export function advanceBattle(w:CampaignWorld,c:Envelope&{battleId:string;steps:
    }
   }
  }
- for(let i=0;i<c.steps&&!battle.result;i++)step(battle,autonomous);
+ const trace=autonomous?undefined:new CombatTrace();
+ for(let i=0;i<c.steps&&!battle.result;i++)step(battle,autonomous,trace);
+ trace?.finish(battle);
  return {...w,revision:w.revision+1,battle};
 }
 // M4 deliberately keeps result in the current world until M6 settlement. No strategic writes on combat ticks.

@@ -25,7 +25,7 @@ export function makeOfficerBattle(count:30|200){
  n=startBattle(n,s,{...env(n),encounterId:e.id,generalId:prefix+'g1',formation:1});
  if(!validateBattle(n)||n.battle?.terrain!=='field')throw Error('bad field battle');
  const snapshot=()=>battleSnapshot(n,s);
- return {snapshot,order(group:0|'all-soldiers'|'all',order:'hold'|'advance'|'charge'|'back'|'withdraw'){n=setBattleOrder(n,{...env(n),battleId:n.battle!.id,group,order});return snapshot();},
+ return {snapshot,restoredSnapshot:()=>battleSnapshot(structuredClone(n),s),order(group:0|'all-soldiers'|'all',order:'hold'|'advance'|'charge'|'back'|'withdraw'){n=setBattleOrder(n,{...env(n),battleId:n.battle!.id,group,order});return snapshot();},
  step(steps=1){if(!n.battle!.result)n=advanceBattle(n,{...env(n),battleId:n.battle!.id,steps});return snapshot();},
  get tick(){return n.battle!.tick;},get result(){return n.battle!.result;},get valid(){return validateBattle(n);}};
 }

@@ -53,7 +53,7 @@ export function loadSpearRig(){return resource??=load()}
 const durations:Record<Clip,number>={idle:1800,walk:1320,run:780,attack:260,hit:180,down:560};
 const cycle=(a:Clip)=>a==='idle'||a==='walk'||a==='run';
 const phase=(a:Clip,now:number,since:number,cohort:number)=>cycle(a)?((now/durations[a]+cohort/4)%1+1)%1:Math.max(0,Math.min(1,(now-since)/durations[a]));
-type ActorState={action:Clip;since:number;previous:Clip;previousSince:number;cohort:number;changed:boolean};
+type ActorState={action:Clip;since:number;previous:Clip;previousSince:number;cohort:number;changed:boolean;attackCue?:string};
 type Slot={template:Mesh;stamp:number;used:number;order:string;entries:{id:string;proxy:Mesh}[];matrix:Float32Array|null;writer:ThinBatchWriter};
 type Original={geometry:Geometry;material:Mesh['material'];scales:[number,number,number];y:number;active:boolean;visible:boolean};
 const clipFor=(e:RenderEntity):Clip=>e.action==='move'?(e.locomotion==='run'?'run':'walk'):e.action==='attack'?'attack':e.action==='pain'?'hit':e.action==='dead'?'down':'idle';
@@ -125,8 +125,9 @@ export class SpearRigBattle {
   if(!this.eligible(e)){this.detach(e.id,meshes);return false}
   try{
    let a=this.states.get(e.id);const target=clipFor(e),cohort=artHash(e.id)%4,epoch=Math.floor(now/50)*50;
-   if(!a){a={action:target,since:epoch,previous:target,previousSince:epoch,cohort,changed:false};this.states.set(e.id,a)}
-   if(a.action!==target){a.previous=a.action;a.previousSince=a.since;a.action=target;a.since=epoch;a.changed=true}
+   if(!a){a={action:target,since:epoch,previous:target,previousSince:epoch,cohort,changed:false,attackCue:e.attackCue};this.states.set(e.id,a)}
+   if(a.action!==target||target==='attack'&&e.attackCue!==undefined&&e.attackCue!==a.attackCue){a.previous=a.action;a.previousSince=a.since;a.action=target;a.since=epoch;a.changed=true}
+   if(e.attackCue!==undefined)a.attackCue=e.attackCue;
    const sampleTime=this.stamp,p=phase(target,sampleTime,a.since,cohort);
    const fade=target==='down'?60:target==='attack'||target==='hit'?50:120;
    const u=Math.max(0,Math.min(1,(sampleTime-a.since)/fade)),mix=a.changed&&u<1&&a.previous!=='down';

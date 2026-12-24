@@ -1,0 +1,70 @@
+import type {Scene} from '@babylonjs/core/scene';
+import {Mesh} from '@babylonjs/core/Meshes/mesh';
+import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
+import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
+import {Material} from '@babylonjs/core/Materials/material';
+import {Color3} from '@babylonjs/core/Maths/math.color';
+import type {CombatVisualCue} from './contracts.ts';
+
+type Kind='blade'|'spear'|'hit'|'skill';
+type Particle={mesh:Mesh;kind:Kind;born:number;duration:number;x:number;y:number;z:number;size:number;facing:1|-1};
+export const COMBAT_FX_LIMIT=40;
+const duration:Record<Kind,number>={blade:180,spear:165,hit:240,skill:320};
+/** Bounded, short-lived visual cues. This does not simulate damage or collision. */
+export class CombatFxBatch{
+ private materials=new Map<Kind,StandardMaterial>();private textures:DynamicTexture[]=[];
+ private particles:Particle[]=[];private spawned=0;private dropped=0;private totalMisses=0;
+ private counts:Record<Kind,number>={blade:0,spear:0,hit:0,skill:0};
+ constructor(private scene:Scene){}
+ private material(kind:Kind){
+  let m=this.materials.get(kind);if(m)return m;
+  const tex=new DynamicTexture('combat-feedback-'+kind,{width:128,height:128},this.scene,false);
+  const c=tex.getContext() as unknown as CanvasRenderingContext2D;c.clearRect(0,0,128,128);
+  c.lineCap='round';c.lineJoin='round';
+  if(kind==='blade'){
+   const g=c.createLinearGradient(12,8,112,105);g.addColorStop(0,'rgba(242,222,164,0)');g.addColorStop(.4,'rgba(255,244,209,.88)');g.addColorStop(1,'rgba(227,180,97,0)');
+   c.strokeStyle=g;c.lineWidth=13;c.beginPath();c.moveTo(36,12);c.quadraticCurveTo(115,26,102,87);c.quadraticCurveTo(87,116,36,109);c.stroke();
+   c.strokeStyle='rgba(255,250,229,.76)';c.lineWidth=2.5;c.beginPath();c.moveTo(52,20);c.quadraticCurveTo(112,47,98,84);c.stroke();
+  }else if(kind==='spear'){
+   const g=c.createLinearGradient(5,64,123,64);g.addColorStop(0,'rgba(198,222,231,0)');g.addColorStop(.55,'rgba(223,242,248,.75)');g.addColorStop(1,'rgba(245,248,230,0)');
+   c.fillStyle=g;c.beginPath();c.moveTo(5,64);c.lineTo(91,53);c.lineTo(122,64);c.lineTo(91,75);c.closePath();c.fill();
+  }else{
+   const skill=kind==='skill',g=c.createRadialGradient(64,64,0,64,64,52);g.addColorStop(0,skill?'rgba(235,242,214,.9)':'rgba(255,250,220,.92)');g.addColorStop(.18,skill?'rgba(153,221,199,.65)':'rgba(255,203,110,.72)');g.addColorStop(1,'rgba(255,210,128,0)');
+   c.fillStyle=g;c.fillRect(0,0,128,128);
+   for(let i=0;i<7;i++){const a=i*Math.PI*2/7+.17,r=22+(i%3)*8;const h=c.createLinearGradient(64+Math.cos(a)*8,64+Math.sin(a)*8,64+Math.cos(a)*r,64+Math.sin(a)*r);h.addColorStop(0,'rgba(255,246,204,.85)');h.addColorStop(1,'rgba(255,213,121,0)');c.strokeStyle=h;c.lineWidth=2.8;c.beginPath();c.moveTo(64+Math.cos(a)*8,64+Math.sin(a)*8);c.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r);c.stroke();}
+  }
+  tex.hasAlpha=true;tex.update();this.textures.push(tex);
+  m=new StandardMaterial('combat-feedback-'+kind,this.scene);m.diffuseTexture=tex;m.emissiveTexture=tex;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.disableLighting=true;m.specularColor=Color3.Black();m.useAlphaFromDiffuseTexture=true;m.backFaceCulling=false;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;
+  this.materials.set(kind,m);return m;
+ }
+ push(cues:readonly CombatVisualCue[],now:number){
+  for(const cue of cues){
+   if(cue.kind==='miss'){this.totalMisses++;continue;}
+   const actor=cue.actor,t=cue.target;
+   if(cue.kind==='attack'&&(!actor||cue.weapon==='other'))continue;
+   const kind:Kind=cue.kind==='attack'?(cue.weapon==='blade'?'blade':'spear'):cue.kind==='skill-hit'?'skill':'hit';
+   const isAttack=cue.kind==='attack',facing:1|-1=actor&&actor.x>t.x?-1:1;
+   let particle=this.particles.find(p=>!p.mesh.isEnabled());
+   if(!particle&&this.particles.length<COMBAT_FX_LIMIT){
+    const mesh=MeshBuilder.CreatePlane('combat-feedback-particle',{size:1},this.scene);mesh.isPickable=false;mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;mesh.alphaIndex=100;mesh.setEnabled(false);
+    particle={mesh,kind,born:now,duration:duration[kind],x:0,y:0,z:0,size:1,facing};this.particles.push(particle);
+   }
+   // Never evict a confirmed hit in favour of a decorative slash.
+   if(!particle&&kind!=='blade'&&kind!=='spear')particle=this.particles.find(p=>p.kind==='blade'||p.kind==='spear');
+   if(!particle){this.dropped++;continue;}
+   const x=isAttack?(actor!.x*.34+t.x*.66):t.x,z=isAttack?(actor!.z*.34+t.z*.66):t.z;
+   Object.assign(particle,{kind,born:now,duration:duration[kind],x,y:t.kind==='general'?.73:.56,z,size:isAttack?(actor!.kind==='general'?1.3:.86):kind==='skill'?.95:t.kind==='general'?.8:.58,facing});
+   particle.mesh.material=this.material(kind);particle.mesh.position.set(x,particle.y,z-.035);particle.mesh.scaling.set(particle.size*facing,particle.size,1);particle.mesh.visibility=1;particle.mesh.setEnabled(true);this.spawned++;this.counts[kind]++;
+  }
+ }
+ update(now:number){
+  for(const p of this.particles){if(!p.mesh.isEnabled())continue;const t=(now-p.born)/p.duration;if(t>=1){p.mesh.setEnabled(false);continue;}
+   const u=Math.max(0,t),s=p.size*(.82+.5*u);
+   p.mesh.visibility=Math.min(1,(1-u)*1.45);p.mesh.scaling.set(s*p.facing,s,1);
+   p.mesh.position.y=p.y+.12*u;
+  }
+ }
+ get diagnostics(){return {pool:this.particles.length,active:this.particles.filter(p=>p.mesh.isEnabled()).length,spawned:this.spawned,dropped:this.dropped,misses:this.totalMisses,kinds:{...this.counts},textures:this.textures.length};}
+ dispose(){for(const p of this.particles)p.mesh.dispose(false,false);for(const m of this.materials.values())m.dispose(false,false);for(const t of this.textures)t.dispose();this.particles=[];this.materials.clear();this.textures=[];}
+}

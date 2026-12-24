@@ -82,7 +82,7 @@ class OfficerRigLayer{
    // Animation progress uses the displayed position, not the destination. No walk
    // cycles run in place when interpolation is stationary.
    const distance=Math.hypot(x-a.lastX,z-a.lastZ);
-   const pose=a.motion.update(officerClipFor(e),now,distance,facing);
+   const pose=a.motion.update(officerClipFor(e),now,distance,facing,e.attackCue);
    a.lastX=x;a.lastZ=z;a.lastNow=now;
    const d=a.motion.diagnostics,key=[d.clip,d.phase,d.facing,d.blending?Math.floor(now/16):0].join(':');
    if(key!==a.lastKey||!a.hasGeometry){this.geometry(a,groundOfficerPose(this.resource.pack,pose),facing);a.lastKey=key;}

@@ -6,6 +6,8 @@ import type {SpearRigBattle} from './spearRigBattle.ts';
 import type {OfficerRigBattle} from './officerRigBattle.ts';
 import type {TroopRigBattle} from './troopRigBattle.ts';
 import {SpriteBattleBatch} from './spriteBattleBatch.ts';
+import {CombatFeedback} from './combatFeedback.ts';
+import {CombatFxBatch} from './combatFxBatch.ts';
 import {ContactShadowBatch} from './contactShadowBatch.ts';
 import {contactShadowProfile} from './contactShadowProfile.ts';
 import {makeFieldDetails} from './fieldDetails.ts';
@@ -105,6 +107,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
     target.z=Math.max(-17,Math.min(17,target.z-Math.cos(c.alpha)*horizontal-Math.sin(c.alpha)*vertical));
     c.setTarget(target);
   }
+  private readonly combatFeedback=new CombatFeedback();
+  private combatFx:CombatFxBatch|null=null;
+  private readonly combatFxPreview=new URLSearchParams(location.search).get('battleFx')==='1';
+  private clearCombatFx(){this.combatFx?.dispose();this.combatFx=null;delete this.canvas.dataset.combatFxStats;}
   private spearRig:SpearRigBattle|null=null;
   private officerRig:OfficerRigBattle|null=null;
   private officerEpoch=0;
@@ -250,6 +256,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   setSnapshot(snapshot:RenderSnapshot){
     if(this.disposed)return;
     const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.sceneId,snapshot.terrain,snapshot.mapProjection,snapshot.scene==='battle'?[]:snapshot.entities.map(e=>e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
+    const cues=this.combatFeedback.accept(snapshot);
     this.snapshot=snapshot;
     if(next===this.key&&this.scene){
       for(const e of snapshot.entities){
@@ -260,14 +267,14 @@ export class BabylonSceneRenderer implements SceneRenderer {
       if(snapshot.scene==='battle'){
         const present=new Set(snapshot.entities.map(e=>e.id));
         for(const [id,m] of this.motion)if(!present.has(id)){this.officerRig?.detach(id);this.troopRig?.detach(id,m.meshes);this.spearRig?.detach(id,m.meshes);this.removeExternal(id);for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
-        this.syncEffects(snapshot.effects??[]);
+        this.syncEffects(snapshot.effects??[]);this.combatFx?.push(cues,performance.now());
       }
       return;
     }
     this.key=next;this.rebuild();
   }
   private updateAction(m:Motion,e:RenderEntity){
-    if(m.entity.action!==e.action||m.entity.visible!==e.visible){m.actionSince=performance.now();m.frameKey=''}
+    if(m.entity.action!==e.action||m.entity.visible!==e.visible||e.action==='attack'&&e.attackCue!==undefined&&m.entity.attackCue!==e.attackCue){m.actionSince=performance.now();m.frameKey=''}
     const dx=e.x-m.entity.x;
     if(e.action==='move'&&Math.abs(dx)>.001)m.facing=dx>0?1:-1;
     else if(e.facing&&(e.action==='attack'||e.kind==='general'&&(this.officerPreview&&e.officer?.key==='310'||this.enemyOfficerPreview&&e.officer?.key==='199')))m.facing=e.facing;
@@ -393,7 +400,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
     }
   }
   private animateEffects(){
-    const t=performance.now()/1000;
+    const now=performance.now();this.combatFx?.update(now);if(this.combatFx)this.canvas.dataset.combatFxStats=JSON.stringify(this.combatFx.diagnostics);
+    const t=now/1000;
     for(const m of this.effectMeshes.values()){
       if(m.metadata?.pulse){const scale=1+.09*Math.sin(t*5+(m.metadata.phase??0));m.scaling.set(scale,scale,1)}
       if(m.metadata?.spin)m.rotation.z=t*1.7;
@@ -403,7 +411,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
-    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
+    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearCombatFx();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
   /** Independent world-space backdrop planes; no units, UI or source art baked into them. */
@@ -565,7 +573,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
-    this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
+    this.clearCombatFx();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);this.sideLayers=null;
     if(this.spriteBatchPreview&&this.mode!=='full-3d'&&this.snapshot.scene.startsWith('battle')&&this.engine.getCaps().instancedArrays)this.spriteBatch=new SpriteBattleBatch(s);
     const preset=this.preset(),full=this.mode==='full-3d';
@@ -631,6 +639,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     }
     for(const e of entities)if(!battle||e.visible!==false)this.addMotionEntity(s,e,full,battle);
     if(battle)this.syncEffects(this.snapshot.effects??[]);
+    if(preset.side&&this.snapshot.scene==='battle'&&this.combatFxPreview)this.combatFx=new CombatFxBatch(s);
     s.onPointerObservable.add(info=>{
       if(info.type!==PointerEventTypes.POINTERPICK||info.event.button!==0)return;
       const id=this.pickedEntity(info.pickInfo);
