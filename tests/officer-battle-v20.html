@@ -14,10 +14,10 @@ function render(s){snapshot=s;r.setSnapshot(s);hud.render({...s.hud,title:'é‡Žæˆ
 function populate(n){fixture=makeOfficerBattle(n);window.selected=null;return render(fixture.snapshot());}
 function order(group,action){return render(fixture.order(group,action));}
 function step(n=1){return render(fixture.step(n));}
-function seek(action,max=300){
+function seek(action,max=300,identity='310'){
  const seen=new Set();let found=null;
  for(let i=0;i<max&&!fixture.result;i++){
-  const s=fixture.step(1),g=s.entities.find(e=>e.officer?.key==='310');
+  const s=fixture.step(1),g=s.entities.find(e=>e.officer?.key===identity);
   seen.add(g.action);if(g.action===action){found=s;break;}
  }
  render(found??fixture.snapshot());return {found:!!found,seen:[...seen],tick:fixture.tick,valid:fixture.valid};
@@ -26,6 +26,6 @@ q('battle-run').onclick=()=>step();
 for(const b of document.querySelectorAll('#battle-orders button'))b.onclick=()=>{order(q('battle-group').selectedIndex===0?'all-soldiers':0,b.dataset.order);for(const a of document.querySelectorAll('#battle-orders button'))a.classList.toggle('active-order',a===b)};
 q('battle-settle').onclick=()=>{};bar.setActive(true);q('menu').onclick=()=>bar.openDetails();
 q('count').onchange=()=>populate(+q('count').value);q('view').onchange=()=>r.setBattleCameraView(q('view').value);q('zoom-in').onclick=()=>r.zoom(1.4);q('zoom-out').onclick=()=>r.zoom(1/1.4);q('reset-view').onclick=()=>r.resetView();
-window.h={r,bar,populate,order,step,seek,loadAssetPack,get snapshot(){return snapshot},get domain(){return {tick:fixture.tick,valid:fixture.valid,result:fixture.result}},diagnosticPose(patch){const s={...snapshot,revision:snapshot.revision+1,entities:snapshot.entities.map(e=>e.officer?.key==='310'?{...e,...patch}:e)};return render(s);}};
+window.h={r,bar,populate,order,step,seek,loadAssetPack,get snapshot(){return snapshot},get domain(){return {tick:fixture.tick,valid:fixture.valid,result:fixture.result}},diagnosticPose(patch,identity='310'){const s={...snapshot,revision:snapshot.revision+1,entities:snapshot.entities.map(e=>e.officer?.key===identity?{...e,...patch}:e)};return render(s);}};
 populate(30);
 </script></body></html>

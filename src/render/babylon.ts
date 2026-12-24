@@ -108,13 +108,20 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private officerRig:OfficerRigBattle|null=null;
   private officerEpoch=0;
   private readonly officerPreview=new URLSearchParams(location.search).get('officerRig')==='1';
-  private clearOfficerRig(){this.officerEpoch++;this.officerRig?.dispose();this.officerRig=null;delete this.canvas.dataset.officerRig;delete this.canvas.dataset.officerRigStats;}
+  private readonly enemyOfficerPreview=new URLSearchParams(location.search).get('enemyRig')==='1';
+  private clearOfficerRig(){this.officerEpoch++;this.officerRig?.dispose();this.officerRig=null;delete this.canvas.dataset.officerRig;delete this.canvas.dataset.officerRigStats;delete this.canvas.dataset.officerRigAvailability;}
   private queueOfficerRig(scene:Scene){
     // The candidate is authored for the side-view camera only. Other view modes
     // deliberately retain the previous renderer, as does a missing private pack.
-    if(!this.officerPreview||!this.preset().side||!this.snapshot?.scene.startsWith('battle'))return;
+    if((!this.officerPreview&&!this.enemyOfficerPreview)||!this.preset().side||!this.snapshot?.scene.startsWith('battle'))return;
     const epoch=this.officerEpoch;this.canvas.dataset.officerRig='loading';
-    void import('./officerRigBattle.ts').then(async m=>{const r=await m.loadOfficerRig();if(this.disposed||this.scene!==scene||this.officerEpoch!==epoch)return;this.officerRig=new m.OfficerRigBattle(scene,r);this.canvas.dataset.officerRig='candidate';}).catch(()=>{if(this.scene===scene&&epoch===this.officerEpoch)this.canvas.dataset.officerRig='unavailable';});
+    const ids:('310'|'199')[]=[];if(this.officerPreview)ids.push('310');if(this.enemyOfficerPreview)ids.push('199');
+    void import('./officerRigBattle.ts').then(async m=>{
+      const results=await Promise.allSettled(ids.map(id=>m.loadOfficerRig(id)));if(this.disposed||this.scene!==scene||this.officerEpoch!==epoch)return;
+      const resources=results.flatMap(r=>r.status==='fulfilled'?[r.value]:[]);
+      this.canvas.dataset.officerRigAvailability=JSON.stringify(Object.fromEntries(ids.map((id,i)=>[id,results[i].status==='fulfilled'?'candidate':'unavailable'])));
+      if(resources.length){this.officerRig=new m.OfficerRigBattle(scene,resources);this.canvas.dataset.officerRig='candidate';}else this.canvas.dataset.officerRig='unavailable';
+    }).catch(()=>{if(this.scene===scene&&epoch===this.officerEpoch)this.canvas.dataset.officerRig='unavailable';});
   }
   private spriteBatch:SpriteBattleBatch|null=null;
   private contactShadows:ContactShadowBatch|null=null;
@@ -250,7 +257,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(m.entity.action!==e.action||m.entity.visible!==e.visible){m.actionSince=performance.now();m.frameKey=''}
     const dx=e.x-m.entity.x;
     if(e.action==='move'&&Math.abs(dx)>.001)m.facing=dx>0?1:-1;
-    else if(e.facing&&(e.action==='attack'||this.officerPreview&&e.kind==='general'&&e.officer?.key==='310'))m.facing=e.facing;
+    else if(e.facing&&(e.action==='attack'||e.kind==='general'&&(this.officerPreview&&e.officer?.key==='310'||this.enemyOfficerPreview&&e.officer?.key==='199')))m.facing=e.facing;
     m.entity=e;
     const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
     for(const mesh of m.meshes){

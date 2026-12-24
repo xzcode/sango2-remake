@@ -6,20 +6,20 @@ import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {Material} from '@babylonjs/core/Materials/material';
 import {Color3} from '@babylonjs/core/Maths/math.color';
-import {parseOfficerRigPack,officerGeometry,groundOfficerPose,OFFICER_RIG_DIMENSIONS,type OfficerRigPack,type OfficerPose} from './officerRigCore.ts';
+import {parseOfficerRigPack,officerGeometry,groundOfficerPose,OFFICER_RIG_DIMENSIONS,officerWeaponStyle,type OfficerRigPack,type OfficerPose} from './officerRigCore.ts';
 import {OfficerMotion,officerClipFor} from './officerMotion.ts';
 import type {RenderEntity} from './contracts.ts';
 
 type Tile={x:number;y:number;w:number;h:number};
 type Resource={pack:OfficerRigPack;atlas:HTMLCanvasElement;tiles:Map<string,Tile>};
 type Actor={mesh:Mesh;fallback:Mesh[];motion:OfficerMotion;lastX:number;lastZ:number;lastNow:number;lastKey:string;hasGeometry:boolean;pickable:boolean};
-const base='/__officer_rig_v20/310/';
-let pending:Promise<Resource>|null=null;
-async function load():Promise<Resource>{
+const pending=new Map<string,Promise<Resource>>();
+async function load(identity:'310'|'199'):Promise<Resource>{
+ const base='/__officer_rig_v20/'+identity+'/';
  const response=await fetch(base+'rig.json',{cache:'no-store'});
  if(!response.ok)throw Error('candidate rig unavailable');
  const raw=await response.text();if(raw.length>1500000)throw Error('candidate manifest too large');
- const pack=parseOfficerRigPack(JSON.parse(raw));if(pack.identity!=='310')throw Error('candidate identity mismatch');
+ const pack=parseOfficerRigPack(JSON.parse(raw));if(pack.identity!==identity)throw Error('candidate identity mismatch');
  const atlas=document.createElement('canvas');atlas.width=atlas.height=2048;
  const c=atlas.getContext('2d')!,tiles=new Map<string,Tile>();
  let x=3,y=3,row=0,bytes=0,pixels=0;
@@ -38,18 +38,20 @@ async function load():Promise<Resource>{
  }
  return {pack,atlas,tiles};
 }
-export function loadOfficerRig(){return pending??=load().catch(e=>{pending=null;throw e;});}
+export function loadOfficerRig(identity:'310'|'199'='310'){
+ let resource=pending.get(identity);if(!resource){resource=load(identity).catch(e=>{pending.delete(identity);throw e;});pending.set(identity,resource);}return resource;
+}
 
 /** The opt-in candidate attaches to a real render entity. Shared atlas/material,
  * one mutable mesh per supported officer; never a second simulation. */
-export class OfficerRigBattle{
+class OfficerRigLayer{
  private actors=new Map<string,Actor>();private failed=new Set<string>();
  private texture:DynamicTexture;private material:StandardMaterial;
  private updates=0;private vertices=0;
  constructor(private scene:Scene,private resource:Resource){
-  this.texture=new DynamicTexture('officer-310-shared-atlas',{width:2048,height:2048},scene,false);
+  this.texture=new DynamicTexture('officer-'+resource.pack.identity+'-shared-atlas',{width:2048,height:2048},scene,false);
   this.texture.getContext().drawImage(resource.atlas,0,0);this.texture.hasAlpha=true;this.texture.update();
-  this.material=new StandardMaterial('officer-310-rig-material',scene);
+  this.material=new StandardMaterial('officer-'+resource.pack.identity+'-rig-material',scene);
   const m=this.material;m.diffuseTexture=this.texture;m.emissiveTexture=this.texture;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();
   m.disableLighting=true;m.specularColor=Color3.Black();m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;
  }
@@ -58,7 +60,7 @@ export class OfficerRigBattle{
  private make(e:RenderEntity,fallback:Mesh[],x:number,z:number,now:number){
   const mesh=new Mesh('officer-rig:'+e.id,this.scene);mesh.material=this.material;mesh.metadata={entityId:e.id};mesh.setEnabled(false);
   mesh.alwaysSelectAsActiveMesh=true;
-  const a={mesh,fallback,motion:new OfficerMotion(),lastX:x,lastZ:z,lastNow:now,lastKey:'',hasGeometry:false,pickable:e.action!=='dead'};
+  const a={mesh,fallback,motion:new OfficerMotion(officerWeaponStyle(this.resource.pack.identity)),lastX:x,lastZ:z,lastNow:now,lastKey:'',hasGeometry:false,pickable:e.action!=='dead'};
   this.actors.set(e.id,a);return a;
  }
  private geometry(a:Actor,pose:OfficerPose,facing:1|-1){
@@ -91,6 +93,20 @@ export class OfficerRigBattle{
   }catch(error){this.failed.add(e.id);this.detach(e.id,e.action!=='dead');console.warn('Officer rig fallback',error);return false;}
  }
  detach(id:string,pickable?:boolean){const a=this.actors.get(id);if(!a)return;a.mesh.dispose(false,false);for(const m of a.fallback){if(!m.isDisposed()){m.isVisible=true;m.isPickable=(pickable??a.pickable)&&m.isEnabled();}}this.actors.delete(id);}
- get diagnostics(){return {status:'candidate',actors:this.actors.size,failed:this.failed.size,meshUpdates:this.updates,updatedVertices:this.vertices,atlasCount:1,clips:[...this.actors].map(([id,a])=>({id,...a.motion.diagnostics}))};}
+ get diagnostics(){return {status:'candidate',actors:this.actors.size,failed:this.failed.size,meshUpdates:this.updates,updatedVertices:this.vertices,atlasCount:1,clips:[...this.actors].map(([id,a])=>({id,identity:this.resource.pack.identity,...a.motion.diagnostics}))};}
  dispose(){for(const id of this.actors.keys())this.detach(id);this.material.dispose(false,false);this.texture.dispose();}
+}
+
+
+/** Each identity owns one atlas; a missing candidate never disables another. */
+export class OfficerRigBattle{
+ private readonly layers:OfficerRigLayer[];
+ constructor(scene:Scene,resources:Resource|Resource[]){this.layers=(Array.isArray(resources)?resources:[resources]).map(r=>new OfficerRigLayer(scene,r));}
+ begin(){for(const l of this.layers)l.begin();}
+ apply(e:RenderEntity,fallback:Mesh[],x:number,z:number,facing:1|-1,now:number){
+  let applied=false;for(const l of this.layers){if(l.eligible(e))applied=l.apply(e,fallback,x,z,facing,now)||applied;else l.detach(e.id);}return applied;
+ }
+ detach(id:string){for(const l of this.layers)l.detach(id);}
+ get diagnostics(){const x=this.layers.map(l=>l.diagnostics);return {status:'candidate',actors:x.reduce((n,v)=>n+v.actors,0),failed:x.reduce((n,v)=>n+v.failed,0),meshUpdates:x.reduce((n,v)=>n+v.meshUpdates,0),updatedVertices:x.reduce((n,v)=>n+v.updatedVertices,0),atlasCount:this.layers.length,clips:x.flatMap(v=>v.clips)};}
+ dispose(){for(const l of this.layers)l.dispose();}
 }

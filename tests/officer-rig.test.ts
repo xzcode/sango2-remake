@@ -61,3 +61,28 @@ test('officer motion follows actual movement distance, retains gait phase and st
  a.update('down',1520,0,-1);const p=a.update('down',2600,0,-1);assert.ok(p.released);assert.equal(a.diagnostics.blending,false);
  assert.equal(officerClipFor({action:'move',locomotion:'run'}),'run');assert.equal(officerClipFor({action:'pain'}),'hit');
 });
+
+import {officerWeaponStyle,type OfficerWeaponStyle} from '../src/render/officerRigCore.ts';
+test('glaive slash has a distinct overhead wind-up, downstroke and recovery',()=>{
+ assert.equal(officerWeaponStyle('310'),'spear');assert.equal(officerWeaponStyle('199'),'glaive');
+ const wind=sampleOfficerPose('attack',.24,'glaive'),strike=sampleOfficerPose('attack',.48,'glaive');
+ assert.ok(wind.bones.weapon.angle<-.95);assert.ok(strike.bones.weapon.angle>.25);
+ assert.ok(strike.bones.weapon.angle-wind.bones.weapon.angle>1.8);
+ assert.ok(Math.abs(sampleOfficerPose('attack',1,'glaive').bones.weapon.angle-sampleOfficerPose('attack',0,'glaive').bones.weapon.angle)<1e-7);
+ assert.ok(Math.abs(sampleOfficerPose('attack',.48,'spear').bones.weapon.angle-strike.bones.weapon.angle)>.4);
+});
+test('glaive and single-hand sabre candidate trajectories preserve limb lengths and weapon attachment',()=>{
+ for(const style of ['glaive','sabre'] as OfficerWeaponStyle[])for(const c of OFFICER_CLIPS)for(let i=0;i<=60;i++){
+  const p=sampleOfficerPose(c,i/60,style);
+  for(const s of ['near','far']){
+   near(dist(p.joints[s+'Hip'],p.joints[s+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+   near(dist(p.joints[s+'Knee'],p.joints[s+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+   near(dist(p.joints[s+'Shoulder'],p.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+   near(dist(p.joints[s+'Elbow'],p.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+  }
+  if(!p.released){assert.ok(Math.max(...p.gripError)<1e-4);if(style==='glaive')near(dist(p.joints.nearGrip,p.joints.farGrip),232,1e-4);else near(dist(p.joints.nearGrip,p.bones.weapon.origin),0,1e-4);}
+  const a=sampleOfficerPose('idle',.2,style),b=sampleOfficerPose(c,Math.min(.2,i/60),style);
+  assert.ok(Math.max(...blendOfficerPose(a,b,.5).gripError)<1e-4);
+ }
+ const a=sampleOfficerPose('attack',.48,'sabre');assert.ok(dist(a.joints.farGrip,a.bones.weapon.origin)>80);
+});

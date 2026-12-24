@@ -1,5 +1,5 @@
 import type {RenderEntity} from './contracts.ts';
-import {sampleOfficerPose,blendOfficerPose,OFFICER_RIG_DIMENSIONS,type OfficerClip,type OfficerPose} from './officerRigCore.ts';
+import {sampleOfficerPose,blendOfficerPose,OFFICER_RIG_DIMENSIONS,type OfficerClip,type OfficerPose,type OfficerWeaponStyle} from './officerRigCore.ts';
 
 export const officerClipFor=(e:Pick<RenderEntity,'action'|'locomotion'>):OfficerClip=>e.action==='move'?(e.locomotion==='run'?'run':'walk'):e.action==='attack'?'attack':e.action==='pain'?'hit':e.action==='dead'?'down':'idle';
 const duration:Record<OfficerClip,number>={idle:1900,walk:1250,run:780,attack:780,hit:420,down:900};
@@ -11,7 +11,9 @@ export class OfficerMotion{
  private clip:OfficerClip='idle';private phase=0;private lastNow:number|null=null;private lastPose:OfficerPose|null=null;
  private from:OfficerPose|null=null;private transitionAt=0;private transitionMs=150;
  private facing:1|-1=1;
- get diagnostics(){return {clip:this.clip,phase:this.phase,blending:this.from!==null,facing:this.facing};}
+ private readonly style:OfficerWeaponStyle;
+ constructor(style:OfficerWeaponStyle='spear'){this.style=style;}
+ get diagnostics(){return {clip:this.clip,phase:this.phase,blending:this.from!==null,facing:this.facing,weaponStyle:this.style};}
  update(next:OfficerClip,now:number,distance:number,facing:1|-1){
   const dt=this.lastNow===null?0:Math.max(0,now-this.lastNow);
   if(this.lastNow===null){this.clip=next;this.phase=0;this.facing=facing;}
@@ -27,7 +29,7 @@ export class OfficerMotion{
    else this.phase=next==='idle'?(this.phase+dt/duration[next])%1:Math.min(1,this.phase+dt/duration[next]);
   }
   this.lastNow=now;this.facing=facing;
-  let pose=sampleOfficerPose(this.clip,this.phase);
+  let pose=sampleOfficerPose(this.clip,this.phase,this.style);
   if(this.from){
    const t=Math.max(0,Math.min(1,(now-this.transitionAt)/this.transitionMs));
    if(t>=1||pose.released)this.from=null;
