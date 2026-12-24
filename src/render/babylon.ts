@@ -71,7 +71,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
     if(end?.tap&&this.scene&&this.snapshot){
       const rect=this.canvas.getBoundingClientRect();
-      const id=end.label??this.scene.pick(end.point.x-rect.left,end.point.y-rect.top)?.pickedMesh?.metadata?.entityId;
+      const id=end.label??this.pickedEntity(this.scene.pick(end.point.x-rect.left,end.point.y-rect.top));
       if(typeof id==='string'&&this.snapshot.entities.some(x=>x.id===id&&x.visible!==false&&x.action!=='dead')){this.onSelect(id);this.selectEntity(id)}
     }
   };
@@ -91,11 +91,16 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private spearRig:SpearRigBattle|null=null;
   private spearEpoch=0;
   private readonly spearPreview=new URLSearchParams(location.search).get('spearRig')==='1';
+  private readonly spearBatch=new URLSearchParams(location.search).get('spearBatch')!=='0';
+  private pickedEntity(info?:{pickedMesh?:{metadata?:{entityId?:string;spearRigEntityIds?:string[]}}|null;thinInstanceIndex?:number}|null){
+   const data=info?.pickedMesh?.metadata,index=info?.thinInstanceIndex??-1;
+   return index>=0?data?.spearRigEntityIds?.[index]:data?.entityId;
+  }
   private clearSpearRig(){this.spearEpoch++;this.spearRig?.dispose();this.spearRig=null;delete this.canvas.dataset.spearRig;delete this.canvas.dataset.spearRigStats;}
   private queueSpearRig(scene:Scene){
     if(!this.spearPreview||this.mode==='full-3d'||!this.snapshot?.scene.startsWith('battle'))return;
     const epoch=this.spearEpoch;this.canvas.dataset.spearRig='loading';
-    void import('./spearRigBattle.ts').then(async m=>{const r=await m.loadSpearRig();if(this.disposed||this.scene!==scene||this.spearEpoch!==epoch)return;this.spearRig=new m.SpearRigBattle(scene,r);this.canvas.dataset.spearRig='ready';}).catch(e=>{if(this.scene===scene&&epoch===this.spearEpoch){console.warn('Spear rig unavailable',e);this.canvas.dataset.spearRig='unavailable'}});
+    void import('./spearRigBattle.ts').then(async m=>{const r=await m.loadSpearRig();if(this.disposed||this.scene!==scene||this.spearEpoch!==epoch)return;this.spearRig=new m.SpearRigBattle(scene,r,this.spearBatch);this.canvas.dataset.spearRig='ready';}).catch(e=>{if(this.scene===scene&&epoch===this.spearEpoch){console.warn('Spear rig unavailable',e);this.canvas.dataset.spearRig='unavailable'}});
   }
   private motion=new Map<string,Motion>();
   private spriteFrames=new Map<string,StandardMaterial>();
@@ -515,7 +520,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(battle)this.syncEffects(this.snapshot.effects??[]);
     s.onPointerObservable.add(info=>{
       if(info.type!==PointerEventTypes.POINTERPICK||info.event.button!==0)return;
-      const id=info.pickInfo?.pickedMesh?.metadata?.entityId;
+      const id=this.pickedEntity(info.pickInfo);
       if(typeof id==='string'&&this.snapshot?.entities.some(e=>e.id===id&&e.visible!==false&&e.action!=='dead'))this.onSelect(id);
     });
     this.resize();this.queueSpearRig(s);

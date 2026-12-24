@@ -5,7 +5,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), smooth=x=>{x=clamp(x,0,1);return
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],rot=(p,a)=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)],len=p=>Math.hypot(...p),ang=p=>Math.atan2(p[1],p[0]),cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
 const O=R.origin,J=R.joints,shoe=R.shoe,sides=['rear','front'];
 const imgs=Object.fromEntries(Object.entries(dimensions).map(([file,d])=>[file,{file,width:d[0],height:d[1]}]));
-let emitted=[];
+let emitted=[],detail=1;
 const trans=(from,to,a)=>({from,to,a});const map=(T,p)=>add(T.to,rot(sub(p,T.from),T.a));
 function ik(a,b,c,target,sgn=null){let l1=len(sub(b,a)),l2=len(sub(c,b)),d0=len(target),d=clamp(d0,Math.abs(l1-l2)+.05,l1+l2-.05),u=mul(target,1/Math.max(d0,1e-8)),n=[-u[1],u[0]],sign=sgn??(cross(sub(c,a),sub(b,a))>0?1:-1);let k=(l1*l1+d*d-l2*l2)/(2*d);return {elbow:add(mul(u,k),mul(n,sign*Math.sqrt(Math.max(0,l1*l1-k*k)))),end:mul(u,d),err:d0-d};}
 const flexPoint=(q,flex)=>{let weight=smooth((q[0]-shoe.toe[0]+30)/62);return add(mul(q,1-weight),mul(add(shoe.toe,rot(sub(q,shoe.toe),flex)),weight))};
@@ -137,7 +137,7 @@ function fallenPose(t,edit={}){if(t<=R.down.releaseAt){const q=plantedPose(t/R.d
  B.weapon=[map(T.spear,[213,591]),map(T.spear,[1497,225])];p.lowest=lowestBody(p);p.fallT=t;return p;}
 
 
-function mesh(im,fn,step=22){const nx=Math.ceil(im.width/step),ny=Math.ceil(im.height/step),xs=Array.from({length:nx+1},(_,i)=>i*im.width/nx),ys=Array.from({length:ny+1},(_,i)=>i*im.height/ny),a=[],ix=[];for(let y of ys)for(let x of xs){let q=fn(x,y);a.push(q[0],q[1],x/im.width,y/im.height)}for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let k=y*(nx+1)+x;ix.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1)}emitted.push({file:im.file,vertices:a,indices:ix})}
+function mesh(im,fn,step=22){step*=detail;const nx=Math.ceil(im.width/step),ny=Math.ceil(im.height/step),xs=Array.from({length:nx+1},(_,i)=>i*im.width/nx),ys=Array.from({length:ny+1},(_,i)=>i*im.height/ny),a=[],ix=[];for(let y of ys)for(let x of xs){let q=fn(x,y);a.push(q[0],q[1],x/im.width,y/im.height)}for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let k=y*(nx+1)+x;ix.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1)}emitted.push({file:im.file,vertices:a,indices:ix})}
 function part(p,T){let im=imgs[p.file];if(!im)return;mesh(im,(x,y)=>add(O,map(T,add(p.origin,[x,y]))),Math.max(im.width,im.height))}
 function drawFoot(s,p){let f=p.feet[s],im=imgs[s==='rear'?shoe.farTexture:shoe.texture],a=add(f.ankle,O);mesh(im,(x,y)=>add(a,rot(flexPoint([x-shoe.ankle[0],y-shoe.ankle[1]],f.flex),f.pitch)),16)}
 const order=['clothBack','rearFoot','rearShin','rearThigh','frontFoot','frontShin','frontThigh','farUpper','farFore','pelvis','skirtFar','skirtNear','waist','chest','head','farPad','nearUpper','nearFore','nearPad','clothFront','spear','spearTassel','farHand','nearHand'];const lookup=Object.fromEntries(R.parts.map(p=>[p.name,p]));
@@ -168,8 +168,8 @@ function mixPose(a,b,u,edit={}){if(u<=0)return a;if(u>=1)return b;const q=smooth
  return {T,B,feet,clip:b.clip,phase:b.phase,clothWave:lerp(a.clothWave||0,b.clothWave||0,q),transition:true};
 }
 
-function geometry(p,t){
- emitted=[];
+function geometry(p,t,lod=1){
+ emitted=[];detail=lod===2?2:1;
  const layers=p.released?['spearTassel','spear',...order.filter(x=>x!=='spear'&&x!=='spearTassel')]:order;for(const k of layers){if(k==='rearFoot'||k==='frontFoot'){drawFoot(k.replace('Foot',''),p);continue}const item=lookup[k];if(!item||!p.T[item.driver])continue;
  if(k==='waist'){const im=imgs[item.file];mesh(im,(x,y)=>{let q=add(item.origin,[x,y]),v=smooth((q[1]-422)/100),a=map(p.T.waist,q),b=map(p.T.pelvis,q);return add(O,add(mul(a,1-v),mul(b,v)))},24)}else if(k==='spearTassel'&&p.released){const im=imgs[item.file],T=p.T.spear,hinge=[1190,327],settle=smooth((t-.48)/.27);mesh(im,(x,y)=>{const q=add(item.origin,[x,y]),v=map(T,q),h=map(T,hinge);const dx=v[0]-h[0],dy=v[1]-h[1],a=[h[0]+dx-dy*.9*settle,h[1]+dy*(1-.90*settle)];if(a[1]>R.floor-O[1]-1)a[1]=R.floor-O[1]-1;return add(O,a)},12)}else if(k==='clothFront'||k==='clothBack'){let im=imgs[item.file],T=p.T[item.driver];mesh(im,(x,y)=>{let q=add(item.origin,[x,y]),w=smooth((q[1]-510)/230),d=(p.clothWave??rad(4.5*Math.sin(2*Math.PI*t)*Math.sin(Math.PI*t)))*w;let local=add(T.from,rot(sub(q,T.from),d));let world=map(T,local);if(p.released&&world[1]>R.floor-O[1]-1){const excess=world[1]-(R.floor-O[1]-1);world[0]-=excess*.35;world[1]=R.floor-O[1]-1;}return add(O,world)},28)}else part(item,p.T[item.driver]);}
 

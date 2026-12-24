@@ -11,7 +11,7 @@ if(!out)throw Error('Set RIG_REPORT_DIR to a private report directory');
 await fs.mkdir(out,{recursive:true});
 const probe=createServer();await new Promise((ok,fail)=>{probe.once('error',fail);probe.listen(0,'127.0.0.1',ok)});
 const port=String(probe.address().port);await new Promise(ok=>probe.close(ok));
-const url='http://127.0.0.1:'+port+'/tests/battle-visual.html?spearRig=1';
+const url='http://127.0.0.1:'+port+'/tests/battle-visual.html?spearRig=1&spearBatch=0';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
 let browser;const report={kind:'actual Babylon renderer, synthetic exact formations, opt-in private v15 skeletal art',environment:'Chromium 1260, SwiftShader software WebGL',cases:[],errors:[],warnings:[]};
 try{

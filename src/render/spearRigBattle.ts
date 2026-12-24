@@ -6,6 +6,8 @@ import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {Material} from '@babylonjs/core/Materials/material';
 import {Color3} from '@babylonjs/core/Maths/math.color';
+import {Camera} from '@babylonjs/core/Cameras/camera';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type {Geometry} from '@babylonjs/core/Meshes/geometry';
 import type {RenderEntity} from './contracts.ts';
 import {artHash} from './visualProfiles.ts';
@@ -51,8 +53,8 @@ const durations:Record<Clip,number>={idle:1800,walk:1320,run:780,attack:260,hit:
 const cycle=(a:Clip)=>a==='idle'||a==='walk'||a==='run';
 const phase=(a:Clip,now:number,since:number,cohort:number)=>cycle(a)?((now/durations[a]+cohort/4)%1+1)%1:Math.max(0,Math.min(1,(now-since)/durations[a]));
 type ActorState={action:Clip;since:number;previous:Clip;previousSince:number;cohort:number;changed:boolean};
-type Slot={template:Mesh;stamp:number;used:number;order:string};
-type Original={geometry:Geometry;material:Mesh['material'];scales:[number,number,number];y:number;active:boolean};
+type Slot={template:Mesh;stamp:number;used:number;order:string;entries:{id:string;proxy:Mesh}[];matrix:Float32Array|null};
+type Original={geometry:Geometry;material:Mesh['material'];scales:[number,number,number];y:number;active:boolean;visible:boolean};
 const clipFor=(e:RenderEntity):Clip=>e.action==='move'?(e.locomotion==='run'?'run':'walk'):e.action==='attack'?'attack':e.action==='pain'?'hit':e.action==='dead'?'down':'idle';
 
 /** Opt-in experimental renderer. Same authored IK/mesh solver; one mutable mesh
@@ -65,17 +67,59 @@ export class SpearRigBattle {
  private atlas:DynamicTexture;
  private stamp=0;private lastGC=0;private count=0;private updates=0;private failed=false;
  private activeSlots=new Set<string>();
- constructor(private scene:Scene,private rig:RigResource){
+ private batched:boolean;
+ private lod:1|2=1;
+ private submitted=0;
+ private vertices=0;
+ private actionMaterials=new Map<Clip,StandardMaterial>();
+ constructor(private scene:Scene,private rig:RigResource,enableBatch=true){
+  this.batched=enableBatch&&!!scene.getEngine().getCaps().instancedArrays;
   this.atlas=new DynamicTexture('spear-v15-shared-atlas',{width:rig.atlas.width,height:rig.atlas.height},scene,false);
   const c=this.atlas.getContext() as unknown as CanvasRenderingContext2D;c.drawImage(rig.atlas,0,0);this.atlas.hasAlpha=true;this.atlas.update();
-  this.material=new StandardMaterial('spear-v15-skeletal',scene);this.material.diffuseTexture=this.atlas;this.material.emissiveTexture=this.atlas;this.material.diffuseColor=Color3.Black();this.material.emissiveColor=Color3.White();this.material.specularColor=Color3.Black();this.material.disableLighting=true;this.material.backFaceCulling=false;this.material.useAlphaFromDiffuseTexture=true;this.material.transparencyMode=Material.MATERIAL_ALPHABLEND;this.material.disableDepthWrite=true;
+  this.material=this.makeMaterial('spear-v15-skeletal',1);
  }
- begin(now:number){this.stamp=Math.floor(now/25);this.count=0;this.updates=0;this.activeSlots.clear()}
- get diagnostics(){return {status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates}}
- private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;}this.original.delete(mesh)}
- private stop(){this.failed=true;for(const mesh of this.original.keys())this.restore(mesh)}
+ private makeMaterial(name:string,alpha:number){
+  const m=new StandardMaterial(name,this.scene);m.diffuseTexture=this.atlas;m.emissiveTexture=this.atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.White();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.disableDepthWrite=true;m.alpha=alpha;return m;
+ }
+ begin(now:number){
+  const camera=this.scene.activeCamera;
+  const pixels=camera?.mode===Camera.ORTHOGRAPHIC_CAMERA?this.scene.getEngine().getRenderHeight()/Math.max(1,(camera.orthoTop??14)-(camera.orthoBottom??-14)):100;
+  this.lod=this.batched&&pixels<42?2:1;
+  const interval=this.lod===2?50:25;this.stamp=Math.floor(now/interval)*interval;
+  this.count=0;this.updates=0;this.submitted=0;this.vertices=0;this.activeSlots.clear();
+  for(const slot of this.slots.values())slot.entries.length=0;
+ }
+ get diagnostics(){return {status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices}}
+ private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;}this.original.delete(mesh)}
+ private stop(){this.failed=true;for(const slot of this.slots.values())slot.template.setEnabled(false);for(const mesh of this.original.keys())this.restore(mesh)}
  detach(id:string,meshes:Mesh[]){this.states.delete(id);for(const mesh of meshes)this.restore(mesh)}
+ private materialFor(action:Clip){
+   if(action!=='hit'&&action!=='down')return this.material;
+   let m=this.actionMaterials.get(action);if(!m){m=this.makeMaterial('spear-v15-skeletal-'+action,action==='down'?.68:.84);this.actionMaterials.set(action,m)}return m;
+ }
+ // Source meshes render only their active thin instances. Keep original per-unit
+ // meshes as hidden transform/identity proxies, so gameplay and selection IDs stay intact.
+ private flush(){
+  if(!this.batched||this.failed)return;
+  for(const slot of this.slots.values()){
+   const {template,entries}=slot,n=entries.length;
+   if(!n){template.thinInstanceCount=0;template.setEnabled(false);continue}
+   const cam=this.scene.activeCamera,cp=cam?.globalPosition;
+   if(cp)entries.sort((a,b)=>{const d=(m:Mesh)=>{const p=m.position;return (p.x-cp.x)**2+(p.y-cp.y)**2+(p.z-cp.z)**2};return d(b.proxy)-d(a.proxy)});
+   let resize=false;
+   if(!slot.matrix||slot.matrix.length<n*16){slot.matrix=new Float32Array(Math.max(8,2**Math.ceil(Math.log2(n)))*16);resize=true}
+   const matrix=slot.matrix;
+   for(let i=0;i<n;i++)entries[i].proxy.computeWorldMatrix(true).copyToArray(matrix,i*16);
+   if(resize){template.doNotSyncBoundingInfo=true;template.thinInstanceSetBuffer('matrix',matrix,16,false);template.doNotSyncBoundingInfo=false}
+   template.thinInstanceCount=n;
+   if(!resize)template.thinInstanceBufferUpdated('matrix');
+   template.metadata={spearRigEntityIds:entries.map(x=>x.id)};
+   template.thinInstanceRefreshBoundingInfo(true);
+   template.setEnabled(true);this.submitted++;this.vertices+=template.getTotalVertices();
+  }
+ }
  end(now:number){
+   try{this.flush()}catch(error){console.warn('Spear rig batching fallback',error);this.stop()}
    if(now-this.lastGC<1000)return;this.lastGC=now;
    for(const [key,slot] of this.slots)if(now-slot.used>1500){slot.template.dispose(false,false);this.slots.delete(key)}
    for(const mesh of this.original.keys())if(mesh.isDisposed())this.original.delete(mesh);
@@ -87,18 +131,20 @@ export class SpearRigBattle {
    let a=this.states.get(e.id);const target=clipFor(e),cohort=artHash(e.id)%4,epoch=Math.floor(now/50)*50;
    if(!a){a={action:target,since:epoch,previous:target,previousSince:epoch,cohort,changed:false};this.states.set(e.id,a)}
    if(a.action!==target){a.previous=a.action;a.previousSince=a.since;a.action=target;a.since=epoch;a.changed=true}
-   const sampleTime=this.stamp*25,p=phase(target,sampleTime,a.since,cohort);
+   const sampleTime=this.stamp,p=phase(target,sampleTime,a.since,cohort);
    const fade=target==='down'?60:target==='attack'||target==='hit'?50:120;
    const u=Math.max(0,Math.min(1,(sampleTime-a.since)/fade)),mix=a.changed&&u<1&&a.previous!=='down';
-   const key=[target,cohort,facing,cycle(target)?0:a.since,mix?a.previous:'',mix?a.previousSince:0,mix?a.since:0].join(':');
+   const terminal=this.batched&&!cycle(target)&&p>=1&&!mix;
+   const key=[target,terminal?0:cohort,facing,cycle(target)?0:terminal?'end':a.since,mix?a.previous:'',mix?a.previousSince:0,mix?a.since:0,this.lod].join(':');
+   const poseStamp=terminal?-1:this.stamp;
    let slot=this.slots.get(key);
-   if(!slot||slot.stamp!==this.stamp){
+   if(!slot||slot.stamp!==poseStamp){
      let pose=this.rig.core.sampleClip(target,p,target==='run'?1:0);
      if(mix){
       const prevPhase=phase(a.previous,a.since,a.previousSince,cohort);
       pose=this.rig.core.mixPose(this.rig.core.sampleClip(a.previous,prevPhase,a.previous==='run'?1:0),pose,u);
      }
-     const chunks=this.rig.core.geometry(pose,p);
+     const chunks=this.rig.core.geometry(pose,p,this.lod);
      const positions:number[]=[],uvs:number[]=[],indices:number[]=[],normals:number[]=[];
      const {data,tiles,atlas}=this.rig;const pivot=data.origin[0]+data.joints.pelvis[0];const scale=.00092;
      for(const chunk of chunks){
@@ -111,18 +157,24 @@ export class SpearRigBattle {
      }
      if(!positions.length||positions.some(v=>!Number.isFinite(v)))throw Error('invalid bone mesh');
      const order=chunks.map(x=>x.file).join('|');
-     if(!slot){const template=new Mesh('spear-rig-slot:'+key,this.scene);template.setEnabled(false);template.isPickable=false;const v=new VertexData();v.positions=positions;v.uvs=uvs;v.indices=indices;v.normals=normals;v.applyToMesh(template,true);slot={template,stamp:this.stamp,used:now,order};this.slots.set(key,slot)}
-     else {slot.template.updateVerticesData(VertexBuffer.PositionKind,positions,true,false);if(order!==slot.order){slot.template.updateVerticesData(VertexBuffer.UVKind,uvs);slot.template.setIndices(indices);slot.order=order}slot.stamp=this.stamp}
+     if(!slot){const template=new Mesh('spear-rig-slot:'+key,this.scene);template.setEnabled(false);template.isPickable=false;const v=new VertexData();v.positions=positions;v.uvs=uvs;v.indices=indices;v.normals=normals;v.applyToMesh(template,true);if(this.batched){template.material=this.materialFor(target);template.thinInstanceEnablePicking=true;template.isPickable=true;template.alwaysSelectAsActiveMesh=true;}
+       slot={template,stamp:poseStamp,used:now,order,entries:[],matrix:null};this.slots.set(key,slot)}
+     else {slot.template.updateVerticesData(VertexBuffer.PositionKind,positions,!this.batched,false);if(order!==slot.order){slot.template.updateVerticesData(VertexBuffer.UVKind,uvs);slot.template.setIndices(indices);slot.order=order}slot.stamp=poseStamp}
      this.updates++;
    }
    slot.used=now;this.activeSlots.add(key);this.count++;
    for(const mesh of meshes){
-    if(!this.original.has(mesh)){if(!mesh.geometry)throw Error('missing fallback geometry');this.original.set(mesh,{geometry:mesh.geometry,material:mesh.material,scales:[mesh.scaling.x,mesh.scaling.y,mesh.scaling.z],y:mesh.position.y,active:mesh.alwaysSelectAsActiveMesh});}
-    const geometry=slot.template.geometry!;if(mesh.geometry!==geometry){geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);}
-    mesh.material=this.material;mesh.scaling.setAll(1);mesh.position.y=.04;mesh.alwaysSelectAsActiveMesh=true;
+    if(!this.original.has(mesh)){if(!mesh.geometry)throw Error('missing fallback geometry');this.original.set(mesh,{geometry:mesh.geometry,material:mesh.material,scales:[mesh.scaling.x,mesh.scaling.y,mesh.scaling.z],y:mesh.position.y,active:mesh.alwaysSelectAsActiveMesh,visible:mesh.isVisible});}
+    mesh.scaling.setAll(1);mesh.position.y=.04;
+    if(this.batched){
+     mesh.isVisible=false;mesh.alwaysSelectAsActiveMesh=false;slot.entries.push({id:e.id,proxy:mesh});
+    }else{
+     const geometry=slot.template.geometry!;if(mesh.geometry!==geometry){geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);}
+     mesh.material=this.material;mesh.alwaysSelectAsActiveMesh=true;
+    }
    }
    return true;
   }catch(error){console.warn('Spear rig fallback',error);this.stop();return false}
  }
- dispose(){for(const mesh of this.original.keys())this.restore(mesh);this.states.clear();for(const slot of this.slots.values())slot.template.dispose(false,false);this.slots.clear();this.material.dispose(false,false);this.atlas.dispose()}
+ dispose(){for(const mesh of this.original.keys())this.restore(mesh);this.states.clear();for(const slot of this.slots.values())slot.template.dispose(false,false);this.slots.clear();for(const m of this.actionMaterials.values())m.dispose(false,false);this.actionMaterials.clear();this.material.dispose(false,false);this.atlas.dispose()}
 }
