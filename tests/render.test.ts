@@ -105,3 +105,14 @@ test('side landscape retains proportional texture scale and covers panned/zoomed
   assert.ok(m.scale*SIDE_FIELD.backdropWidth/2>=w+Math.abs(x-m.x));assert.notEqual(f.x,m.x===0&&f.x===0?1:m.x);
  }
 });
+
+import {contactShadowProfile} from '../src/render/contactShadowProfile.ts';
+test('contact shadows are presentation footprints of visible individual soldiers/generals',()=>{
+ const e={id:'s',kind:'soldier',name:'兵',x:9,z:2,side:0,visible:true,action:'idle'} as const;
+ const p=contactShadowProfile(e,3,4)!;assert.equal(p.x,3);assert.equal(p.z,4);
+ assert.equal(contactShadowProfile({...e,visible:false},3,4),null);
+ assert.equal(contactShadowProfile({...e,kind:'city'},3,4),null);
+ assert.equal(contactShadowProfile(e,Infinity,4),null);
+ assert.ok(contactShadowProfile({...e,action:'dead'},3,4)!.width>p.width);
+ assert.ok(Math.abs(contactShadowProfile({...e,kind:'general'},3,4)!.width/p.width-1.25)<1e-9);
+});

@@ -4,6 +4,9 @@ import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapUV} from './sou
 import {modelKey,modelAsset,modelRevision,type ModelResource} from './modelPack.ts';
 import type {SpearRigBattle} from './spearRigBattle.ts';
 import {SpriteBattleBatch} from './spriteBattleBatch.ts';
+import {ContactShadowBatch} from './contactShadowBatch.ts';
+import {contactShadowProfile} from './contactShadowProfile.ts';
+import {makeFieldDetails} from './fieldDetails.ts';
 import type {LoadedModel,ModelActor} from './glbRuntime.ts';
 import {TouchGesture} from '../presentation/gestures.ts';
 import {animationFrame,artHash,poseFor,skillArt,unitVisualKey,type UnitAction} from './visualProfiles.ts';
@@ -102,6 +105,9 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private spearRig:SpearRigBattle|null=null;
   private spriteBatch:SpriteBattleBatch|null=null;
+  private contactShadows:ContactShadowBatch|null=null;
+  private readonly fieldDetailsEnabled=new URLSearchParams(location.search).get('fieldDetails')!=='0';
+  private clearContactShadows(){this.contactShadows?.dispose();this.contactShadows=null;delete this.canvas.dataset.contactShadowStats;}
   private readonly spriteBatchPreview=new URLSearchParams(location.search).get('spriteBatch')==='1';
   private clearSpriteBatch(){this.spriteBatch?.dispose();this.spriteBatch=null;delete this.canvas.dataset.spriteBatchStats;}
   private spearEpoch=0;
@@ -246,7 +252,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     let mat=this.spriteFrames.get(key);
     if(!mat){
       const texture=new DynamicTexture('unit-frame:'+key,{width:256,height:256},this.scene,false);
-      texture.hasAlpha=true;paintCharacter(texture.getContext() as unknown as CanvasRenderingContext2D,e,poseFor(action,frame,facing));texture.update();
+      texture.hasAlpha=true;paintCharacter(texture.getContext() as unknown as CanvasRenderingContext2D,e,poseFor(action,frame,facing),!this.contactShadows);texture.update();
       mat=new StandardMaterial('unit-sprite:'+key,this.scene);mat.diffuseTexture=texture;mat.opacityTexture=texture;mat.emissiveTexture=texture;mat.diffuseColor=Color3.Black();mat.emissiveColor=Color3.White();mat.disableLighting=true;mat.backFaceCulling=false;
       this.spriteFrames.set(key,mat);
     }
@@ -279,7 +285,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private animateArmies(){
     const fraction=Math.min(1,this.engine.getDeltaTime()/85),now=performance.now();
-    this.spearRig?.begin(now);this.spriteBatch?.begin();
+    this.spearRig?.begin(now);this.spriteBatch?.begin();this.contactShadows?.begin();
     for(const m of this.motion.values()){
       const dx=(m.tx-m.x)*fraction,dz=(m.tz-m.z)*fraction;
       if(Math.abs(dx)+Math.abs(dz)>=0.00001){
@@ -287,8 +293,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
         for(const mesh of m.meshes){mesh.position.x+=dx;mesh.position.z+=dz}
       }
       this.updatePose(m,now);
+      this.contactShadows?.collect(contactShadowProfile(m.entity,m.x,m.z));
       if(this.spriteBatch&&!this.spearRig?.eligible(m.entity))for(const mesh of m.meshes)this.spriteBatch.collect(m.entity,mesh,now);
     }
+    this.contactShadows?.end();if(this.contactShadows)this.canvas.dataset.contactShadowStats=JSON.stringify(this.contactShadows.diagnostics);
     this.spriteBatch?.end(now);if(this.spriteBatch)this.canvas.dataset.spriteBatchStats=JSON.stringify(this.spriteBatch.diagnostics);
     if(this.spearRig){this.spearRig.end(now);this.canvas.dataset.spearRigStats=JSON.stringify(this.spearRig.diagnostics)}
   }
@@ -358,7 +366,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
-    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
+    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
   /** Independent world-space backdrop planes; no units, UI or source art baked into them. */
@@ -387,7 +395,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       const g=ctx.createLinearGradient(0,0,0,128);g.addColorStop(0,'rgba(115,126,104,.66)');g.addColorStop(.3,'rgba(115,126,104,.32)');g.addColorStop(1,'rgba(115,126,104,0)');ctx.fillStyle=g;ctx.fillRect(0,0,256,128);
       tex.hasAlpha=true;tex.update();const mat=new StandardMaterial('rear-field-haze-material',scene);
       mat.diffuseColor=Color3.Black();mat.emissiveColor=Color3.Black();mat.emissiveTexture=tex;mat.opacityTexture=tex;mat.disableLighting=true;mat.backFaceCulling=false;mat.disableDepthWrite=true;
-      const haze=MeshBuilder.CreateGround('rear-field-haze',{width:SIDE_FIELD.width,height:3},scene);haze.position.set(0,.018,SIDE_FIELD.rear-1.5);haze.material=mat;haze.isPickable=false;
+      const haze=MeshBuilder.CreateGround('rear-field-haze',{width:SIDE_FIELD.width,height:3},scene);haze.position.set(0,.018,SIDE_FIELD.rear-1.5);haze.material=mat;haze.isPickable=false;haze.alphaIndex=-190;
     }
     this.canvas.dataset.fieldLayers=JSON.stringify({far:hasAsset(farKey)?'authored':'neutral-fallback',mid:hasAsset(midKey)?'authored':'missing',ground:hasAsset(sideFieldKey(terrain,'ground.tile'))?'authored-tile':hasAsset(sideFieldKey(terrain,'ground'))?'authored':'legacy-fallback'});
   }
@@ -520,7 +528,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
-    this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
+    this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);this.sideLayers=null;
     if(this.spriteBatchPreview&&this.mode!=='full-3d'&&this.snapshot.scene.startsWith('battle')&&this.engine.getCaps().instancedArrays)this.spriteBatch=new SpriteBattleBatch(s);
     const preset=this.preset(),full=this.mode==='full-3d';
@@ -539,7 +547,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const aligned=strategy&&this.snapshot.mapProjection===SOURCE_MAP.id&&hasAsset('terrain.strategy.aligned');
     const dimensions=aligned?SOURCE_MAP_GROUND:preset.side?{width:SIDE_FIELD.width,height:SIDE_FIELD.depth}:{width:46,height:30};
     const ground=MeshBuilder.CreateGround('ground',dimensions,s);ground.isPickable=false;
-    if(preset.side){ground.position.z=SIDE_FIELD.rear-SIDE_FIELD.depth/2;this.makeSideBackdrop(s);}
+    if(preset.side){ground.position.z=SIDE_FIELD.rear-SIDE_FIELD.depth/2;this.makeSideBackdrop(s);
+      if(this.fieldDetailsEnabled&&this.engine.getCaps().instancedArrays)this.contactShadows=new ContactShadowBatch(s);
+      if(this.fieldDetailsEnabled&&this.snapshot.terrain!=='city'&&hasAsset(sideFieldKey(this.snapshot.terrain,'ground.tile')))makeFieldDetails(s);
+    }
     else delete this.canvas.dataset.fieldLayers;
     const tiled=preset.side&&hasAsset(sideFieldKey(this.snapshot.terrain,'ground.tile'));
     const textureSize=aligned?SOURCE_MAP_TEXTURE:tiled?{width:1024,height:1024}:{width:1024,height:768};

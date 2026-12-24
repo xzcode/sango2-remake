@@ -68,12 +68,12 @@ function weapon(c:CanvasRenderingContext2D,type:WeaponArt,accent:string,swing:nu
  }
  c.restore();
 }
-export function paintCharacter(c:CanvasRenderingContext2D,e:RenderEntity,pose:Pose=poseFor(e.action??'idle',0,e.facing??1)){
+export function paintCharacter(c:CanvasRenderingContext2D,e:RenderEntity,pose:Pose=poseFor(e.action??'idle',0,e.facing??1),bakedShadow=true){
  const key=e.kind==='general'&&e.officer?'unit.general.'+e.officer.key+'.'+pose.action:e.kind==='soldier'?'unit.troop.'+(e.forceMask??1)+'.'+pose.action:null;
  if(key&&drawAsset(c,key,256,256,pose.frame,pose.facing))return;
  c.clearRect(0,0,256,256);c.save();
  const general=e.kind==='general',troop=troopArt(e.forceMask),o=e.officer??officerArt(e.id,70,50),accent=general?o.accent:troop.accent,team=entityColor(e);
- oval(c,128,213,58,13,'rgba(13,23,19,.36)');
+ if(bakedShadow)oval(c,128,213,58,13,'rgba(13,23,19,.36)');
  c.translate(128,197);if(pose.fall){c.rotate(pose.facing*Math.PI/2.5);c.translate(0,-26);c.scale(.84,.78)}else{c.rotate(pose.lean*pose.facing);c.translate(0,-pose.lift*180)}c.scale(pose.facing,1);c.translate(-128,-197);
  const stride=pose.stride*12,wide=general?1.06:troop.body;
  c.translate(128,135);c.scale(wide,1);c.translate(-128,-135);
