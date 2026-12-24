@@ -1,3 +1,4 @@
+import type {BattleView} from './battleView.ts';
 import type {ModelResource} from './modelPack.ts';
 import type {OfficerArt} from './visualProfiles.ts';
 import type {SceneHud} from '../sceneHud.ts';
@@ -40,6 +41,7 @@ export interface RenderSnapshot {
 }
 export interface SceneRenderer {
   setMode(mode:RenderMode):void;
+  setBattleCameraView?(view:BattleView):void;
   setSnapshot(snapshot:RenderSnapshot):void;
   resize():void;
   zoom?(factor:number):void;

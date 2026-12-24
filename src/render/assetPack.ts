@@ -3,7 +3,7 @@ import {POSE_FRAMES,type UnitAction} from './visualProfiles.ts';
 /** Local-only raster asset overrides. No network URLs, scripts, source data or save mutations. */
 export const PACK_MANIFEST='sango2-art-pack.json';
 const MAX_FILES=1200,MAX_BYTES=96*1024*1024,MAX_IMAGE=16*1024*1024,MAX_PIXELS=96*1024*1024;
-const keyRE=/^(?:terrain\.(?:strategy(?:\.aligned)?|field|city)|ui\.(?:title(?:\.(?:cast|logo))?|scenario\.times[1-5])|map\.(?:city|waypoint|army)|(?:portrait|illustration)\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
+const keyRE=/^(?:terrain\.(?:strategy(?:\.aligned)?|(?:field|city)(?:\.side\.(?:far|mid|ground))?)|ui\.(?:title(?:\.(?:cast|logo))?|scenario\.times[1-5])|map\.(?:city|waypoint|army)|(?:portrait|illustration)\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
 const safePath=(s:unknown):s is string=>safeLocalPath(s)&&/\.(png|jpe?g|webp)$/i.test(s);
 export type PackEntry={key:string;file:string;frames:number};
 export type PackManifest={format:'sango2-art-pack';version:1;name:string;assets:PackEntry[]};
@@ -87,4 +87,10 @@ export function drawCoverAsset(ctx:CanvasRenderingContext2D,key:string,width:num
  const sw=asset.image.width,sh=asset.image.height,scale=Math.max(width/sw,height/sh);
  const dw=sw*scale,dh=sh*scale;
  ctx.save();ctx.clearRect(0,0,width,height);ctx.drawImage(asset.image,(width-dw)/2,(height-dh)/2,dw,dh);ctx.restore();return true;
+}
+
+/** Layered field textures use their full canvas, including transparent midground. */
+export function drawLayerAsset(ctx:CanvasRenderingContext2D,key:string,width:number,height:number):boolean{
+ const asset=active?.assets.get(key);if(!asset||asset.frames!==1)return false;
+ ctx.clearRect(0,0,width,height);ctx.drawImage(asset.image,0,0,width,height);return true;
 }

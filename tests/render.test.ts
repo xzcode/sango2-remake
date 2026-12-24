@@ -69,3 +69,21 @@ test('aligned strategic texture and ground preserve source map coordinates and U
  }
  assert.deepEqual(sourceMapUV(-SOURCE_MAP_GROUND.width/2,SOURCE_MAP_GROUND.height/2),{u:0,v:1});
 });
+
+import {BATTLE_VIEWS,cameraPreset,isBattleView,orthoHalfHeight,SIDE_FIELD,sideFieldKey} from '../src/render/battleView.ts';
+test('battle side camera is independent from renderer and leaves strategy projection unchanged',()=>{
+ assert.deepEqual(BATTLE_VIEWS,['side','oblique','top']);assert.ok(BATTLE_VIEWS.every(isBattleView));assert.equal(isBattleView('unknown'),false);
+ for(const mode of ['classic-2d','hybrid-2.5d'] as const){
+  assert.equal(cameraPreset('battle',mode,'side').beta,1.08);
+  assert.equal(cameraPreset('battle-preview',mode,'side').side,true);
+  assert.equal(cameraPreset('battle',mode,'top').beta,.001);
+  assert.equal(cameraPreset('battle',mode,'oblique').beta,.67);
+ }
+ assert.equal(cameraPreset('strategy','classic-2d','side').beta,.001);assert.equal(cameraPreset('strategy','hybrid-2.5d','side').beta,.67);
+ assert.equal(cameraPreset('battle','full-3d','side').side,false);
+ for(const aspect of [390/600,1,16/9,844/220,2.4]){
+  const h=orthoHalfHeight('battle','hybrid-2.5d','side',aspect,1);
+  assert.ok(h*aspect>=22-1e-8);assert.ok(h>=6.4);assert.ok(orthoHalfHeight('battle','hybrid-2.5d','side',aspect,2)<h);
+ }
+ assert.ok(SIDE_FIELD.rear>8.775);assert.equal(sideFieldKey('city','far'),'terrain.city.side.far');
+});

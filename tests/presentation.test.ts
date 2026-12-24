@@ -89,3 +89,10 @@ test('VL1 independent title logo and group layers are optional local single-fram
   assert.throws(()=>parsePackManifest({...m,assets:[bad]}));
  }
 });
+
+test('side battlefield pack accepts six independent local layers without accepting unknown keys',()=>{
+ const assets=['field','city'].flatMap(terrain=>['far','mid','ground'].map(layer=>({key:'terrain.'+terrain+'.side.'+layer,file:terrain+'/'+layer+'.png'})));
+ const manifest={format:'sango2-art-pack',version:1,name:'Field layers',assets};
+ assert.equal(parsePackManifest(manifest).assets.length,6);
+ for(const a of [{key:'terrain.field.side.far',file:'far.png',frames:2},{key:'terrain.field.side.other',file:'other.png'},{key:'terrain.field.side.mid',file:'https://example.com/mid.png'}])assert.throws(()=>parsePackManifest({...manifest,assets:[a]}));
+});

@@ -1,0 +1,94 @@
+/* Battle-only composition: locked A5 palette, independent from the strategic map. */
+.scene-hud[data-kind=battle]{padding:7px 12px;gap:6px;background:linear-gradient(180deg,#34443b,#202b25);border-color:#857553;box-shadow:inset 0 0 0 2px #1b2821}
+.scene-hud[data-kind=battle]>.hud-title{padding:0 2px;font-size:11px}
+.scene-hud[data-kind=battle]>.hud-title strong{font:650 14px/1.2 var(--a5-serif,serif);letter-spacing:.09em}
+.scene-hud[data-kind=battle] .hud-title span{font-size:11px}
+.scene-hud[data-kind=battle] #hud-battle{grid-template-columns:minmax(0,1fr) clamp(56px,9vw,96px) minmax(0,1fr);gap:clamp(6px,1vw,16px);align-items:stretch}
+.scene-hud[data-kind=battle] .hud-duel{display:grid;grid-template-columns:clamp(42px,5.7vw,78px) minmax(0,1fr);gap:9px;padding:7px;background:linear-gradient(110deg,#293b32,#182620);border-color:#667e69}
+.scene-hud[data-kind=battle] .hud-duel.enemy{grid-template-columns:minmax(0,1fr) clamp(42px,5.7vw,78px);background:linear-gradient(250deg,#493a31,#28241f);border-color:#8d6452}
+.scene-hud[data-kind=battle] .hud-duel:after{display:none}
+.duel-portrait{position:relative;display:grid;place-items:center;min-width:0;align-self:stretch;aspect-ratio:1;max-height:82px;background:#1d2b23;border:1px solid #b69a62;outline:1px solid #2c372c;outline-offset:-4px;color:#bea77a;font:650 25px var(--a5-serif,serif);overflow:hidden}
+.duel-portrait>.officer-portrait{position:absolute;inset:0;margin:0;width:100%;height:100%;border:0;border-radius:0;object-fit:contain;background:transparent}
+.hud-duel.enemy>.duel-portrait{grid-column:2;grid-row:1;background:#3d2d25}
+.hud-duel.enemy>.duel-body{grid-column:1;grid-row:1}
+.duel-body{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.scene-hud[data-kind=battle] .duel-title{margin:0}
+.scene-hud[data-kind=battle] .duel-title strong{font:650 clamp(12px,1.3vw,19px)/1.2 var(--a5-serif,serif);color:#f0e6d0}
+.scene-hud[data-kind=battle] .duel-title span{font-variant-numeric:tabular-nums}
+.scene-hud[data-kind=battle] .duel-meter{grid-template-columns:20px minmax(0,1fr) 65px;gap:5px;margin:0}
+.scene-hud[data-kind=battle] .duel-meter progress{height:9px;border:1px solid #84907b66;border-radius:2px}
+.scene-hud[data-kind=battle] .duel-meter .hp::-webkit-progress-value{background:linear-gradient(90deg,#496c57,#8ab69a)}
+.scene-hud[data-kind=battle] .enemy .duel-meter .hp::-webkit-progress-value{background:linear-gradient(90deg,#b96552,#d69a7a)}
+.scene-hud[data-kind=battle] .enemy .duel-meter progress{transform:scaleX(-1)}
+.scene-hud[data-kind=battle] .duel-troops{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#ded6bc;text-align:left}
+.scene-hud[data-kind=battle] .enemy .duel-troops{text-align:right}
+.scene-hud[data-kind=battle] .hud-time{align-content:center;gap:4px;padding:6px;background:#1d2822;border:1px solid #b69a6259;border-radius:3px}
+.scene-hud[data-kind=battle] .hud-time span{font-size:10px;color:#bfb59c;white-space:nowrap}
+.scene-hud[data-kind=battle] .hud-time strong{font:650 clamp(18px,2.4vw,31px)/1 Georgia,serif;color:#efd8a9;font-variant-numeric:tabular-nums}
+.battle-quickbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:center;padding:6px;background:linear-gradient(#34443b,#202b24);border:1px solid #857553;border-radius:5px;order:3}
+.battle-quickbar button{min-height:38px;padding:6px 5px;font-weight:650;border-color:#857553;border-radius:3px;background:linear-gradient(#465047,#2e3931);color:#f0e6d0}
+.battle-quickbar button.active-order{border-color:#ddc08a;background:#615538;box-shadow:inset 0 -2px #d1b77e}
+.battle-quickbar .battle-time-action{background:linear-gradient(#567060,#385247);border-color:#8ba18e}
+.battle-quickbar [data-command=settle]{background:#9b7d45;border-color:#d6ba82}
+.battle-command-target{font-size:11px;text-align:center;color:#d6d0b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app[data-session=campaign][data-scene=battle]{padding-bottom:7px}
+#app[data-session=campaign][data-scene=battle]>.app-header{min-height:48px;padding-block:6px;margin-bottom:7px}
+#app[data-session=campaign][data-scene=battle] .brand-mark{width:32px;height:34px;font-size:20px}
+#app[data-session=campaign][data-scene=battle] .brand h1{font-size:21px}
+#app[data-session=campaign][data-scene=battle]>.layout{display:grid;grid-template-columns:minmax(0,1fr);position:relative;min-height:0}
+#app[data-session=campaign][data-scene=battle] .scene-column{gap:6px;min-height:0}
+#app[data-session=campaign][data-scene=battle] .viewport-frame{min-height:0}
+#app[data-session=campaign][data-scene=battle] #game{flex:1;height:auto;min-height:0}
+#app[data-session=campaign][data-scene=battle] .toolbar{min-height:36px;padding-block:4px}
+#app[data-session=campaign][data-scene=battle] #scene-note,#app[data-session=campaign][data-scene=battle] .scene-footer{display:none}
+#app[data-session=campaign][data-scene=battle] .control-column{display:none}
+#app[data-session=campaign][data-scene=battle][data-battle-details=open] .control-column{display:block;position:absolute;z-index:12;top:0;bottom:56px;right:0;width:min(380px,100%);overflow:auto;box-shadow:-10px 0 35px #101710aa;border-color:#b69a62}
+@media(max-width:780px){
+ #app[data-session=campaign][data-scene=battle]{height:100dvh;min-height:0;overflow:hidden;padding:0 6px 6px}
+ #app[data-session=campaign][data-scene=battle] .brand-kicker{display:none}
+ #app[data-session=campaign][data-scene=battle] .scene-column{gap:4px}
+ .scene-hud[data-kind=battle]{padding:5px;gap:3px}
+ .scene-hud[data-kind=battle] .hud-duel{gap:4px;padding:4px}
+ .scene-hud[data-kind=battle] .duel-meter{grid-template-columns:17px minmax(0,1fr) 43px;gap:2px}
+ .scene-hud[data-kind=battle] .duel-meter small{font-size:9px}
+ .scene-hud[data-kind=battle] .duel-troops{font-size:10px}
+ .battle-quickbar{gap:4px;padding:4px}
+}
+@media(max-width:560px) and (orientation:portrait){
+ .scene-hud[data-kind=battle] #hud-battle{grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:4px}
+ .scene-hud[data-kind=battle] .hud-duel,.scene-hud[data-kind=battle] .hud-duel.enemy{display:flex;flex-direction:column;align-items:stretch;gap:3px}
+ .scene-hud[data-kind=battle] .duel-portrait{display:none}
+ .scene-hud[data-kind=battle] .duel-title span{font-size:9px}
+ .battle-quickbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #app[data-session=campaign][data-scene=battle][data-battle-details=open] .control-column{bottom:104px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #app[data-session=campaign][data-scene=battle]{height:100dvh;min-height:0;overflow:hidden;padding:0 5px 4px}
+ #app[data-session=campaign][data-scene=battle]>.app-header{min-height:0;margin:0 0 3px;padding:2px 0;gap:6px;flex-wrap:nowrap}
+ #app[data-session=campaign][data-scene=battle] .brand-kicker,#app[data-session=campaign][data-scene=battle] .brand-mark{display:none}
+ #app[data-session=campaign][data-scene=battle] .brand h1{font-size:15px}
+ #app[data-session=campaign][data-scene=battle] .header-actions{gap:3px;flex-wrap:nowrap}
+ #app[data-session=campaign][data-scene=battle] .header-actions button{padding:4px 5px;font-size:10px}
+ #app[data-session=campaign][data-scene=battle] .scene-column{gap:3px}
+ #app[data-session=campaign][data-scene=battle] .scene-hud{padding:4px;gap:2px}
+ #app[data-session=campaign][data-scene=battle] .scene-hud>.hud-title{display:none}
+ .scene-hud[data-kind=battle] .hud-duel,.scene-hud[data-kind=battle] .hud-duel.enemy{padding:3px;gap:5px;grid-template-columns:48px minmax(0,1fr)}
+ .scene-hud[data-kind=battle] .hud-duel.enemy{grid-template-columns:minmax(0,1fr) 48px}
+ .scene-hud[data-kind=battle] .duel-body{gap:1px}
+ .scene-hud[data-kind=battle] .duel-title strong{font-size:13px}
+ .scene-hud[data-kind=battle] .duel-meter{grid-template-columns:18px minmax(0,1fr) 44px}
+ .scene-hud[data-kind=battle] .duel-meter progress{height:7px}
+ .scene-hud[data-kind=battle] .duel-troops{font-size:10px}
+ #app[data-session=campaign][data-scene=battle] .toolbar{padding:2px 4px;gap:4px}
+ #app[data-session=campaign][data-scene=battle] .map-help{display:none}
+}
+@media(pointer:coarse){.battle-quickbar button{min-height:44px}.battle-quickbar{padding-block:3px}}
+@media(min-width:561px){.battle-quickbar:has([data-command=settle]:not([hidden])){grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* Keep portraits within the grid column at short landscape heights. */
+.scene-hud[data-kind=battle] .duel-portrait{width:100%;height:auto;min-height:0;align-self:center}
+.scene-hud[data-kind=battle] .hud-time{min-width:0;overflow:hidden}
+@media(max-width:560px) and (orientation:portrait){
+ .scene-hud[data-kind=battle] .hud-time{padding:2px}
+ .scene-hud[data-kind=battle] .hud-time strong{font-size:15px}
+ .scene-hud[data-kind=battle] .hud-time span{font-size:9px}
+}
