@@ -33,3 +33,31 @@ test('all officer clips retain bone lengths, finite geometry and common rigid gr
 test('released down pose is separately grounded against attachment outlines',()=>{
  const p=groundOfficerPose(pack,sampleOfficerPose('down',1));assert.equal(p.released,true);assert.ok(officerContactBottom(pack,p)<=1000.001);near(p.bones.weapon.angle,0);
 });
+
+import {blendOfficerPose} from '../src/render/officerRigCore.ts';
+import {OfficerMotion,officerClipFor,officerStrideWorld} from '../src/render/officerMotion.ts';
+test('officer transitions re-solve constant length limbs and shared rigid weapon grip',()=>{
+ for(const from of ['idle','walk','run','attack','hit'] as const)for(const to of ['idle','walk','run','attack','hit','down'] as const){
+  const a=sampleOfficerPose(from,.37),b=sampleOfficerPose(to,to==='down'?.07:.22);
+  for(const u of [.1,.25,.5,.75,.9]){
+   const p=blendOfficerPose(a,b,u);
+   for(const s of ['near','far']){
+    near(dist(p.joints[s+'Hip'],p.joints[s+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+    near(dist(p.joints[s+'Knee'],p.joints[s+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+    near(dist(p.joints[s+'Shoulder'],p.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+    near(dist(p.joints[s+'Elbow'],p.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+   }
+   near(dist(p.joints.nearGrip,p.joints.farGrip),232,1e-4);assert.ok(Math.max(...p.gripError)<1e-4);
+  }
+ }
+});
+test('officer motion follows actual movement distance, retains gait phase and stops when stationary',()=>{
+ const a=new OfficerMotion();a.update('idle',0,0,1);
+ a.update('walk',20,officerStrideWorld('walk')/4,1);near(a.diagnostics.phase,.25);assert.ok(a.diagnostics.blending);
+ a.update('walk',220,0,1);near(a.diagnostics.phase,.25);assert.equal(a.diagnostics.blending,false);
+ a.update('run',240,officerStrideWorld('run')/4,-1);near(a.diagnostics.phase,.5);assert.equal(a.diagnostics.facing,-1);
+ a.update('run',480,0,-1);near(a.diagnostics.phase,.5);assert.equal(a.diagnostics.blending,false);
+ a.update('attack',500,0,-1);assert.ok(a.diagnostics.blending);a.update('attack',1500,0,-1);near(a.diagnostics.phase,1);assert.equal(a.diagnostics.blending,false);
+ a.update('down',1520,0,-1);const p=a.update('down',2600,0,-1);assert.ok(p.released);assert.equal(a.diagnostics.blending,false);
+ assert.equal(officerClipFor({action:'move',locomotion:'run'}),'run');assert.equal(officerClipFor({action:'pain'}),'hit');
+});

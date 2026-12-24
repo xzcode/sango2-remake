@@ -3,6 +3,7 @@ import {cameraPreset,orthoHalfHeight,isBattleScene,isBattleView,SIDE_FIELD,sideF
 import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapUV} from './sourceMap.ts';
 import {modelKey,modelAsset,modelRevision,type ModelResource} from './modelPack.ts';
 import type {SpearRigBattle} from './spearRigBattle.ts';
+import type {OfficerRigBattle} from './officerRigBattle.ts';
 import {SpriteBattleBatch} from './spriteBattleBatch.ts';
 import {ContactShadowBatch} from './contactShadowBatch.ts';
 import {contactShadowProfile} from './contactShadowProfile.ts';
@@ -104,6 +105,17 @@ export class BabylonSceneRenderer implements SceneRenderer {
     c.setTarget(target);
   }
   private spearRig:SpearRigBattle|null=null;
+  private officerRig:OfficerRigBattle|null=null;
+  private officerEpoch=0;
+  private readonly officerPreview=new URLSearchParams(location.search).get('officerRig')==='1';
+  private clearOfficerRig(){this.officerEpoch++;this.officerRig?.dispose();this.officerRig=null;delete this.canvas.dataset.officerRig;delete this.canvas.dataset.officerRigStats;}
+  private queueOfficerRig(scene:Scene){
+    // The candidate is authored for the side-view camera only. Other view modes
+    // deliberately retain the previous renderer, as does a missing private pack.
+    if(!this.officerPreview||!this.preset().side||!this.snapshot?.scene.startsWith('battle'))return;
+    const epoch=this.officerEpoch;this.canvas.dataset.officerRig='loading';
+    void import('./officerRigBattle.ts').then(async m=>{const r=await m.loadOfficerRig();if(this.disposed||this.scene!==scene||this.officerEpoch!==epoch)return;this.officerRig=new m.OfficerRigBattle(scene,r);this.canvas.dataset.officerRig='candidate';}).catch(()=>{if(this.scene===scene&&epoch===this.officerEpoch)this.canvas.dataset.officerRig='unavailable';});
+  }
   private spriteBatch:SpriteBattleBatch|null=null;
   private contactShadows:ContactShadowBatch|null=null;
   private readonly fieldDetailsEnabled=new URLSearchParams(location.search).get('fieldDetails')!=='0';
@@ -227,7 +239,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       }
       if(snapshot.scene==='battle'){
         const present=new Set(snapshot.entities.map(e=>e.id));
-        for(const [id,m] of this.motion)if(!present.has(id)){this.spearRig?.detach(id,m.meshes);this.removeExternal(id);for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
+        for(const [id,m] of this.motion)if(!present.has(id)){this.officerRig?.detach(id);this.spearRig?.detach(id,m.meshes);this.removeExternal(id);for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
         this.syncEffects(snapshot.effects??[]);
       }
       return;
@@ -238,7 +250,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(m.entity.action!==e.action||m.entity.visible!==e.visible){m.actionSince=performance.now();m.frameKey=''}
     const dx=e.x-m.entity.x;
     if(e.action==='move'&&Math.abs(dx)>.001)m.facing=dx>0?1:-1;
-    else if(e.action==='attack'&&e.facing)m.facing=e.facing;
+    else if(e.facing&&(e.action==='attack'||this.officerPreview&&e.kind==='general'&&e.officer?.key==='310'))m.facing=e.facing;
     m.entity=e;
     const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
     for(const mesh of m.meshes){
@@ -268,6 +280,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private updatePose(m:Motion,now:number){
     const e=m.entity;const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
     if(e.kind==='army'||e.kind==='city')return;
+    if(this.officerRig?.apply(e,m.meshes,m.x,m.z,m.facing,now)){m.frameKey='';return;}
     if(this.spearRig){if(this.spearRig.eligible(e))for(const mesh of m.meshes)this.spriteBatch?.release(mesh);if(this.spearRig.apply(e,m.meshes,m.facing,now)){m.frameKey='';return}}
     if(e.visible===false)return;
     const action=e.action??'idle',frame=animationFrame(action,now-m.actionSince,m.phase),full=this.mode==='full-3d';
@@ -285,7 +298,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private animateArmies(){
     const fraction=Math.min(1,this.engine.getDeltaTime()/85),now=performance.now();
-    this.spearRig?.begin(now);this.spriteBatch?.begin();this.contactShadows?.begin();
+    this.officerRig?.begin();this.spearRig?.begin(now);this.spriteBatch?.begin();this.contactShadows?.begin();
     for(const m of this.motion.values()){
       const dx=(m.tx-m.x)*fraction,dz=(m.tz-m.z)*fraction;
       if(Math.abs(dx)+Math.abs(dz)>=0.00001){
@@ -299,6 +312,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     this.contactShadows?.end();if(this.contactShadows)this.canvas.dataset.contactShadowStats=JSON.stringify(this.contactShadows.diagnostics);
     this.spriteBatch?.end(now);if(this.spriteBatch)this.canvas.dataset.spriteBatchStats=JSON.stringify(this.spriteBatch.diagnostics);
     if(this.spearRig){this.spearRig.end(now);this.canvas.dataset.spearRigStats=JSON.stringify(this.spearRig.diagnostics)}
+    if(this.officerRig)this.canvas.dataset.officerRigStats=JSON.stringify(this.officerRig.diagnostics);
   }
   reloadAssets(){if(!this.disposed&&this.snapshot)this.rebuild()}
   resize(){
@@ -366,7 +380,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.disposed)return;this.disposed=true;this.observer.disconnect();
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
-    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
+    this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
     this.canvas.dataset.ready='false';
   }
   /** Independent world-space backdrop planes; no units, UI or source art baked into them. */
@@ -528,7 +542,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
-    this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
+    this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
     const s=this.scene=new Scene(this.engine);this.sideLayers=null;
     if(this.spriteBatchPreview&&this.mode!=='full-3d'&&this.snapshot.scene.startsWith('battle')&&this.engine.getCaps().instancedArrays)this.spriteBatch=new SpriteBattleBatch(s);
     const preset=this.preset(),full=this.mode==='full-3d';
@@ -599,6 +613,6 @@ export class BabylonSceneRenderer implements SceneRenderer {
       const id=this.pickedEntity(info.pickInfo);
       if(typeof id==='string'&&this.snapshot?.entities.some(e=>e.id===id&&e.visible!==false&&e.action!=='dead'))this.onSelect(id);
     });
-    this.resize();this.queueSpearRig(s);
+    this.resize();this.queueSpearRig(s);this.queueOfficerRig(s);
   }
 }

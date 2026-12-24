@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>v20 officer battle diagnostic</title></head><body>
+<div id="app" data-session="campaign" data-scene="battle"><header class="app-header"><div class="brand"><div class="brand-mark">Ⅱ</div><div><div class="brand-kicker">SANGO II / REMAKE</div><h1>三国群英传Ⅱ</h1></div></div><div class="header-actions"><button id="menu">战役菜单</button><button>设置</button><button>保存</button></div></header><div class="layout"><section class="scene-column"><div id="hud"></div><div class="viewport-frame"><div class="toolbar"><div class="scene-name">赵云骨骼 · 合成战役</div><label>兵力<select id="count"><option>30</option><option>200</option></select></label><select id="view" aria-label="视角"><option value="side">经典侧视</option><option value="oblique">斜俯视</option><option value="top">垂直俯视</option></select><div class="camera-tools"><button id="zoom-out">−</button><button id="zoom-in">+</button><button id="reset-view">复位</button></div></div><div id="game"><canvas id="game-canvas"></canvas></div></div></section><aside class="control-column"><section class="battle-panel"><h2>实际战斗领域指令</h2><div id="battle-active"><button id="battle-run">推进一步</button><select id="battle-group"><option>全体士兵</option><option>主将</option></select><div id="battle-orders"><button data-order="hold">待命</button><button data-order="advance">前进</button><button data-order="charge">追击</button><button data-order="back">后退</button></div><button id="battle-settle" hidden>确认战果</button></div></section></aside></div></div>
+<script type="module">
+import '../src/style.css';import '../src/presentation/theme-a5.css';import '../src/presentation/battle-v19.css';
+import {BabylonSceneRenderer} from '../src/render/babylon.ts';
+import {mountSceneHud} from '../src/sceneHud.ts';
+import {mountBattleQuickbar} from '../src/presentation/battleQuickbar.ts';
+import {loadAssetPack} from '../src/render/assetPack.ts';
+import {makeOfficerBattle} from './fixtures/officerBattleFixture.ts';
+const q=id=>document.getElementById(id);
+const r=new BabylonSceneRenderer(q('game-canvas'),id=>{window.selected=id;r.selectEntity(id)}),hud=mountSceneHud(q('hud')),app=q('app'),panel=document.querySelector('aside'),bar=mountBattleQuickbar(document.querySelector('.scene-column'),app,panel,()=>{});
+let fixture,snapshot;
+function render(s){snapshot=s;r.setSnapshot(s);hud.render({...s.hud,title:'野战 · 合成战役',subtitle:'真实战斗领域逻辑 · 非历史剧本'});return s;}
+function populate(n){fixture=makeOfficerBattle(n);window.selected=null;return render(fixture.snapshot());}
+function order(group,action){return render(fixture.order(group,action));}
+function step(n=1){return render(fixture.step(n));}
+function seek(action,max=300){
+ const seen=new Set();let found=null;
+ for(let i=0;i<max&&!fixture.result;i++){
+  const s=fixture.step(1),g=s.entities.find(e=>e.officer?.key==='310');
+  seen.add(g.action);if(g.action===action){found=s;break;}
+ }
+ render(found??fixture.snapshot());return {found:!!found,seen:[...seen],tick:fixture.tick,valid:fixture.valid};
+}
+q('battle-run').onclick=()=>step();
+for(const b of document.querySelectorAll('#battle-orders button'))b.onclick=()=>{order(q('battle-group').selectedIndex===0?'all-soldiers':0,b.dataset.order);for(const a of document.querySelectorAll('#battle-orders button'))a.classList.toggle('active-order',a===b)};
+q('battle-settle').onclick=()=>{};bar.setActive(true);q('menu').onclick=()=>bar.openDetails();
+q('count').onchange=()=>populate(+q('count').value);q('view').onchange=()=>r.setBattleCameraView(q('view').value);q('zoom-in').onclick=()=>r.zoom(1.4);q('zoom-out').onclick=()=>r.zoom(1/1.4);q('reset-view').onclick=()=>r.resetView();
+window.h={r,bar,populate,order,step,seek,loadAssetPack,get snapshot(){return snapshot},get domain(){return {tick:fixture.tick,valid:fixture.valid,result:fixture.result}},diagnosticPose(patch){const s={...snapshot,revision:snapshot.revision+1,entities:snapshot.entities.map(e=>e.officer?.key==='310'?{...e,...patch}:e)};return render(s);}};
+populate(30);
+</script></body></html>

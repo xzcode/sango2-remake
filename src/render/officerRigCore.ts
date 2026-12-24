@@ -155,3 +155,45 @@ export function officerGeometry(pack:OfficerRigPack,pose:OfficerPose,lod=1):RigT
  }
  return result;
 }
+
+/** Blend solved control targets, then re-solve limbs. No texture/frame blending
+ * and no interpolation of bone lengths. Released weapon/death poses are handled
+ * by their own clip, not by a held-weapon transition. */
+export function blendOfficerPose(a:OfficerPose,b:OfficerPose,t:number):OfficerPose{
+ if(t<=0)return a;if(t>=1||a.released||b.released)return b;
+ const u=smooth(t),lerp=(x:number,y:number)=>x+(y-x)*u,vec=(x:Point,y:Point):Point=>[lerp(x[0],y[0]),lerp(x[1],y[1])];
+ const arc=(x:number,y:number)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*u;
+ const bones={} as Record<BoneName,Bone>,joints:Record<string,Point>={};
+ const set=(k:BoneName,origin:Point,angle:number)=>{bones[k]={origin,angle};};
+ const pelvis=vec(a.joints.pelvis,b.joints.pelvis),ta=arc(a.bones.torso.angle,b.bones.torso.angle);
+ const neck=add(pelvis,rot([OFFICER_RIG_DIMENSIONS.torso,0],ta));
+ const ha=arc(a.bones.head.angle,b.bones.head.angle);
+ joints.pelvis=pelvis;joints.neck=neck;joints.head=add(neck,rot([OFFICER_RIG_DIMENSIONS.head,0],ha));
+ set('torso',pelvis,ta);set('head',neck,ha);set('plume',neck,ha);
+ set('pelvis',pelvis,arc(a.bones.pelvis.angle,b.bones.pelvis.angle));
+ const capeAnchor:Point=[260,-55],ca=arc(a.bones.cape.angle,b.bones.cape.angle);
+ set('cape',sub(add(pelvis,rot(capeAnchor,ta)),rot(capeAnchor,ca)),ca);
+ const footErrors:number[]=[],gripErrors:number[]=[];
+ for(const s of sideNames){
+  const hip=add(pelvis,vec(sub(a.joints[s+'Hip'],a.joints.pelvis),sub(b.joints[s+'Hip'],b.joints.pelvis)));
+  const target=vec(a.joints[s+'Ankle'],b.joints[s+'Ankle']),ik=solveOfficerIK(hip,target,...legLengths,-1);
+  joints[s+'Hip']=hip;joints[s+'Knee']=ik.joint;joints[s+'Ankle']=ik.end;
+  set((s+'Thigh') as BoneName,hip,angle(sub(ik.joint,hip)));set((s+'Shin') as BoneName,ik.joint,angle(sub(ik.end,ik.joint)));
+  set((s+'Foot') as BoneName,ik.end,arc(a.bones[(s+'Foot') as BoneName].angle,b.bones[(s+'Foot') as BoneName].angle));footErrors.push(ik.error);
+ }
+ set('skirtNear',pelvis,arc(a.bones.skirtNear.angle,b.bones.skirtNear.angle));
+ set('skirtFar',pelvis,arc(a.bones.skirtFar.angle,b.bones.skirtFar.angle));
+ const shoulders=sideNames.map(s=>add(neck,vec(sub(a.joints[s+'Shoulder'],a.joints.neck),sub(b.joints[s+'Shoulder'],b.joints.neck))));
+ const theta=arc(a.bones.weapon.angle,b.bones.weapon.angle),held=projectedWeapon(vec(a.bones.weapon.origin,b.bones.weapon.origin),theta,shoulders);
+ set('weapon',held.center,theta);
+ for(let i=0;i<2;i++){
+  const s=sideNames[i],sh=shoulders[i],target=add(held.center,held.offsets[i]),ik=solveOfficerIK(sh,target,...armLengths,1);
+  const grip=add(ik.end,rot([15,0],theta));
+  joints[s+'Shoulder']=sh;joints[s+'Elbow']=ik.joint;joints[s+'Wrist']=ik.end;joints[s+'Grip']=grip;
+  set((s+'Upper') as BoneName,sh,angle(sub(ik.joint,sh)));set((s+'Fore') as BoneName,ik.joint,angle(sub(ik.end,ik.joint)));
+  set((s+'Pad') as BoneName,sh,arc(a.bones[(s+'Pad') as BoneName].angle,b.bones[(s+'Pad') as BoneName].angle));set((s+'Hand') as BoneName,grip,theta);
+  gripErrors.push(length(sub(grip,add(held.center,rot([i===0?-116:116,0],theta)))));
+ }
+ set('tassel',add(held.center,rot([410,0],theta)),arc(a.bones.tassel.angle,b.bones.tassel.angle));
+ return {bones,joints,gripError:[gripErrors[0],gripErrors[1]],footError:[footErrors[0],footErrors[1]],clip:b.clip,phase:b.clip==='down'?b.phase:lerp(a.phase,b.phase),released:false};
+}
