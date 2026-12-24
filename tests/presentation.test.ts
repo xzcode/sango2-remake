@@ -96,3 +96,9 @@ test('side battlefield pack accepts six independent local layers without accepti
  assert.equal(parsePackManifest(manifest).assets.length,6);
  for(const a of [{key:'terrain.field.side.far',file:'far.png',frames:2},{key:'terrain.field.side.other',file:'other.png'},{key:'terrain.field.side.mid',file:'https://example.com/mid.png'}])assert.throws(()=>parsePackManifest({...manifest,assets:[a]}));
 });
+
+test('field terrain supports optional repeatable diffuse tiles without changing full-plane art keys',()=>{
+ const m={format:'sango2-art-pack',version:1,name:'Terrain',assets:[{key:'terrain.field.side.ground.tile',file:'tile.webp'},{key:'terrain.field.side.ground',file:'full.webp'}]};
+ assert.equal(parsePackManifest(m).assets.length,2);
+ assert.throws(()=>parsePackManifest({...m,assets:[{key:'terrain.field.side.ground.tile',file:'tile.webp',frames:2}]}));
+});

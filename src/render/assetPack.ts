@@ -3,7 +3,7 @@ import {POSE_FRAMES,type UnitAction} from './visualProfiles.ts';
 /** Local-only raster asset overrides. No network URLs, scripts, source data or save mutations. */
 export const PACK_MANIFEST='sango2-art-pack.json';
 const MAX_FILES=1200,MAX_BYTES=96*1024*1024,MAX_IMAGE=16*1024*1024,MAX_PIXELS=96*1024*1024;
-const keyRE=/^(?:terrain\.(?:strategy(?:\.aligned)?|(?:field|city)(?:\.side\.(?:far|mid|ground))?)|ui\.(?:title(?:\.(?:cast|logo))?|scenario\.times[1-5])|map\.(?:city|waypoint|army)|(?:portrait|illustration)\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
+const keyRE=/^(?:terrain\.(?:strategy(?:\.aligned)?|(?:field|city)(?:\.side\.(?:far|mid|ground(?:\.tile)?))?)|ui\.(?:title(?:\.(?:cast|logo))?|scenario\.times[1-5])|map\.(?:city|waypoint|army)|(?:portrait|illustration)\.[A-Za-z0-9_-]{1,64}|unit\.(?:general\.[A-Za-z0-9_-]{1,64}|troop\.(?:1|2|4|8|16|32|64|128|256|512|1024|2048|4096))\.(?:idle|move|attack|pain|dead)|effect\.(?:[0-9]|[1-3][0-9]|4[0-4]))$/;
 const safePath=(s:unknown):s is string=>safeLocalPath(s)&&/\.(png|jpe?g|webp)$/i.test(s);
 export type PackEntry={key:string;file:string;frames:number};
 export type PackManifest={format:'sango2-art-pack';version:1;name:string;assets:PackEntry[]};

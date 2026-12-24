@@ -92,3 +92,17 @@
  .scene-hud[data-kind=battle] .hud-time strong{font-size:15px}
  .scene-hud[data-kind=battle] .hud-time span{font-size:9px}
 }
+/* Landscape phones: reserve the full battle canvas; camera controls sit in the sky band. */
+@media(max-height:500px) and (orientation:landscape){
+ #app[data-session=campaign][data-scene=battle] .viewport-frame{position:relative}
+ #app[data-session=campaign][data-scene=battle] .viewport-frame>.toolbar{position:absolute;top:4px;right:4px;z-index:5;max-width:100%;width:auto;min-height:0;gap:3px;background:#1c2822dd;border:1px solid #857553;border-radius:4px;box-shadow:0 2px 8px #1118;padding:2px 4px}
+ #app[data-session=campaign][data-scene=battle] .toolbar>.scene-name{display:none}
+ #app[data-session=campaign][data-scene=battle] .scene-hud{padding:3px;gap:0}
+ .scene-hud[data-kind=battle] .hud-duel,.scene-hud[data-kind=battle] .hud-duel.enemy{padding:3px;gap:4px}
+ .scene-hud[data-kind=battle] .hud-duel{grid-template-columns:42px minmax(0,1fr)}
+ .scene-hud[data-kind=battle] .hud-duel.enemy{grid-template-columns:minmax(0,1fr) 42px}
+ .scene-hud[data-kind=battle] .duel-title{min-height:14px}
+ .scene-hud[data-kind=battle] .duel-meter{line-height:1}
+ .scene-hud[data-kind=battle] .duel-troops{line-height:1.1}
+ .scene-hud[data-kind=battle] .hud-time{padding:2px;gap:3px}
+}

@@ -87,3 +87,21 @@ test('battle side camera is independent from renderer and leaves strategy projec
  }
  assert.ok(SIDE_FIELD.rear>8.775);assert.equal(sideFieldKey('city','far'),'terrain.city.side.far');
 });
+
+import {sideLegacySprite,RIG_CANDIDATE_BODY_HEIGHT} from '../src/render/battleView.ts';
+test('side view calibrates only legacy sprite presentation to the existing rig body scale',()=>{
+ const g=sideLegacySprite('general'),s=sideLegacySprite('soldier');
+ assert.equal(s.bodyHeight,RIG_CANDIDATE_BODY_HEIGHT);assert.ok(Math.abs(g.bodyHeight/s.bodyHeight-1.25)<1e-9);
+ assert.ok(g.size>s.size&&g.y>s.y);assert.equal(sideFieldKey('field','ground.tile'),'terrain.field.side.ground.tile');
+});
+
+import {sideBackdropFit} from '../src/render/battleView.ts';
+test('side landscape retains proportional texture scale and covers panned/zoomed orthographic views',()=>{
+ for(const x of [-24,0,24])for(const w of [12,22,35,50]){
+  const f=sideBackdropFit(w,24,x,2.05,0,1.08,'far');
+  assert.ok(f.scale*SIDE_FIELD.backdropWidth/2>=w+Math.abs(x-f.x));
+  assert.ok(f.scale>=1);
+  const m=sideBackdropFit(w,24,x,2.05,0,1.08,'mid');
+  assert.ok(m.scale*SIDE_FIELD.backdropWidth/2>=w+Math.abs(x-m.x));assert.notEqual(f.x,m.x===0&&f.x===0?1:m.x);
+ }
+});

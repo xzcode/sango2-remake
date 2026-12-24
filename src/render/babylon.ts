@@ -1,5 +1,5 @@
 import {drawAsset,drawLayerAsset,hasAsset} from './assetPack.ts';
-import {cameraPreset,orthoHalfHeight,isBattleScene,isBattleView,SIDE_FIELD,sideFieldKey,type BattleView} from './battleView.ts';
+import {cameraPreset,orthoHalfHeight,isBattleScene,isBattleView,SIDE_FIELD,sideFieldKey,sideLegacySprite,sideBackdropFit,type BattleView} from './battleView.ts';
 import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapUV} from './sourceMap.ts';
 import {modelKey,modelAsset,modelRevision,type ModelResource} from './modelPack.ts';
 import type {SpearRigBattle} from './spearRigBattle.ts';
@@ -17,6 +17,7 @@ import { Camera } from '@babylonjs/core/Cameras/camera';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix,Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -29,6 +30,7 @@ type Motion={x:number;z:number;tx:number;tz:number;meshes:Mesh[];scales:Vector3[
 export class BabylonSceneRenderer implements SceneRenderer {
   private readonly engine:Engine;
   private scene:Scene|null=null;
+  private sideLayers:{far:Mesh;mid:Mesh|null}|null=null;
   private camera:ArcRotateCamera|null=null;
   private mode:RenderMode='hybrid-2.5d';
   private battleCameraView:BattleView='side';
@@ -201,7 +203,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const host=canvas.parentElement??canvas;host.addEventListener('wheel',this.wheel,{passive:false});host.addEventListener('contextmenu',this.context);
     host.addEventListener('pointerdown',this.touchDown,{capture:true,passive:false});host.addEventListener('pointermove',this.touchMove,{capture:true,passive:false});host.addEventListener('pointerup',this.touchUp,{capture:true,passive:false});host.addEventListener('pointercancel',this.touchUp,{capture:true,passive:false});host.addEventListener('lostpointercapture',this.touchUp,true);
     host.addEventListener('pointerdown',this.down);host.addEventListener('pointermove',this.move);host.addEventListener('pointerup',this.up);host.addEventListener('pointercancel',this.up);
-    this.engine.runRenderLoop(()=>{if(this.scene){this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);if(this.scene.isReady())this.canvas.dataset.ready='true'}});
+    this.engine.runRenderLoop(()=>{if(this.scene){this.updateSideBackdrop();this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);if(this.scene.isReady())this.canvas.dataset.ready='true'}});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
@@ -334,7 +336,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       if(b.textContent!==e.name)b.textContent=e.name;
       b.title=e.name+(e.factionName?' · '+e.factionName:'');b.style.setProperty('--faction',entityColor(e));b.classList.toggle('aux',!!e.auxiliary);b.classList.toggle('selected',e.id===this.selectedId);
       const m=this.motion.get(e.id),x=m?.x??e.x,z=m?.z??e.z;
-      const pos=Vector3.Project(new Vector3(x,e.kind==='general'?1.5:e.kind==='army'?1.2:.12,z),this.identityMatrix,this.scene.getTransformMatrix(),this.camera.viewport.toGlobal(rw,rh));
+      const pos=Vector3.Project(new Vector3(x,e.kind==='general'?(this.preset().side?1.65:1.5):e.kind==='army'?1.2:.12,z),this.identityMatrix,this.scene.getTransformMatrix(),this.camera.viewport.toGlobal(rw,rh));
       const sx=pos.x*w/rw,sy=pos.y*h/rh+(e.kind==='city'?10:e.kind==='army'?1:-14);
       if(!Number.isFinite(sx)||!Number.isFinite(sy)||pos.z<0||pos.z>1||sx<5||sx>w-5||sy<0||sy>h-20){b.hidden=true;continue}
       if(e.auxiliary&&e.id!==this.selectedId&&this.zoomFactor<1.3&&this.mode!=='full-3d'){b.hidden=true;continue}
@@ -371,12 +373,31 @@ export class BabylonSceneRenderer implements SceneRenderer {
       }
       texture.hasAlpha=alpha;texture.update();
       const m=new StandardMaterial(name+'-material',scene);m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.emissiveTexture=texture;m.disableLighting=true;m.backFaceCulling=false;
-      if(alpha)m.opacityTexture=texture;
-      const plane=MeshBuilder.CreatePlane(name,{width:SIDE_FIELD.width,height},scene);plane.position.set(0,height/2,z);plane.material=m;plane.isPickable=false;
+      if(alpha){m.opacityTexture=texture;m.useAlphaFromDiffuseTexture=false;}
+      const plane=MeshBuilder.CreatePlane(name,{width:SIDE_FIELD.backdropWidth,height},scene);plane.position.set(0,height/2,z);plane.material=m;plane.isPickable=false;return plane;
     };
-    create('field-far',farKey,SIDE_FIELD.farHeight,SIDE_FIELD.rear+.05,false);
-    if(hasAsset(midKey))create('field-mid',midKey,SIDE_FIELD.midHeight,SIDE_FIELD.rear-.4,true);
-    this.canvas.dataset.fieldLayers=JSON.stringify({far:hasAsset(farKey)?'authored':'neutral-fallback',mid:hasAsset(midKey)?'authored':'missing',ground:hasAsset(sideFieldKey(terrain,'ground'))?'authored':'legacy-fallback'});
+    const far=create('field-far',farKey,SIDE_FIELD.farHeight,SIDE_FIELD.rear+.08,false);
+    const mid=hasAsset(midKey)?create('field-mid',midKey,SIDE_FIELD.midHeight,SIDE_FIELD.rear-.12,true):null;
+    this.sideLayers={far,mid};
+    if(mid&&(hasAsset(sideFieldKey(terrain,'ground.tile'))||hasAsset(sideFieldKey(terrain,'ground')))){
+      // A narrow, transparent rear-ground haze blends the physical terrain into
+      // the forest layer. It is decoration, non-pickable, and outside unit rows.
+      const tex=new DynamicTexture('rear-field-haze',{width:256,height:128},scene,false);
+      const ctx=tex.getContext() as unknown as CanvasRenderingContext2D;
+      const g=ctx.createLinearGradient(0,0,0,128);g.addColorStop(0,'rgba(115,126,104,.66)');g.addColorStop(.3,'rgba(115,126,104,.32)');g.addColorStop(1,'rgba(115,126,104,0)');ctx.fillStyle=g;ctx.fillRect(0,0,256,128);
+      tex.hasAlpha=true;tex.update();const mat=new StandardMaterial('rear-field-haze-material',scene);
+      mat.diffuseColor=Color3.Black();mat.emissiveColor=Color3.Black();mat.emissiveTexture=tex;mat.opacityTexture=tex;mat.disableLighting=true;mat.backFaceCulling=false;mat.disableDepthWrite=true;
+      const haze=MeshBuilder.CreateGround('rear-field-haze',{width:SIDE_FIELD.width,height:3},scene);haze.position.set(0,.018,SIDE_FIELD.rear-1.5);haze.material=mat;haze.isPickable=false;
+    }
+    this.canvas.dataset.fieldLayers=JSON.stringify({far:hasAsset(farKey)?'authored':'neutral-fallback',mid:hasAsset(midKey)?'authored':'missing',ground:hasAsset(sideFieldKey(terrain,'ground.tile'))?'authored-tile':hasAsset(sideFieldKey(terrain,'ground'))?'authored':'legacy-fallback'});
+  }
+  private updateSideBackdrop(){
+    const layers=this.sideLayers,c=this.camera;if(!layers||!c||!this.preset().side)return;
+    for(const layer of ['far','mid'] as const){const mesh=layers[layer];if(!mesh)continue;
+      const p=sideBackdropFit(c.orthoRight??22,c.orthoTop??14,c.target.x,c.target.y,c.target.z,c.beta,layer);
+      if(mesh.position.x!==p.x||mesh.position.y!==p.y)mesh.position.set(p.x,p.y,mesh.position.z);
+      if(mesh.scaling.x!==p.scale)mesh.scaling.set(p.scale,p.scale,1);
+    }
   }
   private material(scene:Scene,name:string,color:Color3){
     const m=new StandardMaterial(name,scene);m.diffuseColor=color;m.specularColor=Color3.Black();return m;
@@ -450,7 +471,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
       if(!this.planeTemplate){this.planeTemplate=MeshBuilder.CreatePlane('unit-plane-template',{size:1},scene);this.planeTemplate.isPickable=false;this.planeTemplate.setEnabled(false)}
       mesh=this.planeTemplate.clone('unit:'+e.id,null,true);mesh.setEnabled(true);mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;
       mesh.material=this.spriteFrame(e,e.action??'idle',0,e.facing??(e.side===0?1:-1));
-      mesh.scaling.setAll(e.kind==='general'?2.05:1.15);mesh.position.y=e.kind==='general'?.82:.47;
+      const prefix=e.kind==='general'&&e.officer?'unit.general.'+e.officer.key:e.kind==='soldier'?'unit.troop.'+(e.forceMask??1):'';
+      const installed=prefix&&(['idle','move','attack','pain','dead'] as const).some(action=>hasAsset(prefix+'.'+action));
+      const calibrated=this.preset().side&&!installed?sideLegacySprite(e.kind==='general'?'general':'soldier'):null;
+      mesh.scaling.setAll(calibrated?.size??(e.kind==='general'?2.05:1.15));mesh.position.y=calibrated?.y??(e.kind==='general'?.82:.47);
     }
     mesh.position.x=e.x;mesh.position.z=e.z;this.tag(mesh,e);
   }
@@ -497,7 +521,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
     this.clearSpriteBatch();this.clearSpearRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
-    const s=this.scene=new Scene(this.engine);
+    const s=this.scene=new Scene(this.engine);this.sideLayers=null;
     if(this.spriteBatchPreview&&this.mode!=='full-3d'&&this.snapshot.scene.startsWith('battle')&&this.engine.getCaps().instancedArrays)this.spriteBatch=new SpriteBattleBatch(s);
     const preset=this.preset(),full=this.mode==='full-3d';
     s.clearColor=preset.side?new Color4(.66,.70,.69,1):new Color4(.075,.105,.092,1);
@@ -517,8 +541,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const ground=MeshBuilder.CreateGround('ground',dimensions,s);ground.isPickable=false;
     if(preset.side){ground.position.z=SIDE_FIELD.rear-SIDE_FIELD.depth/2;this.makeSideBackdrop(s);}
     else delete this.canvas.dataset.fieldLayers;
-    const textureSize=aligned?SOURCE_MAP_TEXTURE:{width:1024,height:768};
-    const terrain=new DynamicTexture('painted-terrain',textureSize,s,false);
+    const tiled=preset.side&&hasAsset(sideFieldKey(this.snapshot.terrain,'ground.tile'));
+    const textureSize=aligned?SOURCE_MAP_TEXTURE:tiled?{width:1024,height:1024}:{width:1024,height:768};
+    const terrain=new DynamicTexture('painted-terrain',textureSize,s,tiled,Texture.TRILINEAR_SAMPLINGMODE);
+    if(tiled){terrain.wrapU=Texture.WRAP_ADDRESSMODE;terrain.wrapV=Texture.WRAP_ADDRESSMODE;terrain.uScale=dimensions.width/SIDE_FIELD.tileWorldSize;terrain.vScale=dimensions.height/SIDE_FIELD.tileWorldSize;terrain.anisotropicFilteringLevel=4;}
     const terrainContext=terrain.getContext() as unknown as CanvasRenderingContext2D;
     if(aligned){
       drawAsset(terrainContext,'terrain.strategy.aligned',textureSize.width,textureSize.height,0,1,true);
@@ -533,7 +559,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       this.canvas.dataset.mapProjection=SOURCE_MAP.id;
     }else{
       delete this.canvas.dataset.mapRegistrationError;delete this.canvas.dataset.mapProjection;
-      const authored=preset.side&&drawLayerAsset(terrainContext,sideFieldKey(this.snapshot.terrain,'ground'),textureSize.width,textureSize.height);
+      const authored=preset.side&&drawLayerAsset(terrainContext,sideFieldKey(this.snapshot.terrain,tiled?'ground.tile':'ground'),textureSize.width,textureSize.height);
       if(!authored)paintTerrain(terrainContext,textureSize.width,textureSize.height,strategy?'strategy':this.snapshot.terrain==='city'?'city':'field');
     }
     this.canvas.dataset.mapTextureSize=textureSize.width+'x'+textureSize.height;
