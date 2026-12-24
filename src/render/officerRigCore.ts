@@ -1,0 +1,157 @@
+/** Experimental, renderer-neutral articulated officer rig. No authored code is loaded from assets.
+ * Coordinates are normalized art pixels (Y down, 1000 = reference body height).
+ * Only a diagnostic candidate until the attachments and poses pass visual review. */
+export type Point=readonly [number,number];
+export const OFFICER_CLIPS=['idle','walk','run','attack','hit','down'] as const;
+export type OfficerClip=typeof OFFICER_CLIPS[number];
+export type BoneName='torso'|'head'|'plume'|'cape'|'pelvis'|'skirtNear'|'skirtFar'|'nearThigh'|'farThigh'|'nearShin'|'farShin'|'nearFoot'|'farFoot'|'nearUpper'|'farUpper'|'nearFore'|'farFore'|'nearPad'|'farPad'|'weapon'|'nearHand'|'farHand'|'tassel';
+export type Bone={origin:Point;angle:number};
+export type Attachment={name:string;file:string;bone:BoneName;origin:Point;size:Point;flex?:'cape'|'plume'|'skirt'|'tassel';order:number;outline?:Point[]};
+export type OfficerRigPack={format:'sango2-officer-rig-candidate';version:1;identity:string;status:'candidate';attachments:Attachment[]};
+export type RigTriangles={file:string;vertices:number[];indices:number[]};
+export type OfficerPose={bones:Record<BoneName,Bone>;joints:Record<string,Point>;gripError:readonly [number,number];footError:readonly [number,number];clip:OfficerClip;phase:number;released:boolean};
+const add=(a:Point,b:Point):Point=>[a[0]+b[0],a[1]+b[1]],sub=(a:Point,b:Point):Point=>[a[0]-b[0],a[1]-b[1]];
+const mul=(a:Point,s:number):Point=>[a[0]*s,a[1]*s],length=(a:Point)=>Math.hypot(...a),angle=(a:Point)=>Math.atan2(a[1],a[0]);
+const rot=(a:Point,r:number):Point=>[a[0]*Math.cos(r)-a[1]*Math.sin(r),a[0]*Math.sin(r)+a[1]*Math.cos(r)];
+const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x)),smooth=(x:number)=>{const t=clamp(x,0,1);return t*t*(3-2*t)};
+const rad=(a:number)=>a*Math.PI/180,TAU=Math.PI*2;
+const sideNames=['near','far'] as const;
+const legLengths=[270,250] as const,armLengths=[155,145] as const;
+export const OFFICER_RIG_DIMENSIONS=Object.freeze({height:1000,floor:1000,ankle:933,torso:285,head:155,thigh:270,shin:250,upper:155,fore:145,gripHalf:116,worldHeight:1.22125});
+const knownBones=new Set<BoneName>(['torso','head','plume','cape','pelvis','skirtNear','skirtFar','nearThigh','farThigh','nearShin','farShin','nearFoot','farFoot','nearUpper','farUpper','nearFore','farFore','nearPad','farPad','weapon','nearHand','farHand','tassel']);
+const point=(x:unknown):x is Point=>Array.isArray(x)&&x.length===2&&x.every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=4096);
+export function parseOfficerRigPack(raw:unknown):OfficerRigPack{
+ const r=raw as Partial<OfficerRigPack>|null;if(!r||r.format!=='sango2-officer-rig-candidate'||r.version!==1||r.status!=='candidate'||typeof r.identity!=='string'||!/^\d{1,6}$/.test(r.identity)||!Array.isArray(r.attachments)||r.attachments.length<15||r.attachments.length>64)throw Error('invalid candidate rig manifest');
+ const names=new Set<string>(),files=new Set<string>(),bones=new Set<BoneName>();
+ for(const a of r.attachments){
+  if(!a||typeof a.name!=='string'||!/^[a-zA-Z0-9_-]{1,40}$/.test(a.name)||names.has(a.name)||typeof a.file!=='string'||!/^parts\/[a-zA-Z0-9_-]{1,40}\.png$/.test(a.file)||files.has(a.file)||!knownBones.has(a.bone)||!point(a.origin)||!point(a.size)||a.size.some(n=>n<1||n>2048)||!Number.isInteger(a.order)||Math.abs(a.order)>1000||a.flex!==undefined&&!['cape','plume','skirt','tassel'].includes(a.flex))throw Error('invalid officer attachment');
+  if(a.outline!==undefined&&(!Array.isArray(a.outline)||a.outline.length<4||a.outline.length>2048||a.outline.some(p=>!point(p)||p[0]<0||p[1]<0||p[0]>a.size[0]||p[1]>a.size[1])))throw Error('invalid attachment silhouette');
+  names.add(a.name);files.add(a.file);bones.add(a.bone);
+ }
+ for(const b of ['torso','head','plume','cape','skirtNear','skirtFar','nearThigh','farThigh','nearShin','farShin','nearFoot','farFoot','nearUpper','farUpper','nearFore','farFore','weapon','nearHand','farHand','tassel'] as BoneName[])if(!bones.has(b))throw Error('missing rig bone '+b);
+ return r as OfficerRigPack;
+}
+/** Analytic two-bone IK, with constant lengths even when target is out of reach. */
+export function solveOfficerIK(root:Point,target:Point,a:number,b:number,bend:1|-1){
+ const delta=sub(target,root),raw=length(delta),d=clamp(raw,Math.abs(a-b)+.001,a+b-.001),u=raw>1e-8?mul(delta,1/raw):[1,0] as Point;
+ const p=(a*a+d*d-b*b)/(2*d),h=Math.sqrt(Math.max(0,a*a-p*p)),normal:Point=[-u[1],u[0]];
+ const joint=add(root,add(mul(u,p),mul(normal,bend*h))),end=add(root,mul(u,d));
+ return {root,joint,end,error:length(sub(end,target))};
+}
+const sole:Point[]=[[-35,35],[-30,55],[-15,62],[65,67],[105,62],[125,45]];
+const ankleHeight=(pitch:number)=>1000-Math.max(...sole.map(p=>rot(p,pitch)[1]));
+function walkFoot(phase:number,run:boolean):{x:number;y:number;pitch:number}{
+ const p=((phase%1)+1)%1,stance=run?.42:.62,range=run?590:390,lift=run?198:115;
+ if(p<stance){const u=p/stance,pitch=rad(-13*(1-smooth(u/.2))+24*smooth((u-.72)/.28));return {x:range*(.5-u),y:ankleHeight(pitch),pitch};}
+ const u=(p-stance)/(1-stance),s=smooth(u);
+ const pitch=rad(24*(1-smooth(u/.38))-13*smooth((u-.64)/.36));return {x:range*(s-.5),y:ankleHeight(pitch)-lift*Math.sin(Math.PI*u),pitch};
+}
+function projectedWeapon(desired:Point,theta:number,shoulders:readonly Point[]){
+ const half=OFFICER_RIG_DIMENSIONS.gripHalf,offsets:Point[]=[rot([-half-15,0],theta),rot([half-15,0],theta)];
+ // Project the common rigid weapon centre into the intersection of both arms' reach disks.
+ let center=desired;
+ for(let i=0;i<32;i++)for(let j=0;j<2;j++){const base=sub(shoulders[j],offsets[j]),d=sub(center,base),l=length(d),max=armLengths[0]+armLengths[1]-5;if(l>max)center=add(base,mul(d,max/l));}
+ return {center,offsets};
+}
+export function sampleOfficerPose(clip:OfficerClip,phase:number):OfficerPose{
+ const t=clamp(Number.isFinite(phase)?phase:0,0,1),cycle=clip==='walk'||clip==='run',run=clip==='run';
+ const wave=Math.sin(t*TAU),wind=clip==='attack'?Math.sin(Math.PI*smooth(t/.42))*(1-smooth((t-.30)/.18)):0;
+ const thrust=clip==='attack'?smooth((t-.23)/.22)*(1-smooth((t-.62)/.38)):0;
+ const hit=clip==='hit'?Math.sin(Math.PI*t):0;
+ const fall=clip==='down'?smooth((t-.08)/.92):0;
+ const release=clip==='down'?smooth((t-.38)/.38):0;
+ const forward=cycle?(run?42:18):thrust*105-wind*46-hit*35;
+ const rootX=forward+(cycle?wave*8:0),lean=rad((cycle?(run?14:5):0)+thrust*17-wind*8-hit*12);
+ let rootY=455+(cycle?(run?11:5)*Math.cos(t*TAU*2):2.5*(1-Math.cos(t*TAU)))+thrust*21+hit*11;
+ const feet=sideNames.map((_,i)=>{
+  if(cycle){const f=walkFoot(t+i*.5,run);return {x:f.x+(i===0?-24:24),y:f.y,pitch:f.pitch};}
+  const side=i===0?-1:1;return {x:side*(145-fall*68)+(i===1?thrust*145:0),y:ankleHeight(0)-(i===1?Math.sin(Math.PI*thrust)*22:0),pitch:0};
+ });
+ // Lower hips only as required by measured limb reach; never stretch the thigh or shin.
+ for(let i=0;i<2;i++){const hx=rootX+(i===0?-38:38),dx=feet[i].x-hx,max=legLengths[0]+legLengths[1]-4;rootY=Math.max(rootY,feet[i].y-Math.sqrt(Math.max(0,max*max-dx*dx)));}
+ const pelvis:Point=[rootX,rootY],torsoAngle=-Math.PI/2+lean,neck=add(pelvis,rot([285,0],torsoAngle)),headAngle=-Math.PI/2+lean*.28;
+ const joints:Record<string,Point>={pelvis,neck,head: add(neck,rot([155,0],headAngle))};
+ const bones={} as Record<BoneName,Bone>;
+ const set=(name:BoneName,origin:Point,a:number)=>{bones[name]={origin,angle:a};};
+ set('pelvis',pelvis,Math.PI/2+lean*.25);set('torso',pelvis,torsoAngle);
+ const capeAnchor:Point=[260,-55],capeHinge=add(pelvis,rot(capeAnchor,torsoAngle)),capeAngle=torsoAngle-rad(run?3:cycle?11:clip==='attack'?8:23);
+ set('cape',sub(capeHinge,rot(capeAnchor,capeAngle)),capeAngle);set('head',neck,headAngle);set('plume',neck,headAngle);
+ const footErrors:number[]=[];
+ for(let i=0;i<2;i++){const s=sideNames[i],hip=add(pelvis,[i===0?-38:38,0]),f=feet[i],ik=solveOfficerIK(hip,[f.x,f.y],...legLengths,-1);joints[s+'Hip']=hip;joints[s+'Knee']=ik.joint;joints[s+'Ankle']=ik.end;set((s+'Thigh') as BoneName,hip,angle(sub(ik.joint,hip)));set((s+'Shin') as BoneName,ik.joint,angle(sub(ik.end,ik.joint)));set((s+'Foot') as BoneName,ik.end,f.pitch);footErrors.push(ik.error);}
+ set('skirtNear',pelvis,Math.PI/2+lean*.2+(bones.nearThigh.angle-Math.PI/2)*.24);
+ set('skirtFar',pelvis,Math.PI/2+lean*.2+(bones.farThigh.angle-Math.PI/2)*.22);
+ const shoulders:Point[]=[add(neck,rot([-94,45],lean)),add(neck,rot([78,49],lean))];
+ const theta=rad(-19+wind*(-12)+thrust*14+hit*(-12)+(cycle?wave*2.6:wave*.65));
+ const desired=add(pelvis,[62+thrust*202-wind*100+(cycle?(run?28:8):0),-44-thrust*64-wind*24]);
+ const held=projectedWeapon(desired,theta,shoulders);
+ set('weapon',held.center,theta);const gripErrors:number[]=[];
+ for(let i=0;i<2;i++){const s=sideNames[i],sh=shoulders[i],heldWrist=add(held.center,held.offsets[i]),relaxed=add(pelvis,[i===0?-112:155,i===0?-15:-90]),w=add(mul(heldWrist,1-release),mul(relaxed,release)),ik=solveOfficerIK(sh,w,...armLengths,1);
+  const upper=angle(sub(ik.joint,sh)),fore=angle(sub(ik.end,ik.joint)),handAngle=theta+(fore-theta)*release,grip=add(ik.end,rot([15,0],handAngle));
+  joints[s+'Shoulder']=sh;joints[s+'Elbow']=ik.joint;joints[s+'Wrist']=ik.end;joints[s+'Grip']=grip;
+  set((s+'Upper') as BoneName,sh,upper);set((s+'Fore') as BoneName,ik.joint,fore);set((s+'Pad') as BoneName,sh,upper*.35+Math.PI/2*.65);set((s+'Hand') as BoneName,grip,handAngle);gripErrors.push(release>0?0:length(sub(grip,add(held.center,rot([i===0?-116:116,0],theta)))));}
+ set('tassel',add(held.center,rot([410,0],theta)),Math.PI/2+rad(cycle?wave*10:wave*3)+thrust*.33);
+ // Diagnostic knockdown: a rigid skeleton fall, not a warped full character image.
+ // Art-specific ground-contact and weapon-release choreography are future approval gates.
+ if(fall>0){const a=rad(88)*fall,pivot=pelvis;for(const b of Object.values(bones)){b.origin=add(pivot,rot(sub(b.origin,pivot),a));b.angle+=a;}for(const [k,p] of Object.entries(joints))joints[k]=add(pivot,rot(sub(p,pivot),a));
+  const bottom=Math.max(...Object.values(joints).map(p=>p[1]),bones.nearFoot.origin[1]+57,bones.farFoot.origin[1]+57);const dy=(1000-bottom)*fall;for(const b of Object.values(bones))b.origin=add(b.origin,[0,dy]);for(const [k,p] of Object.entries(joints))joints[k]=add(p,[0,dy]);
+  // Fabric hangs independently rather than standing vertically with the falling body.
+  const c=bones.cape,hinge=add(c.origin,rot(capeAnchor,c.angle)),settle=smooth((t-.38)/.55);c.angle-=a*settle;c.origin=sub(hinge,rot(capeAnchor,c.angle));
+  // The spear releases from the hands and settles on the ground as a rigid prop.
+  if(release>0){const w=bones.weapon,land=release;w.origin=add(mul(w.origin,1-land),mul([170,949],land));w.angle+=(0-w.angle)*land;
+   const tassel=bones.tassel;tassel.origin=add(w.origin,rot([410,0],w.angle));tassel.angle=Math.PI/2*(1-land)+rad(166)*land;}
+ }
+ return {bones,joints,gripError:[gripErrors[0],gripErrors[1]],footError:[footErrors[0],footErrors[1]],clip,phase:t,released:release>0};
+}
+/** Transform a real local attachment point through the solved bone and cloth skin. */
+function attachmentPoint(a:Attachment,pose:OfficerPose,x:number,y:number):Point{
+ const b=pose.bones[a.bone];let p:Point=[a.origin[0]+x,a.origin[1]+y];
+ if(a.flex){
+  const intensity=a.flex==='cape'?6:a.flex==='plume'?4:a.flex==='tassel'?9:3;
+  const anchor:Point=a.flex==='cape'?[260,-55]:a.flex==='plume'?[160,0]:[0,0];
+  const weight=clamp(length(sub(p,anchor))/(a.flex==='cape'?500:a.flex==='plume'?210:220),0,1);
+  const amount=rad(intensity)*Math.sin(pose.phase*TAU+weight*1.7)*weight*weight*(pose.clip==='run'?1.7:1);
+  p=add(anchor,rot(sub(p,anchor),amount));
+ }
+ let world=add(b.origin,rot(p,b.angle));
+ if(pose.clip==='down'&&a.flex){
+  const settle=smooth((pose.phase-.4)/.6);
+  if(a.flex==='cape'){const hinge=add(b.origin,rot([260,-55],b.angle));world=[world[0],hinge[1]+(world[1]-hinge[1])*(1-.62*settle)];}
+  if(a.flex==='tassel'&&pose.released)world=[world[0],Math.min(999,world[1])];
+ }
+ return world;
+}
+/** Use measured alpha outlines for contact correction on the actual asset, not the
+ * corners of transparent rectangles. The released weapon is grounded separately. */
+export function groundOfficerPose(pack:OfficerRigPack,pose:OfficerPose):OfficerPose{
+ const p:OfficerPose={...pose,bones:Object.fromEntries(Object.entries(pose.bones).map(([k,b])=>[k,{origin:[...b.origin] as Point,angle:b.angle}])) as Record<BoneName,Bone>,joints:{...pose.joints}};
+ if(p.clip!=='down')return p;
+ const weapon=new Set<BoneName>(['weapon','tassel']);
+ const lowest=(group:boolean)=>{
+  let bottom=-Infinity;
+  for(const a of pack.attachments){if((p.released&&weapon.has(a.bone))!==group)continue;
+   const points=a.outline??[[0,0],[a.size[0],0],[0,a.size[1]],[a.size[0],a.size[1]]];
+   for(const [x,y] of points)bottom=Math.max(bottom,attachmentPoint(a,p,x,y)[1]);
+  }return bottom;
+ };
+ const bodyBottom=lowest(false),settle=smooth((p.phase-.5)/.5),bodyDy=Math.min(0,1000-bodyBottom)+Math.max(0,1000-bodyBottom)*settle;
+ if(Number.isFinite(bodyDy)){for(const [k,b] of Object.entries(p.bones))if(!p.released||!weapon.has(k as BoneName))b.origin=add(b.origin,[0,bodyDy]);for(const [k,q] of Object.entries(p.joints))p.joints[k]=add(q,[0,bodyDy]);}
+ if(p.released){const w=lowest(true),dy=Math.min(0,1000-w)+Math.max(0,1000-w)*settle;if(Number.isFinite(dy))for(const k of weapon)p.bones[k].origin=add(p.bones[k].origin,[0,dy]);}
+ return p;
+}
+export function officerContactBottom(pack:OfficerRigPack,p:OfficerPose){
+ return Math.max(...pack.attachments.flatMap(a=>(a.outline??[[0,0],[a.size[0],0],[0,a.size[1]],[a.size[0],a.size[1]]]).map(([x,y])=>attachmentPoint(a,p,x,y)[1])));
+}
+/** Mesh coordinates are dynamically solved from attachments, with local UVs.
+ * Rigid armour/weapon remain rigid; fabric uses subdivided continuous bends. */
+export function officerGeometry(pack:OfficerRigPack,pose:OfficerPose,lod=1):RigTriangles[]{
+ const result:RigTriangles[]=[];
+ const attachments=[...pack.attachments].sort((a,b)=>a.order-b.order);
+ // Near/far legs are separate layers. Preserve their identity and anatomically consistent depth.
+ for(const a of attachments){
+  const [w,h]=a.size,nx=a.flex?Math.max(2,Math.ceil(w/(lod===1?64:120))):1,ny=a.flex?Math.max(2,Math.ceil(h/(lod===1?64:120))):1,vertices:number[]=[],indices:number[]=[];
+  for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){const u=x/nx,v=y/ny,world=attachmentPoint(a,pose,u*w,v*h);vertices.push(world[0],world[1],u,v);}
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*(nx+1)+x;indices.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1);}
+  result.push({file:a.file,vertices,indices});
+ }
+ return result;
+}
