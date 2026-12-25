@@ -5,7 +5,8 @@ export function troopRigIdentity(e:RenderEntity):TroopRigIdentity|null{
  if(e.kind!=='soldier'||e.visible===false)return null;
  if((e.side===0||e.side===1)&&e.forceMask===1&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'sabre-2':'sabre-1';
  if((e.side===0||e.side===1)&&e.forceMask===2&&e.troopClass===2)return 'spear-2';
+ if((e.side===0||e.side===1)&&e.forceMask===4&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'glaive-2':'glaive-1';
  return null;
 }
-export function troopRigStyle(id:TroopRigIdentity):OfficerWeaponStyle{return id==='spear-2'?'spear-shield':id==='sabre-2'?'sabre-shield':'sabre';}
-export const troopRigWorldHeight=(id:TroopRigIdentity)=>id.endsWith('-2')?1.015:.977;
+export function troopRigStyle(id:TroopRigIdentity):OfficerWeaponStyle{return id.startsWith('glaive')?'glaive-infantry':id==='spear-2'?'spear-shield':id==='sabre-2'?'sabre-shield':'sabre';}
+export const troopRigWorldHeight=(id:TroopRigIdentity)=>id.startsWith('glaive')?(id.endsWith('-2')?1.07:1.035):id.endsWith('-2')?1.015:.977;

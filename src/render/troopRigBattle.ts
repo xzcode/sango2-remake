@@ -42,11 +42,15 @@ async function load(id:TroopRigIdentity):Promise<Resource>{
  }
  return {pack,atlas,tiles};
 }
-export async function loadTroopRigs(){
- const settled=await Promise.allSettled(TROOP_RIG_IDENTITIES.map(id=>{
+export async function loadTroopRigs(entities:readonly RenderEntity[]=[]){
+ // Keep legacy preview availability stable, but do not allocate new production
+ // candidates which cannot occur in this battle. A later battle rebuild can
+ // request its own force identities.
+ const ids=TROOP_RIG_IDENTITIES.filter(id=>!id.startsWith('glaive')||entities.some(e=>troopRigIdentity(e)===id));
+ const settled=await Promise.allSettled(ids.map(id=>{
   let p=resources.get(id);if(!p){p=load(id).catch(e=>{resources.delete(id);throw e;});resources.set(id,p);}return p;
  }));
- return {resources:settled.flatMap(r=>r.status==='fulfilled'?[r.value]:[]),availability:Object.fromEntries(TROOP_RIG_IDENTITIES.map((id,i)=>[id,settled[i].status==='fulfilled'?'candidate':'unavailable']))};
+ return {resources:settled.flatMap(r=>r.status==='fulfilled'?[r.value]:[]),availability:Object.fromEntries(ids.map((id,i)=>[id,settled[i].status==='fulfilled'?'candidate':'unavailable']))};
 }
 type Actor={motion:TroopMotion;x:number;z:number;last:number;id:TroopRigIdentity};
 type Proxy={scales:[number,number,number];y:number;visible:boolean;pickable:boolean};
@@ -58,7 +62,7 @@ type Layer={resource:Resource;texture:DynamicTexture;materials:Map<string,Standa
 export class TroopRigBattle{
  private layers=new Map<TroopRigIdentity,Layer>();private actors=new Map<string,Actor>();
  private proxies=new Map<Mesh,Proxy>();private slots=new Map<string,Slot>();private failed=new Set<TroopRigIdentity>();private seen=new Set<Mesh>();
- private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private sortedInstances=0;private updatedInstances=0;private evictions=0;private peakSlots=0;private lastGC=0;private culled=0;private readonly palette=new TransitionPalette();private counts:Record<TroopRigIdentity,number>={'sabre-1':0,'sabre-2':0,'spear-2':0};
+ private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private sortedInstances=0;private updatedInstances=0;private evictions=0;private peakSlots=0;private lastGC=0;private culled=0;private readonly palette=new TransitionPalette();private counts=Object.fromEntries(TROOP_RIG_IDENTITIES.map(id=>[id,0])) as Record<TroopRigIdentity,number>;
  constructor(private scene:Scene,items:Resource[]){
   for(const resource of items){
    const id=resource.pack.identity,texture=new DynamicTexture('troop-'+id+'-atlas',{width:1024,height:1024},scene,false);
@@ -67,7 +71,7 @@ export class TroopRigBattle{
   }
  }
  eligible(e:RenderEntity){const id=troopRigIdentity(e);return id!==null&&this.layers.has(id)&&!this.failed.has(id);}
- begin(now:number){this.now=now;this.seen.clear();this.count=this.draws=this.vertices=this.uploads=this.creates=this.sortedInstances=this.updatedInstances=this.culled=0;this.counts['sabre-1']=this.counts['sabre-2']=this.counts['spear-2']=0;this.matrices.begin(this.scene.activeCamera);
+ begin(now:number){this.now=now;this.seen.clear();this.count=this.draws=this.vertices=this.uploads=this.creates=this.sortedInstances=this.updatedInstances=this.culled=0;for(const id of TROOP_RIG_IDENTITIES)this.counts[id]=0;this.matrices.begin(this.scene.activeCamera);
   const c=this.scene.activeCamera,pixels=c?.mode===Camera.ORTHOGRAPHIC_CAMERA?this.scene.getEngine().getRenderHeight()/Math.max(1,(c.orthoTop??14)-(c.orthoBottom??-14)):100;
   this.lod=pixels>=42?1:2;this.palette.begin(this.lod===1);for(const s of this.slots.values())s.entries.length=0;
  }

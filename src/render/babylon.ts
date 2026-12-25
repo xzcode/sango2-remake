@@ -165,7 +165,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private queueTroopRig(scene:Scene){
     if(!this.troopPreview||!this.preset().side||!this.engine.getCaps().instancedArrays)return;
     const epoch=this.troopEpoch;this.canvas.dataset.troopRig='loading';
-    void import('./troopRigBattle.ts').then(async m=>{const r=await m.loadTroopRigs();if(this.disposed||this.scene!==scene||this.troopEpoch!==epoch)return;
+    void import('./troopRigBattle.ts').then(async m=>{const r=await m.loadTroopRigs(this.snapshot?.entities??[]);if(this.disposed||this.scene!==scene||this.troopEpoch!==epoch)return;
       this.canvas.dataset.troopRigAvailability=JSON.stringify(r.availability);
       if(r.resources.length){this.troopRig=new m.TroopRigBattle(scene,r.resources);this.canvas.dataset.troopRig='candidate';}else this.canvas.dataset.troopRig='unavailable';
     }).catch(()=>{if(this.scene===scene&&this.troopEpoch===epoch)this.canvas.dataset.troopRig='unavailable';});
