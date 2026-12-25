@@ -62,7 +62,7 @@ export class CombatFxBatch{
   for(const cue of group.cues){
    if(cue.kind==='miss'){this.totalMisses++;continue;}
    const actor=cue.actor,t=cue.target;
-   if(cue.kind==='attack'&&(!actor||cue.weapon==='other'||cue.weapon==='chain'))continue;
+   if(cue.kind==='attack'&&(!actor||cue.weapon==='other'||cue.weapon==='chain'||cue.weapon==='fist'))continue;
    const kind:Kind=cue.kind==='attack'?(cue.weapon==='knife'?'knife':cue.weapon==='bow'?'arrow':cue.weapon==='blade'?'blade':'spear'):cue.kind==='skill-hit'?'skill':'hit';
    const motif=kind==='skill'?skillImpactMotif(cue):null,visual:Visual=motif?'skill-'+motif as Visual:kind as Visual;
    const isAttack=cue.kind==='attack',facing:1|-1=actor&&actor.x>t.x?-1:1;

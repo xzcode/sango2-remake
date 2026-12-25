@@ -16,7 +16,7 @@ const status=(message:string)=>{$('sample-status').textContent=message;};
 const params=new URLSearchParams(location.search);
 for(const key of ['spearRig','spearBatch','spriteBatch','officerRig','enemyRig','troopRig','battleFx'])if(!params.has(key))params.set(key,'1');
 history.replaceState(null,'',location.pathname+'?'+params);
-const force=(key:string,def:1|2|4|8|16|32):1|2|4|8|16|32=>params.get(key)==='1'?1:params.get(key)==='2'?2:params.get(key)==='4'?4:params.get(key)==='8'?8:params.get(key)==='16'?16:params.get(key)==='32'?32:def;
+const force=(key:string,def:1|2|4|8|16|32|64):1|2|4|8|16|32|64=>params.get(key)==='1'?1:params.get(key)==='2'?2:params.get(key)==='4'?4:params.get(key)==='8'?8:params.get(key)==='16'?16:params.get(key)==='32'?32:params.get(key)==='64'?64:def;
 const forces=[force('sampleFriendly',2),force('sampleEnemy',1)] as const;
 let fixture=makeOfficerBattle(30,true,true,forces),snapshot:RenderSnapshot|null=null;
 let loaded=false,generation=0;

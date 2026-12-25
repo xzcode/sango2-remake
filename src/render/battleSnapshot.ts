@@ -14,7 +14,7 @@ export function battleSnapshot(w:CampaignWorld,s:ScenarioSource):RenderSnapshot{
  const combatCues:CombatVisualCue[]=battleCombatCues(b).map(c=>{
   const actor=c.actor;
   if(c.kind==='attack'&&actor)attacks.set(actor.id,c.id);
-  const weapon:CombatVisualCue['weapon']=!actor?'other':actor.kind==='general'?officials[actor.side].key==='199'?'blade':officials[actor.side].key==='310'?'spear':'other':[1,4].includes(b.sides[actor.side].force)?'blade':b.sides[actor.side].force===2?'spear':b.sides[actor.side].force===8?'bow':b.sides[actor.side].force===16?'chain':b.sides[actor.side].force===32?'knife':'other';
+  const weapon:CombatVisualCue['weapon']=!actor?'other':actor.kind==='general'?officials[actor.side].key==='199'?'blade':officials[actor.side].key==='310'?'spear':'other':[1,4].includes(b.sides[actor.side].force)?'blade':b.sides[actor.side].force===2?'spear':b.sides[actor.side].force===8?'bow':b.sides[actor.side].force===16?'chain':b.sides[actor.side].force===32?'knife':b.sides[actor.side].force===64?'fist':'other';
   return {...c,actor:actor?visualPoint(actor):undefined,target:visualPoint(c.target),weapon};
  });
  const effects:RenderEffect[]=b.skills.tasks.map(t=>{

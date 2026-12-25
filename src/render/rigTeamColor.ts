@@ -6,7 +6,7 @@ type Tile={x:number;y:number;w:number;h:number};
 /** Original candidate textures are untouched. The opposite-side variant
  * colors selected cloth regions once, at atlas creation; not whole-body tint.
  * Head/skin, weapon, shoe, exposed metal and alpha are preserved. */
-const CLOTH=new Set(['clothBack','clothFront','skirtNear','skirtFar','nearUpper_v12','farUpper_v12','spear_tassel','near-skirt','far-skirt','near-upper','far-upper','near-thigh','far-thigh','shield','plume','tassel','knife-belt']);
+const CLOTH=new Set(['clothBack','clothFront','skirtNear','skirtFar','nearUpper_v12','farUpper_v12','spear_tassel','near-skirt','far-skirt','near-upper','far-upper','near-thigh','far-thigh','shield','plume','tassel','knife-belt','sash']);
 export function teamClothFile(file:string){return CLOTH.has(file.replace(/^parts\//,'').replace(/\.png$/,''));}
 export function recolorTeamCloth(data:Uint8ClampedArray,side:RigSide){
  let changed=0;

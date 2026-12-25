@@ -8,7 +8,7 @@ const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-5,JSON.stringify([a,b
 test('glaive infantry explicitly matches the original mask 4 in both factions and tiers',()=>{
  const e={id:'g',kind:'soldier',name:'g',x:0,z:0,side:0,forceMask:4,troopClass:1,visible:true} as const;
  assert.equal(troopRigIdentity(e),'glaive-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'glaive-2');
- assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),'knife-1');assert.equal(troopRigIdentity({...e,forceMask:64}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
+ assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),'knife-1');assert.equal(troopRigIdentity({...e,forceMask:64}),'fist-1');assert.equal(troopRigIdentity({...e,forceMask:128}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
  assert.equal(troopRigStyle('glaive-2'),'glaive-infantry');assert.ok(troopRigWorldHeight('glaive-2')>troopRigWorldHeight('glaive-1'));
 });
 test('heavy infantry uses its own overhead sweep with constant limb lengths and two rigid grips',()=>{
@@ -146,4 +146,37 @@ test('knife pack swaps hand silhouettes without changing topology; flight stays 
  const start={x:2,z:1},end={x:2.56,z:1};
  assert.equal(knifeFeedbackPoint(start,end,0).x,start.x);assert.equal(knifeFeedbackPoint(start,end,1).x,end.x);
  assert.ok(knifeFeedbackPoint(start,end,.5).x<end.x);
+});
+
+import {fistRigGeometry} from '../src/render/fistRigGeometry.ts';
+test('unarmed infantry has independent arm targets without a weapon attachment',()=>{
+ const e={id:'fist',kind:'soldier',name:'fist',x:0,z:0,side:0,forceMask:64,troopClass:1,visible:true} as const;
+ assert.equal(troopRigIdentity(e),'fist-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'fist-2');
+ for(const clip of OFFICER_CLIPS)for(let i=0;i<=100;i++){
+  const p=sampleOfficerPose(clip,i/100,'fist');
+  for(const s of ['near','far']){
+   near(distance(p.joints[s+'Shoulder'],p.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+   near(distance(p.joints[s+'Elbow'],p.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+   near(distance(p.joints[s+'Hip'],p.joints[s+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+   near(distance(p.joints[s+'Knee'],p.joints[s+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+  }
+ }
+ const a=sampleOfficerPose('idle',0,'fist'),b=sampleOfficerPose('attack',.45,'fist'),mid=blendOfficerPose(a,b,.5);
+ assert.notDeepEqual(a.joints.nearGrip,b.joints.nearGrip);
+ assert.ok(distance(a.joints.nearGrip,b.joints.nearGrip)>40);
+ near(distance(mid.joints.nearShoulder,mid.joints.nearElbow),OFFICER_RIG_DIMENSIONS.upper);
+ near(distance(mid.joints.farElbow,mid.joints.farWrist),OFFICER_RIG_DIMENSIONS.fore);
+ assert.equal(mid.weaponStyle,'fist');
+});
+test('unarmed pack rejects weapon art and switches to relaxed hands on down pose',()=>{
+ const names=['head','torso','skirtNear','skirtFar','nearThigh','farThigh','nearShin','farShin','nearFoot','farFoot','nearUpper','farUpper','nearFore','farFore','nearHand','farHand'];
+ const parts:Attachment[]=names.map((name,order)=>({name:name==='nearHand'?'near-hand':name==='farHand'?'far-hand':name,file:'parts/'+name+'.png',bone:name as Attachment['bone'],origin:[0,-5],size:[50,10],order}));
+ for(const side of ['near','far'] as const)parts.push({name:side+'-open-hand',bone:side==='near'?'nearHand':'farHand',file:'parts/'+side+'-open-hand.png',origin:[0,-10],size:[70,30],order:40});
+ const pack:TroopRigPack={format:'sango2-troop-rig-candidate',version:1,identity:'fist-1',status:'candidate',attachments:parts};
+ parseTroopRigPack(pack);assert.throws(()=>parseTroopRigPack({...pack,identity:'fist-2'}));
+ assert.throws(()=>parseTroopRigPack({...pack,attachments:[...parts,{name:'weapon',bone:'weapon',file:'parts/weapon.png',origin:[0,0],size:[50,10],order:45}]}));
+ const a=fistRigGeometry(pack,sampleOfficerPose('idle',0,'fist')),b=fistRigGeometry(pack,sampleOfficerPose('down',1,'fist'));
+ assert.equal(a.relaxed,false);assert.equal(b.relaxed,true);assert.equal(a.chunks.length,b.chunks.length);assert.ok(b.contactBottom<=1000.1);
+ const hand=(g:typeof a)=>g.chunks.find(c=>c.file==='parts/near-open-hand.png')!;
+ assert.equal(hand(a).vertices[0],hand(a).vertices[4]);assert.notDeepEqual(hand(b).vertices,hand(a).vertices);
 });

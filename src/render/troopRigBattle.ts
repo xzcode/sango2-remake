@@ -1,3 +1,4 @@
+import {fistRigGeometry} from './fistRigGeometry.ts';
 import {sampleKnifeControlPose,blendKnifeControlPose} from './knifeRigPose.ts';
 import {knifeRigGeometry} from './knifeRigGeometry.ts';
 import {sampleChainControlPose,blendChainControlPose} from './chainRigPose.ts';
@@ -52,7 +53,7 @@ export async function loadTroopRigs(entities:readonly RenderEntity[]=[]){
  // Keep legacy preview availability stable, but do not allocate new production
  // candidates which cannot occur in this battle. A later battle rebuild can
  // request its own force identities.
- const ids=TROOP_RIG_IDENTITIES.filter(id=>(!id.startsWith('glaive')&&!id.startsWith('bow')&&!id.startsWith('chain')&&!id.startsWith('knife'))||entities.some(e=>troopRigIdentity(e)===id));
+ const ids=TROOP_RIG_IDENTITIES.filter(id=>(!id.startsWith('glaive')&&!id.startsWith('bow')&&!id.startsWith('chain')&&!id.startsWith('knife')&&!id.startsWith('fist'))||entities.some(e=>troopRigIdentity(e)===id));
  const settled=await Promise.allSettled(ids.map(id=>{
   let p=resources.get(id);if(!p){p=load(id).catch(e=>{resources.delete(id);throw e;});resources.set(id,p);}return p;
  }));
@@ -101,7 +102,10 @@ export class TroopRigBattle{
   let slot=this.slots.get(key);if(slot)return slot;
   const layer=this.layers.get(id)!,pack=layer.resource.pack,t=bin/bins,style=troopRigStyle(id);
   let chunks;
-  if(id.startsWith('knife')){
+  if(id.startsWith('fist')){
+   const target=sampleOfficerPose(clip,t,'fist'),pose=from?blendOfficerPose(sampleOfficerPose(from.clip,from.bin/from.bins,'fist'),target,from.mix/from.levels):target;
+   chunks=fistRigGeometry(pack,pose,this.lod).chunks;
+  }else if(id.startsWith('knife')){
    const target=sampleKnifeControlPose(clip,t),control=from?blendKnifeControlPose(sampleKnifeControlPose(from.clip,from.bin/from.bins),target,from.mix/from.levels):target;
    chunks=knifeRigGeometry(pack,control,this.lod).chunks;
   }else if(id.startsWith('chain')){
