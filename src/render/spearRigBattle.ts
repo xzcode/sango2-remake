@@ -8,6 +8,7 @@ import {Material} from '@babylonjs/core/Materials/material';
 import {Color3} from '@babylonjs/core/Maths/math.color';
 import {Camera} from '@babylonjs/core/Cameras/camera';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import {gradeRigAtlas,type RigGrade} from './rigLighting.ts';
 import {BillboardMatrices,ThinBatchWriter} from './thinBatchWriter.ts';
 import type {Geometry} from '@babylonjs/core/Meshes/geometry';
 import type {RenderEntity} from './contracts.ts';
@@ -65,6 +66,7 @@ export class SpearRigBattle {
  private states=new Map<string,ActorState>();
  private original=new Map<Mesh,Original>();
  private material:StandardMaterial;
+ private grade:RigGrade;
  private atlas:DynamicTexture;
  private stamp=0;private lastGC=0;private count=0;private updates=0;private failed=false;
  private activeSlots=new Set<string>();
@@ -78,11 +80,11 @@ export class SpearRigBattle {
  constructor(private scene:Scene,private rig:RigResource,enableBatch=true){
   this.batched=enableBatch&&!!scene.getEngine().getCaps().instancedArrays;
   this.atlas=new DynamicTexture('spear-v15-shared-atlas',{width:rig.atlas.width,height:rig.atlas.height},scene,false);
-  const c=this.atlas.getContext() as unknown as CanvasRenderingContext2D;c.drawImage(rig.atlas,0,0);this.atlas.hasAlpha=true;this.atlas.update();
+  const c=this.atlas.getContext() as unknown as CanvasRenderingContext2D;c.drawImage(rig.atlas,0,0);this.grade=gradeRigAtlas(c,'spear-1');this.atlas.hasAlpha=true;this.atlas.update();
   this.material=this.makeMaterial('spear-v15-skeletal',1);
  }
  private makeMaterial(name:string,alpha:number){
-  const m=new StandardMaterial(name,this.scene);m.diffuseTexture=this.atlas;m.emissiveTexture=this.atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.White();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.disableDepthWrite=true;m.alpha=alpha;return m;
+  const m=new StandardMaterial(name,this.scene);m.diffuseTexture=this.atlas;m.emissiveTexture=this.atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.disableDepthWrite=true;m.alpha=alpha;return m;
  }
  begin(now:number){
   const camera=this.scene.activeCamera;
@@ -93,7 +95,7 @@ export class SpearRigBattle {
   this.matrices.begin(camera??null);this.matrixUploads=0;this.boundsRefreshes=0;
   for(const slot of this.slots.values())slot.entries.length=0;
  }
- get diagnostics(){return {status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,boundsRefreshes:this.boundsRefreshes}}
+ get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,boundsRefreshes:this.boundsRefreshes}}
  private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;}this.original.delete(mesh)}
  private stop(){this.failed=true;for(const slot of this.slots.values())slot.template.setEnabled(false);for(const mesh of this.original.keys())this.restore(mesh)}
  detach(id:string,meshes:Mesh[]){this.states.delete(id);for(const mesh of meshes)this.restore(mesh)}

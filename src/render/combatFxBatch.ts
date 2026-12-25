@@ -5,16 +5,18 @@ import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {Material} from '@babylonjs/core/Materials/material';
 import {Color3} from '@babylonjs/core/Maths/math.color';
+import {FxClock} from './fxClock.ts';
 import type {CombatVisualCue} from './contracts.ts';
 
 type Kind='blade'|'spear'|'hit'|'skill';
-type Particle={mesh:Mesh;kind:Kind;born:number;duration:number;x:number;y:number;z:number;size:number;facing:1|-1};
+type Particle={mesh:Mesh;kind:Kind;born:number;duration:number;x:number;y:number;z:number;size:number;facing:1|-1;clock:FxClock};
 export const COMBAT_FX_LIMIT=40;
 const duration:Record<Kind,number>={blade:180,spear:165,hit:240,skill:320};
 /** Bounded, short-lived visual cues. This does not simulate damage or collision. */
 export class CombatFxBatch{
  private materials=new Map<Kind,StandardMaterial>();private textures:DynamicTexture[]=[];
- private particles:Particle[]=[];private spawned=0;private dropped=0;private totalMisses=0;
+ private particles:Particle[]=[];private spawned=0;private dropped=0;private totalMisses=0;private completed=0;private timeouts=0;private evicted=0;
+ private presented:Record<Kind,number>={blade:0,spear:0,hit:0,skill:0};
  private counts:Record<Kind,number>={blade:0,spear:0,hit:0,skill:0};
  constructor(private scene:Scene){}
  private material(kind:Kind){
@@ -48,23 +50,24 @@ export class CombatFxBatch{
    let particle=this.particles.find(p=>!p.mesh.isEnabled());
    if(!particle&&this.particles.length<COMBAT_FX_LIMIT){
     const mesh=MeshBuilder.CreatePlane('combat-feedback-particle',{size:1},this.scene);mesh.isPickable=false;mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;mesh.alphaIndex=100;mesh.setEnabled(false);
-    particle={mesh,kind,born:now,duration:duration[kind],x:0,y:0,z:0,size:1,facing};this.particles.push(particle);
+    particle={mesh,kind,born:now,duration:duration[kind],x:0,y:0,z:0,size:1,facing,clock:new FxClock()};
+    const p=particle;mesh.onAfterRenderObservable.add(()=>{if(!p.clock.draws)this.presented[p.kind]++;p.clock.draw(performance.now());});this.particles.push(particle);
    }
    // Never evict a confirmed hit in favour of a decorative slash.
-   if(!particle&&kind!=='blade'&&kind!=='spear')particle=this.particles.find(p=>p.kind==='blade'||p.kind==='spear');
+   if(!particle&&kind!=='blade'&&kind!=='spear'){particle=this.particles.find(p=>(p.kind==='blade'||p.kind==='spear')&&p.clock.draws>0);if(particle)this.evicted++;}
    if(!particle){this.dropped++;continue;}
    const x=isAttack?(actor!.x*.34+t.x*.66):t.x,z=isAttack?(actor!.z*.34+t.z*.66):t.z;
-   Object.assign(particle,{kind,born:now,duration:duration[kind],x,y:t.kind==='general'?.73:.56,z,size:isAttack?(actor!.kind==='general'?1.3:.86):kind==='skill'?.95:t.kind==='general'?.8:.58,facing});
-   particle.mesh.material=this.material(kind);particle.mesh.position.set(x,particle.y,z-.035);particle.mesh.scaling.set(particle.size*facing,particle.size,1);particle.mesh.visibility=1;particle.mesh.setEnabled(true);this.spawned++;this.counts[kind]++;
+   Object.assign(particle,{kind,born:now,duration:duration[kind],x,y:t.kind==='general'?.73:.56,z,size:isAttack?(actor!.kind==='general'?1.3:.86):kind==='skill'?1.6:t.kind==='general'?1.12:.86,facing});
+   particle.clock.reset(now);particle.mesh.material=this.material(kind);particle.mesh.position.set(x,particle.y,z-.22);particle.mesh.scaling.set(particle.size*facing,particle.size,1);particle.mesh.visibility=1;particle.mesh.setEnabled(true);this.spawned++;this.counts[kind]++;
   }
  }
  update(now:number){
-  for(const p of this.particles){if(!p.mesh.isEnabled())continue;const t=(now-p.born)/p.duration;if(t>=1){p.mesh.setEnabled(false);continue;}
-   const u=Math.max(0,t),s=p.size*(.82+.5*u);
+  for(const p of this.particles){if(!p.mesh.isEnabled())continue;const clock=p.clock.advance(now,p.duration);if(clock.done){p.mesh.setEnabled(false);if(clock.timedOut)this.timeouts++;else this.completed++;continue;}
+   const u=clock.progress,s=p.size*(.9+.45*u);
    p.mesh.visibility=Math.min(1,(1-u)*1.45);p.mesh.scaling.set(s*p.facing,s,1);
    p.mesh.position.y=p.y+.12*u;
   }
  }
- get diagnostics(){return {pool:this.particles.length,active:this.particles.filter(p=>p.mesh.isEnabled()).length,spawned:this.spawned,dropped:this.dropped,misses:this.totalMisses,kinds:{...this.counts},textures:this.textures.length};}
+ get diagnostics(){return {pool:this.particles.length,active:this.particles.filter(p=>p.mesh.isEnabled()).length,spawned:this.spawned,dropped:this.dropped,misses:this.totalMisses,kinds:{...this.counts},presented:{...this.presented},completed:this.completed,timeouts:this.timeouts,evicted:this.evicted,textures:this.textures.length};}
  dispose(){for(const p of this.particles)p.mesh.dispose(false,false);for(const m of this.materials.values())m.dispose(false,false);for(const t of this.textures)t.dispose();this.particles=[];this.materials.clear();this.textures=[];}
 }

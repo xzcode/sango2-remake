@@ -11,7 +11,7 @@ const q=id=>document.getElementById(id);
 const r=new BabylonSceneRenderer(q('game-canvas'),id=>{window.selected=id;r.selectEntity(id)}),hud=mountSceneHud(q('hud')),app=q('app'),panel=document.querySelector('aside'),bar=mountBattleQuickbar(document.querySelector('.scene-column'),app,panel,()=>{});
 let fixture,snapshot;
 function render(s){snapshot=s;r.setSnapshot(s);hud.render({...s.hud,title:'野战 · 合成战役',subtitle:'真实战斗领域逻辑 · 非历史剧本'});return s;}
-function populate(n){fixture=makeOfficerBattle(n);window.selected=null;return render(fixture.snapshot());}
+function populate(n,withSkill=false){fixture=makeOfficerBattle(n,withSkill);window.selected=null;return render(fixture.snapshot());}
 function order(group,action){return render(fixture.order(group,action));}
 function step(n=1){return render(fixture.step(n));}
 function seek(action,max=300,identity='310'){
@@ -26,6 +26,6 @@ q('battle-run').onclick=()=>step();
 for(const b of document.querySelectorAll('#battle-orders button'))b.onclick=()=>{order(q('battle-group').selectedIndex===0?'all-soldiers':0,b.dataset.order);for(const a of document.querySelectorAll('#battle-orders button'))a.classList.toggle('active-order',a===b)};
 q('battle-settle').onclick=()=>{};bar.setActive(true);q('menu').onclick=()=>bar.openDetails();
 q('count').onchange=()=>populate(+q('count').value);q('view').onchange=()=>r.setBattleCameraView(q('view').value);q('zoom-in').onclick=()=>r.zoom(1.4);q('zoom-out').onclick=()=>r.zoom(1/1.4);q('reset-view').onclick=()=>r.resetView();
-window.h={r,bar,populate,order,step,seek,loadAssetPack,get snapshot(){return snapshot},get domain(){return {tick:fixture.tick,valid:fixture.valid,result:fixture.result}},diagnosticPose(patch,identity='310'){const s={...snapshot,revision:snapshot.revision+1,entities:snapshot.entities.map(e=>e.officer?.key===identity?{...e,...patch}:e)};return render(s);}};
+window.h={r,bar,populate,order,step,seek,loadAssetPack,cast(){return render(fixture.cast())},get learned(){return fixture.learned},get casts(){return fixture.casts},get snapshot(){return snapshot},get domain(){return {tick:fixture.tick,valid:fixture.valid,result:fixture.result}},diagnosticPose(patch,identity='310'){const s={...snapshot,revision:snapshot.revision+1,entities:snapshot.entities.map(e=>e.officer?.key===identity?{...e,...patch}:e)};return render(s);}};
 populate(30);
 </script></body></html>

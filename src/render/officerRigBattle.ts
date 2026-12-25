@@ -7,6 +7,7 @@ import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {Material} from '@babylonjs/core/Materials/material';
 import {Color3} from '@babylonjs/core/Maths/math.color';
 import {parseOfficerRigPack,officerGeometry,groundOfficerPose,OFFICER_RIG_DIMENSIONS,officerWeaponStyle,type OfficerRigPack,type OfficerPose} from './officerRigCore.ts';
+import {gradeRigAtlas,type RigGrade} from './rigLighting.ts';
 import {OfficerMotion,officerClipFor} from './officerMotion.ts';
 import type {RenderEntity} from './contracts.ts';
 
@@ -46,11 +47,11 @@ export function loadOfficerRig(identity:'310'|'199'='310'){
  * one mutable mesh per supported officer; never a second simulation. */
 class OfficerRigLayer{
  private actors=new Map<string,Actor>();private failed=new Set<string>();
- private texture:DynamicTexture;private material:StandardMaterial;
+ private texture:DynamicTexture;private material:StandardMaterial;private grade:RigGrade;
  private updates=0;private vertices=0;
  constructor(private scene:Scene,private resource:Resource){
   this.texture=new DynamicTexture('officer-'+resource.pack.identity+'-shared-atlas',{width:2048,height:2048},scene,false);
-  this.texture.getContext().drawImage(resource.atlas,0,0);this.texture.hasAlpha=true;this.texture.update();
+  const ctx=this.texture.getContext() as unknown as CanvasRenderingContext2D;ctx.drawImage(resource.atlas,0,0);this.grade=gradeRigAtlas(ctx,resource.pack.identity==='199'?'199':'310');this.texture.hasAlpha=true;this.texture.update();
   this.material=new StandardMaterial('officer-'+resource.pack.identity+'-rig-material',scene);
   const m=this.material;m.diffuseTexture=this.texture;m.emissiveTexture=this.texture;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();
   m.disableLighting=true;m.specularColor=Color3.Black();m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;
@@ -93,7 +94,7 @@ class OfficerRigLayer{
   }catch(error){this.failed.add(e.id);this.detach(e.id,e.action!=='dead');console.warn('Officer rig fallback',error);return false;}
  }
  detach(id:string,pickable?:boolean){const a=this.actors.get(id);if(!a)return;a.mesh.dispose(false,false);for(const m of a.fallback){if(!m.isDisposed()){m.isVisible=true;m.isPickable=(pickable??a.pickable)&&m.isEnabled();}}this.actors.delete(id);}
- get diagnostics(){return {status:'candidate',actors:this.actors.size,failed:this.failed.size,meshUpdates:this.updates,updatedVertices:this.vertices,atlasCount:1,clips:[...this.actors].map(([id,a])=>({id,identity:this.resource.pack.identity,...a.motion.diagnostics}))};}
+ get diagnostics(){return {grade:this.grade,status:'candidate',actors:this.actors.size,failed:this.failed.size,meshUpdates:this.updates,updatedVertices:this.vertices,atlasCount:1,clips:[...this.actors].map(([id,a])=>({id,identity:this.resource.pack.identity,...a.motion.diagnostics}))};}
  dispose(){for(const id of this.actors.keys())this.detach(id);this.material.dispose(false,false);this.texture.dispose();}
 }
 
@@ -107,6 +108,6 @@ export class OfficerRigBattle{
   let applied=false;for(const l of this.layers){if(l.eligible(e))applied=l.apply(e,fallback,x,z,facing,now)||applied;else l.detach(e.id);}return applied;
  }
  detach(id:string){for(const l of this.layers)l.detach(id);}
- get diagnostics(){const x=this.layers.map(l=>l.diagnostics);return {status:'candidate',actors:x.reduce((n,v)=>n+v.actors,0),failed:x.reduce((n,v)=>n+v.failed,0),meshUpdates:x.reduce((n,v)=>n+v.meshUpdates,0),updatedVertices:x.reduce((n,v)=>n+v.updatedVertices,0),atlasCount:this.layers.length,clips:x.flatMap(v=>v.clips)};}
+ get diagnostics(){const x=this.layers.map(l=>l.diagnostics);return {status:'candidate',actors:x.reduce((n,v)=>n+v.actors,0),failed:x.reduce((n,v)=>n+v.failed,0),meshUpdates:x.reduce((n,v)=>n+v.meshUpdates,0),updatedVertices:x.reduce((n,v)=>n+v.updatedVertices,0),atlasCount:this.layers.length,grades:x.map(v=>v.grade),clips:x.flatMap(v=>v.clips)};}
  dispose(){for(const l of this.layers)l.dispose();}
 }

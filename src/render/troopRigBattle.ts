@@ -12,6 +12,8 @@ import {troopRigIdentity,troopRigStyle,troopRigWorldHeight} from './troopRigProf
 import {officerClipFor} from './officerMotion.ts';
 import {artHash} from './visualProfiles.ts';
 import {TroopMotion,type TroopPoseSpec} from './troopMotion.ts';
+import {TransitionPalette,transitionKey} from './transitionPalette.ts';
+import {gradeRigAtlas,type RigGrade} from './rigLighting.ts';
 import type {RenderEntity} from './contracts.ts';
 
 type Tile={x:number;y:number;w:number;h:number};
@@ -46,25 +48,25 @@ export async function loadTroopRigs(){
 type Actor={motion:TroopMotion;x:number;z:number;last:number;id:TroopRigIdentity};
 type Proxy={scales:[number,number,number];y:number;visible:boolean;pickable:boolean};
 type Slot={mesh:Mesh;writer:ThinBatchWriter;entries:BatchEntry[];last:number;vertices:number};
-type Layer={resource:Resource;texture:DynamicTexture;materials:Map<string,StandardMaterial>};
+type Layer={resource:Resource;texture:DynamicTexture;materials:Map<string,StandardMaterial>;grade:RigGrade};
 
 /** Candidate troop rigs use phase-shared *skeletal* meshes, not sprite frames.
  * A bounded LOD pose grid keeps hundreds of units from making unique meshes. */
 export class TroopRigBattle{
  private layers=new Map<TroopRigIdentity,Layer>();private actors=new Map<string,Actor>();
  private proxies=new Map<Mesh,Proxy>();private slots=new Map<string,Slot>();private failed=new Set<TroopRigIdentity>();private seen=new Set<Mesh>();
- private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private blended=0;private transitionKeys=new Set<string>();private transitionFallbacks=0;
+ private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private readonly palette=new TransitionPalette();
  constructor(private scene:Scene,items:Resource[]){
   for(const resource of items){
    const id=resource.pack.identity,texture=new DynamicTexture('troop-'+id+'-atlas',{width:1024,height:1024},scene,false);
-   texture.getContext().drawImage(resource.atlas,0,0);texture.hasAlpha=true;texture.update();
-   this.layers.set(id,{resource,texture,materials:new Map()});
+   const ctx=texture.getContext() as unknown as CanvasRenderingContext2D;ctx.drawImage(resource.atlas,0,0);const grade=gradeRigAtlas(ctx,id);texture.hasAlpha=true;texture.update();
+   this.layers.set(id,{resource,texture,materials:new Map(),grade});
   }
  }
  eligible(e:RenderEntity){const id=troopRigIdentity(e);return id!==null&&this.layers.has(id)&&!this.failed.has(id);}
- begin(now:number){this.now=now;this.seen.clear();this.count=this.draws=this.vertices=this.uploads=this.creates=this.blended=this.transitionFallbacks=0;this.transitionKeys.clear();this.matrices.begin(this.scene.activeCamera);
+ begin(now:number){this.now=now;this.seen.clear();this.count=this.draws=this.vertices=this.uploads=this.creates=0;this.matrices.begin(this.scene.activeCamera);
   const c=this.scene.activeCamera,pixels=c?.mode===Camera.ORTHOGRAPHIC_CAMERA?this.scene.getEngine().getRenderHeight()/Math.max(1,(c.orthoTop??14)-(c.orthoBottom??-14)):100;
-  this.lod=pixels>=42?1:2;for(const s of this.slots.values())s.entries.length=0;
+  this.lod=pixels>=42?1:2;this.palette.begin(this.lod===1);for(const s of this.slots.values())s.entries.length=0;
  }
  private material(layer:Layer,clip:OfficerClip){
   const key=clip==='down'?'down':clip==='hit'?'hit':'normal';
@@ -73,12 +75,7 @@ export class TroopRigBattle{
  private restore(m:Mesh){const o=this.proxies.get(m);if(!o)return;if(!m.isDisposed()){m.scaling.set(...o.scales);m.position.y=o.y;m.isVisible=o.visible;m.isPickable=o.pickable&&m.isEnabled();}this.proxies.delete(m);}
  detach(id:string,meshes:Mesh[]){this.actors.delete(id);for(const m of meshes)this.restore(m);}
  private slot(id:TroopRigIdentity,spec:TroopPoseSpec,facing:1|-1){
-  const {clip,bin,bins}=spec,baseKey=[id,clip,bin,bins,facing,this.lod].join(':');
-  let from=spec.from,key=baseKey;
-  if(from){const k=baseKey+':blend:'+ [from.clip,from.bin,from.bins,from.mix,from.levels].join(':');
-   if(this.transitionKeys.has(k)||this.transitionKeys.size<(this.lod===2?12:24)){this.transitionKeys.add(k);this.blended++;key=k;}
-   else{from=undefined;this.transitionFallbacks++;}
-  }
+  const chosen=this.palette.choose(id,spec,facing),{clip,bin,bins,from}=chosen,key=transitionKey(id,chosen,facing,this.lod);
   let slot=this.slots.get(key);if(slot)return slot;
   const layer=this.layers.get(id)!,pack=layer.resource.pack,t=bin/bins,style=troopRigStyle(id);
   const target=sampleOfficerPose(clip,t,style);
@@ -123,6 +120,6 @@ export class TroopRigBattle{
   // On a failed batch, restore every affected proxy immediately.
   if(this.failed.size)for(const s of this.slots.values())if(s.entries.some(e=>{const a=this.actors.get(e.id);return a&&this.failed.has(a.id);})) {s.writer.clear();for(const e of s.entries)this.restore(e.proxy);}
  }
- get diagnostics(){return {status:'candidate',actors:this.count,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,meshCreates:this.creates,blendedActors:this.blended,transitionBatches:this.transitionKeys.size,transitionFallbacks:this.transitionFallbacks,cachedSlots:this.slots.size,atlasCount:this.layers.size,failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,[...this.actors.values()].filter(a=>a.id===id&&this.now-a.last<100).length]))};}
+ get diagnostics(){return {status:'candidate',actors:this.count,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,meshCreates:this.creates,blendedActors:this.palette.diagnostics.actors,transitionBatches:this.palette.diagnostics.batches,transitionFallbacks:0,transitionCoalesced:this.palette.diagnostics.coalesced,transitionBudgetOverflow:this.palette.diagnostics.budgetOverflow,grades:[...this.layers.values()].map(l=>l.grade),cachedSlots:this.slots.size,atlasCount:this.layers.size,failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,[...this.actors.values()].filter(a=>a.id===id&&this.now-a.last<100).length]))};}
  dispose(){for(const m of this.proxies.keys())this.restore(m);for(const s of this.slots.values())s.mesh.dispose(false,false);this.slots.clear();this.actors.clear();for(const l of this.layers.values()){for(const m of l.materials.values())m.dispose(false,false);l.texture.dispose();}this.layers.clear();}
 }
