@@ -88,3 +88,17 @@ test('learned synthetic skill produces actual skill-hit trace after payment and 
  for(let i=0;i<20&&!hit;i++){const s=f.step();hit=s.combatCues?.find(c=>c.kind==='skill-hit');assert.ok(f.valid);}
  assert.ok(hit);assert.equal(hit.target.kind,'general');assert.ok((hit.damage??0)>0);assert.equal(f.snapshot().hud!.sides![1].hp,hp-hit.damage!);assert.deepEqual(f.restoredSnapshot().combatCues,[]);
 });
+
+import {skillImpactMotif} from '../src/render/skillImpactArt.ts';
+test('skill-hit cues retain the real skill sequence and family through a damage task',()=>{
+ const f=makeOfficerBattle(30,true,true);const initial=f.snapshot();f.cast();
+ let cue:CombatVisualCue|undefined;for(let i=0;i<12&&!cue;i++)cue=f.step().combatCues?.find(c=>c.kind==='skill-hit');
+ assert.ok(cue);assert.equal(cue.skill?.sequence,42);assert.equal(cue.skill?.family,16);assert.equal(skillImpactMotif(cue),'lightning');assert.equal(f.snapshot().hud!.sides![1].hp,initial.hud!.sides![1].hp-cue.damage!);
+});
+test('playable synthetic battle commits an actual settlement once and retains the resulting resources',()=>{
+ for(const count of [30,200] as const){
+  const f=makeOfficerBattle(count,true,true);f.cast();f.step(6);f.order('all','withdraw');f.step(10);
+  assert.equal(f.result?.reason,'withdrawal');const before=f.snapshot(),receipt=f.settle();assert.equal(f.world.battle,null);assert.equal(receipt.resolution,'road-cleared');
+  assert.equal(receipt.round[0].mp,before.hud!.sides![0].mp);assert.equal(receipt.round[1].hp,before.hud!.sides![1].hp);assert.equal(f.world.settlement.receipts.length,1);assert.throws(()=>f.settle());
+ }
+});

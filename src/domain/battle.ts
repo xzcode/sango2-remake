@@ -1,7 +1,7 @@
 import {CombatTrace} from './combatTrace.ts';
 import {requireRunning} from './chronicle.ts';
 import {sideTactics,openingTactics,tacticalOrder,tacticalBlocked,tacticalHitAdjustment,tacticalDamage} from './tactics.ts';
-import {newSkills,battleRandom,queueMagic,advanceSkillTasks,advanceTraps,advanceHazards,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState} from './skills.ts';
+import {newSkills,battleRandom,queueMagic,advanceSkillTasks,advanceTraps,advanceHazards,advanceRecovery,upgradeSkillState,interruptSkills,maybeNpcMagic,applyWiseEffect,validateSkills,type SkillState,type SkillImpact} from './skills.ts';
 import type {ContentCatalog} from './general.ts';
 import type {CampaignWorld,CampaignGeneral,ScenarioSource} from './campaign.ts';
 import {inspectEncounter} from './strategy.ts';
@@ -184,13 +184,13 @@ function step(b:BattleState,autonomous=false,trace?:CombatTrace){
  b.tick++;trace?.begin(b.tick);
  if(b.tick===1)openingTactics(b);
  advanceRecovery(b);
- const hurt=(target:Unit,amount:number)=>{
+ const hurt=(target:Unit,amount:number,impact?:SkillImpact)=>{
   if(!target.alive||amount<=0)return;
   const occupied=new Map(b.units.filter(u=>u.alive).map(u=>[pos(u.x,u.y),u]));
-  if(target.kind==='soldier'){kill(b,target,occupied);trace?.emit(b,'skill-hit',target,undefined,undefined,true);return}
+  if(target.kind==='soldier'){kill(b,target,occupied);trace?.emit(b,'skill-hit',target,undefined,undefined,true,impact);return}
   const s=b.sides[target.side],before=s.hp;s.hp=Math.max(0,s.hp-tacticalDamage(b,target,amount));target.action='pain';
   if(s.hp===0)kill(b,target,occupied);
-  trace?.emit(b,'skill-hit',target,undefined,before-s.hp,!target.alive);
+  trace?.emit(b,'skill-hit',target,undefined,before-s.hp,!target.alive,impact);
  };
  advanceSkillTasks(b,hurt);
  if(b.result)return;

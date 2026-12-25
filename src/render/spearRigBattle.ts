@@ -1,3 +1,4 @@
+import {rigDepthMaterial} from './rigDepth.ts';
 import {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -84,7 +85,7 @@ export class SpearRigBattle {
   this.material=this.makeMaterial('spear-v15-skeletal',1);
  }
  private makeMaterial(name:string,alpha:number){
-  const m=new StandardMaterial(name,this.scene);m.diffuseTexture=this.atlas;m.emissiveTexture=this.atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.disableDepthWrite=true;m.alpha=alpha;return m;
+  const m=new StandardMaterial(name,this.scene);m.diffuseTexture=this.atlas;m.emissiveTexture=this.atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.disableDepthWrite=true;m.alpha=alpha;rigDepthMaterial(m,alpha===1);return m;
  }
  begin(now:number){
   const camera=this.scene.activeCamera;

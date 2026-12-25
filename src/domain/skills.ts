@@ -131,7 +131,8 @@ export function interruptSkills(b:BattleState){
  for(const cast of b.skills.casts)if(cast.status==='active')finish(b,cast,'interrupted');
  b.skills.tasks=[];
 }
-type Hurt=(target:Unit,amount:number)=>void;
+export type SkillImpact=Readonly<{sequence:number;family:number}>;
+type Hurt=(target:Unit,amount:number,impact?:SkillImpact)=>void;
 function affectedDamage(b:BattleState,target:Unit,amount:number,hurt:Hurt){
  if(!target.alive)return 0;
  const hp=b.sides[target.side].hp;
@@ -157,7 +158,7 @@ export function advanceTraps(b:BattleState,hurt:Hurt){
   const e=b.skills.books[t.side].magic.find(e=>e.sequence===cast.sequence)!;
   // Contacts consume charges even when a general is not damaged (zero source ATTACK).
   t.occupantId=u.id;t.remaining--;
-  affectedDamage(b,u,u.kind==='soldier'?1:e.attack,hurt);
+  affectedDamage(b,u,u.kind==='soldier'?1:e.attack,(target,amount)=>hurt(target,amount,{sequence:e.sequence,family:e.family}));
  }
  b.skills.traps=b.skills.traps.filter(t=>t.remaining>0);
  if(b.result)interruptSkills(b);
@@ -172,7 +173,7 @@ export function advanceHazards(b:BattleState,hurt:Hurt){
   const damage=pulseDamage(e,p.pulses,h.remaining);
   for(const u of b.units.filter(u=>u.alive&&u.side!==h.side&&(p.target==='lane'?Math.abs(u.x-h.x)<=1:within(u,h.x,h.y,p.radius)))){
    if(b.result)break;
-   cast.hazardHits=(cast.hazardHits??0)+affectedDamage(b,u,u.kind==='soldier'?1:damage,hurt);
+   cast.hazardHits=(cast.hazardHits??0)+affectedDamage(b,u,u.kind==='soldier'?1:damage,(target,amount)=>hurt(target,amount,{sequence:e.sequence,family:e.family}));
   }
   h.remaining--;h.nextTick+=6;
  }
@@ -214,7 +215,7 @@ function aimLane(b:BattleState,cast:CastRecord,entry:MagicEntry,remaining:number
  const offsets=[0,-2,2,-4];
  return Math.min(13,Math.max(0,target.y+(p.target==='general'?0:offsets[p.pulses-remaining]??0)));
 }
-export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)=>void){
+export function advanceSkillTasks(b:BattleState,hurt:Hurt){
  if(b.result){interruptSkills(b);return}
  const st=b.skills;
  // Queue roots and effects have independent lifetimes. Newly enqueued tasks are visited next pump.
@@ -222,6 +223,7 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
   if(b.result)break;
   const cast=st.casts.find(c=>c.serial===task.serial)!;
   const entry=st.books[cast.side].magic.find(e=>e.sequence===cast.sequence)!;
+  const impact:Hurt=(target,amount)=>hurt(target,amount,{sequence:entry.sequence,family:entry.family});
   const remove=()=>{st.tasks=st.tasks.filter(t=>t.id!==task.id)};
   if(numericWait(task))continue;
   if(task.role==='root'){
@@ -255,8 +257,8 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
     for(const u of hits){
      if(b.result)break;
      if(u.kind==='soldier'){
-      if(profile.target!=='general')cast.affected+=affectedDamage(b,u,1,hurt);
-     }else if(!task.majorHit){task.majorHit=true;cast.affected+=affectedDamage(b,u,damage,hurt)}
+      if(profile.target!=='general')cast.affected+=affectedDamage(b,u,1,impact);
+     }else if(!task.majorHit){task.majorHit=true;cast.affected+=affectedDamage(b,u,damage,impact)}
     }
     if(to===0||to===70){
      task.remaining--;
@@ -277,14 +279,14 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
     task.x=Math.min(70,Math.max(0,target.x+dx));task.y=Math.min(13,Math.max(0,target.y+dy));
     const amount=pulseDamage(entry,profile.pulses,task.remaining);
     for(const u of b.units.filter(u=>u.alive&&u.side===enemy&&within(u,task.x,task.y,profile.radius))){
-     if(b.result)break;cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:amount,hurt);
+     if(b.result)break;cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:amount,impact);
     }
     task.remaining--;task.delay=2;
    }else if(profile.kind==='duel'){
     const target=major(b,enemy);
     if(!target){remove();continue}
     task.x=target.x;task.y=target.y;
-    cast.affected+=affectedDamage(b,target,pulseDamage(entry,profile.pulses,task.remaining),hurt);
+    cast.affected+=affectedDamage(b,target,pulseDamage(entry,profile.pulses,task.remaining),impact);
     task.remaining--;task.delay=1;
    }else if(profile.kind==='burst'){
     const target=burstTargets(b,enemy,task.x,task.y,profile.target==='general');
@@ -293,7 +295,7 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
     const damage=pulseDamage(entry,profile.pulses,task.remaining);
     for(const u of b.units.filter(u=>u.alive&&u.side===enemy&&within(u,task.x,task.y,profile.radius))){
      if(b.result)break;
-     cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:damage,hurt);
+     cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:damage,impact);
     }
     task.remaining--;task.delay=2;
    }else if(profile.kind==='combo'){
@@ -304,15 +306,15 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
     if(task.remaining===3){
      const center=burstTargets(b,enemy,task.x,task.y,false)??target;
      task.x=center.x;task.y=center.y;
-     for(const u of alive(b,enemy).filter(u=>within(u,task.x,task.y,profile.radius)))cast.affected+=affectedDamage(b,u,1,hurt);
+     for(const u of alive(b,enemy).filter(u=>within(u,task.x,task.y,profile.radius)))cast.affected+=affectedDamage(b,u,1,impact);
     }else if(task.remaining===2){
      task.x=target.x;task.y=target.y;
-     for(const u of alive(b,enemy).filter(u=>Math.abs(u.y-target.y)<=1))cast.affected+=affectedDamage(b,u,1,hurt);
-     cast.affected+=affectedDamage(b,target,Math.trunc(entry.attack/3),hurt);
+     for(const u of alive(b,enemy).filter(u=>Math.abs(u.y-target.y)<=1))cast.affected+=affectedDamage(b,u,1,impact);
+     cast.affected+=affectedDamage(b,target,Math.trunc(entry.attack/3),impact);
     }else{
      task.x=target.x;task.y=target.y;
-     if(entry.sequence===44){const amount=Math.min(50,b.sides[enemy].mp);b.sides[enemy].mp-=amount;cast.drain={tick:b.tick,amount};cast.affected+=amount;}else for(const u of alive(b,enemy).filter(u=>within(u,target.x,target.y,profile.radius)))cast.affected+=affectedDamage(b,u,1,hurt);
-     cast.affected+=affectedDamage(b,target,entry.attack-Math.trunc(entry.attack/3),hurt);
+     if(entry.sequence===44){const amount=Math.min(50,b.sides[enemy].mp);b.sides[enemy].mp-=amount;cast.drain={tick:b.tick,amount};cast.affected+=amount;}else for(const u of alive(b,enemy).filter(u=>within(u,target.x,target.y,profile.radius)))cast.affected+=affectedDamage(b,u,1,impact);
+     cast.affected+=affectedDamage(b,target,entry.attack-Math.trunc(entry.attack/3),impact);
     }
     task.remaining--;task.delay=3;
    }else if(profile.kind==='sweep'){
@@ -320,14 +322,14 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
     task.x=to;
     // Half-open interval avoids repeated damage when a target stays at a segment boundary.
     const hits=b.units.filter(u=>u.alive&&u.side===enemy&&Math.abs(u.y-task.y)<=profile.radius&&(cast.side===0?u.x>from&&u.x<=to:u.x<from&&u.x>=to));
-    for(const u of hits){if(b.result)break;cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:entry.attack,hurt)}
+    for(const u of hits){if(b.result)break;cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:entry.attack,impact)}
     if(to===0||to===70)task.remaining=0;else task.remaining--;
    }else{
     const targets=alive(b,enemy),target=profile.target==='general'?major(b,enemy):targets.sort((a,c)=>Math.abs(a.x-task.x)+Math.abs(a.y-task.y)-Math.abs(c.x-task.x)-Math.abs(c.y-task.y)||a.slot-c.slot)[0];
     if(!target){remove();continue}
     task.x=target.x;task.y=target.y;
     const targetsInArea=b.units.filter(u=>u.alive&&u.side===enemy&&within(u,task.x,task.y,profile.radius)&&(u.kind==='soldier'||profile.target==='general'));
-    for(const u of targetsInArea){if(b.result)break;cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:entry.attack,hurt)}
+    for(const u of targetsInArea){if(b.result)break;cast.affected+=affectedDamage(b,u,u.kind==='soldier'?1:entry.attack,impact)}
     task.remaining--;task.delay=2;
    }
   }else if(entry.kind==='heal'){
@@ -345,7 +347,7 @@ export function advanceSkillTasks(b:BattleState,hurt:(target:Unit,amount:number)
    const target=major(b,enemy),from=task.x,to=Math.min(70,Math.max(0,from+(cast.side===0?4:-4)));
    task.x=to;
    if(target&&target.x>=Math.min(from,to)&&target.x<=Math.max(from,to)&&Math.abs(target.y-task.y)<=1){
-    const hp=b.sides[enemy].hp;hurt(target,entry.attack);cast.affected=hp-b.sides[enemy].hp;task.remaining=0;
+    const hp=b.sides[enemy].hp;impact(target,entry.attack);cast.affected=hp-b.sides[enemy].hp;task.remaining=0;
    }else if(to===0||to===70)task.remaining=0;
    else task.remaining--;
   }

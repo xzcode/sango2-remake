@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sango II · 可玩战斗样板</title></head>
+<body><div id="app" data-session="campaign" data-scene="battle">
+<header class="app-header"><div class="brand"><div class="brand-mark">Ⅱ</div><div><div class="brand-kicker">SANGO II / REMAKE</div><h1>野战演武</h1></div></div><div class="sample-header"><span id="sample-status" role="status">正在加载候选资源</span><button id="restart" disabled>重新布阵</button></div></header>
+<div class="layout"><section class="scene-column"><div id="hud"></div><div class="viewport-frame"><div class="toolbar"><div class="scene-name">赵云 · 张辽 / 合成战役</div><label>兵力<select id="count" disabled><option value="30">30</option><option value="200">200</option></select></label><label class="visually-hidden" for="view">视角</label><select id="view"><option value="side">经典侧视</option><option value="oblique">斜俯视</option><option value="top">垂直俯视</option></select><div class="camera-tools"><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-in" aria-label="放大">+</button><button id="reset-view">复位</button></div></div><div id="game"><canvas id="game-canvas"></canvas><div id="sample-loading" role="status">装载战场素材…</div></div></div></section><aside class="control-column" aria-label="详细指挥"></aside></div>
+<section class="sample-result" id="receipt" hidden aria-live="polite"><h2 id="receipt-title">战果已结算</h2><p id="receipt-summary"></p><div id="receipt-round"></div><button id="replay">重新演武</button></section>
+</div>
+<script type="module" src="./playable-battle-v20.ts"></script></body></html>

@@ -1,3 +1,4 @@
+import {rigDepthMaterial} from './rigDepth.ts';
 import type {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -47,7 +48,7 @@ export function loadOfficerRig(identity:'310'|'199'='310'){
  * one mutable mesh per supported officer; never a second simulation. */
 class OfficerRigLayer{
  private actors=new Map<string,Actor>();private failed=new Set<string>();
- private texture:DynamicTexture;private material:StandardMaterial;private grade:RigGrade;
+ private texture:DynamicTexture;private material:StandardMaterial;private faded:StandardMaterial;private grade:RigGrade;
  private updates=0;private vertices=0;
  constructor(private scene:Scene,private resource:Resource){
   this.texture=new DynamicTexture('officer-'+resource.pack.identity+'-shared-atlas',{width:2048,height:2048},scene,false);
@@ -55,6 +56,7 @@ class OfficerRigLayer{
   this.material=new StandardMaterial('officer-'+resource.pack.identity+'-rig-material',scene);
   const m=this.material;m.diffuseTexture=this.texture;m.emissiveTexture=this.texture;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();
   m.disableLighting=true;m.specularColor=Color3.Black();m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;
+  this.faded=m.clone(m.name+'-faded')!;rigDepthMaterial(this.faded,false);rigDepthMaterial(m,true);
  }
  eligible(e:RenderEntity){return e.kind==='general'&&e.officer?.key===this.resource.pack.identity&&!this.failed.has(e.id);}
  begin(){this.updates=0;this.vertices=0;}
@@ -88,14 +90,14 @@ class OfficerRigLayer{
    const d=a.motion.diagnostics,key=[d.clip,d.phase,d.facing,d.blending?Math.floor(now/16):0].join(':');
    if(key!==a.lastKey||!a.hasGeometry){this.geometry(a,groundOfficerPose(this.resource.pack,pose),facing);a.lastKey=key;}
    a.mesh.position.set(x,.035,z);a.pickable=e.action!=='dead';a.mesh.isPickable=a.pickable;a.mesh.setEnabled(true);
-   a.mesh.visibility=e.action==='dead'?.68:e.action==='pain'?.84:1;
+   a.mesh.visibility=e.action==='dead'?.68:e.action==='pain'?.84:1;a.mesh.material=a.mesh.visibility===1?this.material:this.faded;
    for(const m of fallback){m.isVisible=false;m.isPickable=false;}
    return true;
   }catch(error){this.failed.add(e.id);this.detach(e.id,e.action!=='dead');console.warn('Officer rig fallback',error);return false;}
  }
  detach(id:string,pickable?:boolean){const a=this.actors.get(id);if(!a)return;a.mesh.dispose(false,false);for(const m of a.fallback){if(!m.isDisposed()){m.isVisible=true;m.isPickable=(pickable??a.pickable)&&m.isEnabled();}}this.actors.delete(id);}
  get diagnostics(){return {grade:this.grade,status:'candidate',actors:this.actors.size,failed:this.failed.size,meshUpdates:this.updates,updatedVertices:this.vertices,atlasCount:1,clips:[...this.actors].map(([id,a])=>({id,identity:this.resource.pack.identity,...a.motion.diagnostics}))};}
- dispose(){for(const id of this.actors.keys())this.detach(id);this.material.dispose(false,false);this.texture.dispose();}
+ dispose(){for(const id of this.actors.keys())this.detach(id);this.material.dispose(false,false);this.faded.dispose(false,false);this.texture.dispose();}
 }
 
 

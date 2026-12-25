@@ -1,3 +1,4 @@
+import {rigDepthMaterial} from './rigDepth.ts';
 import type {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -70,7 +71,7 @@ export class TroopRigBattle{
  }
  private material(layer:Layer,clip:OfficerClip){
   const key=clip==='down'?'down':clip==='hit'?'hit':'normal';
-  let m=layer.materials.get(key);if(!m){m=new StandardMaterial('troop-'+layer.resource.pack.identity+'-'+key,this.scene);m.diffuseTexture=layer.texture;m.emissiveTexture=layer.texture;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.alpha=clip==='down'?.68:clip==='hit'?.84:1;layer.materials.set(key,m);}return m;
+  let m=layer.materials.get(key);if(!m){m=new StandardMaterial('troop-'+layer.resource.pack.identity+'-'+key,this.scene);m.diffuseTexture=layer.texture;m.emissiveTexture=layer.texture;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.alpha=clip==='down'?.68:clip==='hit'?.84:1;rigDepthMaterial(m,m.alpha===1);layer.materials.set(key,m);}return m;
  }
  private restore(m:Mesh){const o=this.proxies.get(m);if(!o)return;if(!m.isDisposed()){m.scaling.set(...o.scales);m.position.y=o.y;m.isVisible=o.visible;m.isPickable=o.pickable&&m.isEnabled();}this.proxies.delete(m);}
  detach(id:string,meshes:Mesh[]){this.actors.delete(id);for(const m of meshes)this.restore(m);}
