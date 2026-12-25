@@ -16,7 +16,7 @@ export class ContactShadowBatch{
  private texture:DynamicTexture;
  private matrices=new Float32Array(0);
  private previousCount=0;
- private count=0;
+ private count=0;private culled=0;
  private changed=false;
  private uploads=0;
  private failed=false;
@@ -32,9 +32,9 @@ export class ContactShadowBatch{
   this.mesh=MeshBuilder.CreateGround('battle-contact-shadows',{width:1,height:1},scene);
   this.mesh.material=m;this.mesh.isPickable=false;this.mesh.thinInstanceEnablePicking=false;this.mesh.alwaysSelectAsActiveMesh=true;this.mesh.alphaIndex=-100;this.mesh.setEnabled(false);
  }
- begin(){this.count=0;this.changed=false;this.uploads=0;}
- collect(p:ShadowFootprint|null){
-  if(this.failed||!p)return;
+ begin(){this.count=0;this.culled=0;this.changed=false;this.uploads=0;}
+ collect(p:ShadowFootprint|null,submit=true){
+  if(this.failed||!p)return;if(!submit){this.culled++;return;}
   const i=this.count++*16;
   if(i+16>this.matrices.length){
    const a=new Float32Array(Math.max(16*32,this.matrices.length*2,i+16));a.set(this.matrices);this.matrices=a;this.changed=true;
@@ -61,6 +61,6 @@ export class ContactShadowBatch{
    this.mesh.setEnabled(true);this.previousCount=this.count;
   }catch(e){this.failed=true;this.mesh.setEnabled(false);console.warn('Contact shadow unavailable',e);}
  }
- get diagnostics(){return {status:this.failed?'failed':'ready',actors:this.failed?0:this.count,drawBatches:!this.failed&&this.count>0?1:0,matrixUploads:this.uploads};}
+ get diagnostics(){return {status:this.failed?'failed':'ready',actors:this.failed?0:this.count,culled:this.culled,drawBatches:!this.failed&&this.count>0?1:0,matrixUploads:this.uploads};}
  dispose(){this.mesh.dispose(false,false);this.material.dispose(false,false);this.texture.dispose();}
 }

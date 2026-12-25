@@ -190,6 +190,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     void import('./spearRigBattle.ts').then(async m=>{const r=await m.loadSpearRig();if(this.disposed||this.scene!==scene||this.spearEpoch!==epoch)return;this.spearRig=new m.SpearRigBattle(scene,r,this.spearBatch);this.canvas.dataset.spearRig='ready';}).catch(e=>{if(this.scene===scene&&epoch===this.spearEpoch){console.warn('Spear rig unavailable',e);this.canvas.dataset.spearRig='unavailable'}});
   }
   private motion=new Map<string,Motion>();
+  private retiredActors=0;
   private spriteFrames=new Map<string,StandardMaterial>();
   private modelFrames=new Map<string,Mesh>();
   private skillMaterials=new Map<string,StandardMaterial>();
@@ -309,6 +310,16 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.disposed||mode===this.mode)return;
     this.clearTouch();this.mode=mode;this.viewKey='';this.zoomFactor=1;this.drag=null;this.rebuild();
   }
+  private retireMotion(id:string,m:Motion){
+    this.officerRig?.detach(id);this.troopRig?.detach(id,m.meshes);this.spearRig?.detach(id,m.meshes);
+    this.removeExternal(id);
+    for(const mesh of m.meshes){this.spriteBatch?.release(mesh);mesh.dispose(false,false);}
+    this.motion.delete(id);this.retiredActors++;
+  }
+  private feedbackPixelsPerUnit(){
+    const c=this.camera,h=this.canvas.clientHeight;
+    return c?.mode===Camera.ORTHOGRAPHIC_CAMERA&&this.preset().side&&h>0?h/Math.max(1,(c.orthoTop??14)-(c.orthoBottom??-14)):Infinity;
+  }
   setSnapshot(snapshot:RenderSnapshot){
     if(this.disposed)return;
     const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.sceneId,snapshot.terrain,snapshot.mapProjection,snapshot.scene==='battle'?[]:snapshot.entities.map(e=>e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
@@ -318,13 +329,14 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(next===this.key&&this.scene){
       for(const e of snapshot.entities){
         let m=this.motion.get(e.id);
+        if(snapshot.scene==='battle'&&e.visible===false){if(m)this.retireMotion(e.id,m);continue;}
         if(!m&&snapshot.scene==='battle'&&e.visible!==false){this.addMotionEntity(this.scene,e,this.mode==='full-3d',true);m=this.motion.get(e.id)}
         if(m){m.tx=e.x;m.tz=e.z;if(snapshot.scene==='battle')this.updateAction(m,e)}
       }
       if(snapshot.scene==='battle'){
         const present=new Set(snapshot.entities.map(e=>e.id));
-        for(const [id,m] of this.motion)if(!present.has(id)){this.officerRig?.detach(id);this.troopRig?.detach(id,m.meshes);this.spearRig?.detach(id,m.meshes);this.removeExternal(id);for(const mesh of m.meshes)mesh.dispose(false,false);this.motion.delete(id)}
-        this.syncEffects(snapshot.effects??[]);this.combatFx?.push(cues,performance.now());
+        for(const [id,m] of this.motion)if(!present.has(id))this.retireMotion(id,m);
+        this.syncEffects(snapshot.effects??[]);this.combatFx?.push(cues,performance.now(),this.feedbackPixelsPerUnit());
       }
       return;
     }
@@ -394,9 +406,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
       }
       const submit=m.entity.kind!=='soldier'||m.entity.id===this.selectedId||soldierInView(view,m.x,m.z);
       this.updatePose(m,now,submit);
-      this.contactShadows?.collect(contactShadowProfile(m.entity,m.x,m.z));
+      this.contactShadows?.collect(contactShadowProfile(m.entity,m.x,m.z),submit);
       if(this.spriteBatch&&!this.spearRig?.eligible(m.entity)&&!this.troopRig?.eligible(m.entity))for(const mesh of m.meshes)this.spriteBatch.collect(m.entity,mesh,now);
     }
+    this.canvas.dataset.battleActors=JSON.stringify({proxies:this.motion.size,retired:this.retiredActors});
     this.contactShadows?.end();if(this.contactShadows)this.canvas.dataset.contactShadowStats=JSON.stringify(this.contactShadows.diagnostics);
     this.spriteBatch?.end(now);if(this.spriteBatch)this.canvas.dataset.spriteBatchStats=JSON.stringify(this.spriteBatch.diagnostics);
     if(this.spearRig){this.spearRig.end(now);this.canvas.dataset.spearRigStats=JSON.stringify(this.spearRig.diagnostics)}
@@ -472,7 +485,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
     this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearCombatFx();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
-    this.canvas.dataset.ready='false';this.perf.reset();this.perfLast=this.perfPublish=0;delete this.canvas.dataset.battlePerf;
+    this.canvas.dataset.ready='false';this.retiredActors=0;delete this.canvas.dataset.battleActors;this.perf.reset();this.perfLast=this.perfPublish=0;delete this.canvas.dataset.battlePerf;
   }
   /** Independent world-space backdrop planes; no units, UI or source art baked into them. */
   private makeSideBackdrop(scene:Scene){
@@ -628,7 +641,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private rebuild(){
     if(this.disposed||!this.snapshot)return;
-    this.canvas.dataset.ready='false';this.perf.reset();this.perfLast=this.perfPublish=0;delete this.canvas.dataset.battlePerf;
+    this.canvas.dataset.ready='false';this.retiredActors=0;delete this.canvas.dataset.battleActors;this.perf.reset();this.perfLast=this.perfPublish=0;delete this.canvas.dataset.battlePerf;
     const identity=[this.snapshot.worldId,this.snapshot.scene,this.snapshot.sceneId??'',this.snapshot.terrain??'',this.mode,isBattleScene(this.snapshot.scene)?this.battleCameraView:'map'].join('/');
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
