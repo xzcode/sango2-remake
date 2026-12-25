@@ -1,3 +1,4 @@
+import {FrameDiagnostics} from './frameDiagnostics.ts';
 import {makeSideSiege,paintSiegeGround} from './sideSiege.ts';
 import {nearestTouchUnit,zoomAnchorPan,type ScreenUnit} from './battlePicking.ts';
 import {BattleQualityController,candidateEnabled,readBattleQuality,QUALITY_STORAGE_KEY,type BattleQuality} from './battleQuality.ts';
@@ -265,6 +266,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private readonly quality=new BattleQualityController(readBattleQuality(new URLSearchParams(location.search),(()=>{try{return localStorage.getItem(QUALITY_STORAGE_KEY)}catch{return null}})()));
   private readonly touchDevice=()=>window.matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
   private qualityStamp=0;
+  private readonly perfEnabled=new URLSearchParams(location.search).get('battlePerf')==='1';
+  private readonly perf=new FrameDiagnostics();private perfLast=0;private perfPublish=0;
   setBattleQuality(value:BattleQuality){
     this.quality.configure(value,isBattleScene(this.snapshot?.scene),this.touchDevice());
     this.resize();this.publishQuality();
@@ -290,7 +293,15 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const host=canvas.parentElement??canvas;host.addEventListener('wheel',this.wheel,{passive:false});host.addEventListener('contextmenu',this.context);
     host.addEventListener('pointerdown',this.touchDown,{capture:true,passive:false});host.addEventListener('pointermove',this.touchMove,{capture:true,passive:false});host.addEventListener('pointerup',this.touchUp,{capture:true,passive:false});host.addEventListener('pointercancel',this.touchUp,{capture:true,passive:false});host.addEventListener('lostpointercapture',this.touchUp,true);
     host.addEventListener('pointerdown',this.down);host.addEventListener('pointermove',this.move);host.addEventListener('pointerup',this.up);host.addEventListener('pointercancel',this.up);
-    this.engine.runRenderLoop(()=>{if(this.scene){this.updateSideBackdrop();this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);const ready=this.scene.isReady();if(ready)this.canvas.dataset.ready='true';this.updateQuality(performance.now(),ready)}});
+    this.engine.runRenderLoop(()=>{if(this.scene){
+      const measure=this.perfEnabled&&isBattleScene(this.snapshot?.scene)&&!document.hidden,t0=measure?performance.now():0;
+      this.updateSideBackdrop();this.animateArmies();this.updateSelection();this.animateEffects();const t1=measure?performance.now():0;
+      this.scene.render();const t2=measure?performance.now():0;
+      this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);const ready=this.scene.isReady();if(ready)this.canvas.dataset.ready='true';const end=performance.now();this.updateQuality(end,ready);
+      if(measure&&ready){if(this.perfLast)this.perf.add({intervalMs:t0-this.perfLast,updateMs:t1-t0,renderMs:t2-t1,postMs:end-t2});this.perfLast=t0;
+        if(end-this.perfPublish>=500){this.perfPublish=end;this.canvas.dataset.battlePerf=JSON.stringify({...this.perf.summary,meshes:this.scene.meshes.length,textures:this.scene.textures.length,materials:this.scene.materials.length});}
+      }else this.perfLast=0;
+    }});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
@@ -457,7 +468,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const host=this.canvas.parentElement??this.canvas;host.removeEventListener('wheel',this.wheel);host.removeEventListener('contextmenu',this.context);host.removeEventListener('pointerdown',this.down);host.removeEventListener('pointermove',this.move);host.removeEventListener('pointerup',this.up);host.removeEventListener('pointercancel',this.up);
     host.removeEventListener('pointerdown',this.touchDown,true);host.removeEventListener('pointermove',this.touchMove,true);host.removeEventListener('pointerup',this.touchUp,true);host.removeEventListener('pointercancel',this.touchUp,true);host.removeEventListener('lostpointercapture',this.touchUp,true);this.clearTouch();
     this.labelLayer.remove();this.labels.clear();this.engine.stopRenderLoop();this.clearCombatFx();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.engine.dispose();
-    this.canvas.dataset.ready='false';
+    this.canvas.dataset.ready='false';this.perf.reset();this.perfLast=this.perfPublish=0;delete this.canvas.dataset.battlePerf;
   }
   /** Independent world-space backdrop planes; no units, UI or source art baked into them. */
   private makeSideBackdrop(scene:Scene){
@@ -613,7 +624,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private rebuild(){
     if(this.disposed||!this.snapshot)return;
-    this.canvas.dataset.ready='false';
+    this.canvas.dataset.ready='false';this.perf.reset();this.perfLast=this.perfPublish=0;delete this.canvas.dataset.battlePerf;
     const identity=[this.snapshot.worldId,this.snapshot.scene,this.snapshot.sceneId??'',this.snapshot.terrain??'',this.mode,isBattleScene(this.snapshot.scene)?this.battleCameraView:'map'].join('/');
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}

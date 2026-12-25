@@ -106,3 +106,28 @@
  .scene-hud[data-kind=battle] .duel-troops{line-height:1.1}
  .scene-hud[data-kind=battle] .hud-time{padding:2px;gap:3px}
 }
+/* V21.3: command target and skill shortcut share the real battle panel.
+   Full details remain available without covering the duel HUD. */
+.battle-quickbar{grid-template-columns:repeat(8,minmax(0,1fr))}
+.battle-quickbar .battle-command-target{width:100%;min-width:0;min-height:38px;padding:4px 2px;text-align:center;font-size:12px;border:1px solid #857553;border-radius:3px;background:#29362d;color:#efe1c4}
+.battle-quickbar [data-command=skills][aria-expanded=true]{background:#615538;border-color:#ddc08a}
+.battle-quick-skills{position:absolute;z-index:13;right:5px;bottom:var(--battle-bar-offset,56px);width:min(355px,calc(100% - 10px));max-height:calc(100% - var(--battle-bar-offset,56px) - var(--battle-hud-offset,65px));overflow:auto;padding:9px;display:grid;gap:6px;background:#212d25;border:1px solid #b69a62;border-radius:5px;box-shadow:0 4px 22px #111b}
+.battle-quick-skills[hidden]{display:none!important}
+.quick-skill-heading,.quick-skill-row{display:grid;grid-template-columns:minmax(0,1fr) 66px;gap:6px;align-items:center}
+.quick-skill-heading strong{font-size:14px;color:#e9d3a6}.quick-skill-row select{min-width:0;width:100%;font-size:12px}
+.quick-skill-row button,.quick-skill-heading button{min-height:38px;font-size:12px}
+.battle-quick-skills p{margin:0;color:#e3ca91;font-size:11px}
+@media(min-width:561px){.battle-quickbar:has([data-command=settle]:not([hidden])){grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media(max-width:560px) and (orientation:portrait){.battle-quickbar,.battle-quickbar:has([data-command=settle]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(pointer:coarse){.battle-quickbar .battle-command-target,.quick-skill-row button,.quick-skill-row select,.quick-skill-heading button{min-height:44px}}
+@media(max-height:500px) and (orientation:landscape){
+ #app[data-session=campaign][data-scene=battle][data-battle-details=open] .control-column{top:var(--battle-hud-offset,65px);bottom:var(--battle-bar-offset,56px);width:min(320px,42%);padding:0;overscroll-behavior:contain}
+ #app[data-session=campaign][data-scene=battle] .control-column .battle-panel>h2,#app[data-session=campaign][data-scene=battle] .control-column #battle-sides{display:none}
+ #app[data-session=campaign][data-scene=battle] .control-column .workspace-tabs{display:flex;gap:4px;padding:4px;overflow-x:auto}
+ #app[data-session=campaign][data-scene=battle] .control-column .workspace-tabs button{flex:0 0 50px;min-height:38px}
+ #app[data-session=campaign][data-scene=battle] .control-column .workspace-section{padding:7px;gap:6px}
+ #app[data-session=campaign][data-scene=battle] .control-column #battle-active{gap:5px}
+ #app[data-session=campaign][data-scene=battle] .control-column #battle-active button,#app[data-session=campaign][data-scene=battle] .control-column #battle-active select{min-height:40px}
+ .battle-quick-skills{width:min(330px,44%);padding:6px;gap:4px}
+ .quick-skill-heading button{min-height:30px}
+}

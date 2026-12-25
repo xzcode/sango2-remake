@@ -1,3 +1,4 @@
+import {inactiveEvictions} from './rigCache.ts';
 import {rigDepthMaterial} from './rigDepth.ts';
 import {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
@@ -70,7 +71,7 @@ export class SpearRigBattle {
  private grade:RigGrade;
  private atlas:DynamicTexture;
  private stamp=0;private lastGC=0;private count=0;private updates=0;private failed=false;
- private activeSlots=new Set<string>();
+ private activeSlots=new Set<string>();private evictions=0;private peakSlots=0;
  private batched:boolean;
  private lod:1|2=1;private sortedInstances=0;private updatedInstances=0;
  private matrices=new BillboardMatrices();
@@ -96,7 +97,7 @@ export class SpearRigBattle {
   this.matrices.begin(camera??null);this.matrixUploads=0;this.boundsRefreshes=0;this.sortedInstances=0;this.updatedInstances=0;
   for(const slot of this.slots.values())slot.entries.length=0;
  }
- get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,boundsRefreshes:this.boundsRefreshes}}
+ get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,boundsRefreshes:this.boundsRefreshes}}
  private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;}this.original.delete(mesh)}
  private stop(){this.failed=true;for(const slot of this.slots.values())slot.template.setEnabled(false);for(const mesh of this.original.keys())this.restore(mesh)}
  detach(id:string,meshes:Mesh[]){this.states.delete(id);for(const mesh of meshes)this.restore(mesh)}
@@ -118,8 +119,10 @@ export class SpearRigBattle {
  }
  end(now:number){
    try{this.flush()}catch(error){console.warn('Spear rig batching fallback',error);this.stop()}
-   if(now-this.lastGC<1000)return;this.lastGC=now;
-   for(const [key,slot] of this.slots)if(now-slot.used>1500){slot.template.dispose(false,false);this.slots.delete(key)}
+   this.peakSlots=Math.max(this.peakSlots,this.slots.size);
+   const limit=this.batched?128:256;
+   if(now-this.lastGC<500&&this.slots.size<=limit)return;this.lastGC=now;
+   for(const [key,slot] of inactiveEvictions([...this.slots],([key,slot])=>({last:slot.used,active:this.activeSlots.has(key)}),now,1500,limit)){slot.template.dispose(false,false);this.slots.delete(key);this.evictions++;}
    for(const mesh of this.original.keys())if(mesh.isDisposed())this.original.delete(mesh);
  }
  eligible(e:RenderEntity){return !this.failed&&e.kind==='soldier'&&e.forceMask===2&&e.side===0&&e.troopClass!==2&&e.visible!==false}

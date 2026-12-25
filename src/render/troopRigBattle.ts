@@ -1,3 +1,4 @@
+import {inactiveEvictions} from './rigCache.ts';
 import {rigDepthMaterial} from './rigDepth.ts';
 import type {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
@@ -56,7 +57,7 @@ type Layer={resource:Resource;texture:DynamicTexture;materials:Map<string,Standa
 export class TroopRigBattle{
  private layers=new Map<TroopRigIdentity,Layer>();private actors=new Map<string,Actor>();
  private proxies=new Map<Mesh,Proxy>();private slots=new Map<string,Slot>();private failed=new Set<TroopRigIdentity>();private seen=new Set<Mesh>();
- private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private sortedInstances=0;private updatedInstances=0;private readonly palette=new TransitionPalette();private counts:Record<TroopRigIdentity,number>={'sabre-1':0,'sabre-2':0,'spear-2':0};
+ private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private sortedInstances=0;private updatedInstances=0;private evictions=0;private peakSlots=0;private lastGC=0;private readonly palette=new TransitionPalette();private counts:Record<TroopRigIdentity,number>={'sabre-1':0,'sabre-2':0,'spear-2':0};
  constructor(private scene:Scene,items:Resource[]){
   for(const resource of items){
    const id=resource.pack.identity,texture=new DynamicTexture('troop-'+id+'-atlas',{width:1024,height:1024},scene,false);
@@ -109,18 +110,20 @@ export class TroopRigBattle{
   for(const m of this.proxies.keys())if(!this.seen.has(m))this.restore(m);
   for(const [id,a] of this.actors)if(this.now-a.last>1400)this.actors.delete(id);
   for(const [key,s] of this.slots){
-   if(!s.entries.length){s.writer.clear();if(this.now-s.last>8000){s.mesh.dispose(false,false);this.slots.delete(key);}continue;}
+   if(!s.entries.length){s.writer.clear();continue;}
    const id=key.split(':')[0] as TroopRigIdentity;if(this.failed.has(id)){s.writer.clear();continue;}
    try{const r=s.writer.write(s.entries,this.matrices,this.scene.activeCamera,0);this.uploads+=r.upload;this.sortedInstances+=r.sorted;this.updatedInstances+=r.updated;this.draws++;this.vertices+=s.vertices;}
    catch(error){this.failed.add(id);s.writer.clear();console.warn('Troop rig batch fallback',error);}
   }
   // Keep recent shared geometry hot; evict oldest inactive slots under pressure.
-  if(this.slots.size>256){const idle=[...this.slots.entries()].filter(([,s])=>!s.entries.length).sort((a,b)=>a[1].last-b[1].last);
-   for(const [key,s] of idle){if(this.slots.size<=256)break;s.mesh.dispose(false,false);this.slots.delete(key);}
+  this.peakSlots=Math.max(this.peakSlots,this.slots.size);
+  const limit=this.lod===2?160:256;
+  if(this.slots.size>limit||this.now-this.lastGC>=500){this.lastGC=this.now;
+   for(const [key,s] of inactiveEvictions([...this.slots],([,s])=>({last:s.last,active:s.entries.length>0}),this.now,8000,limit)){s.mesh.dispose(false,false);this.slots.delete(key);this.evictions++;}
   }
   // On a failed batch, restore every affected proxy immediately.
   if(this.failed.size)for(const s of this.slots.values())if(s.entries.some(e=>{const a=this.actors.get(e.id);return a&&this.failed.has(a.id);})) {s.writer.clear();for(const e of s.entries)this.restore(e.proxy);}
  }
- get diagnostics(){return {status:'candidate',actors:this.count,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,meshCreates:this.creates,blendedActors:this.palette.diagnostics.actors,transitionBatches:this.palette.diagnostics.batches,transitionFallbacks:0,transitionCoalesced:this.palette.diagnostics.coalesced,transitionBudgetOverflow:this.palette.diagnostics.budgetOverflow,grades:[...this.layers.values()].map(l=>l.grade),cachedSlots:this.slots.size,atlasCount:this.layers.size,failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,this.counts[id]]))};}
+ get diagnostics(){return {status:'candidate',actors:this.count,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,meshCreates:this.creates,blendedActors:this.palette.diagnostics.actors,transitionBatches:this.palette.diagnostics.batches,transitionFallbacks:0,transitionCoalesced:this.palette.diagnostics.coalesced,transitionBudgetOverflow:this.palette.diagnostics.budgetOverflow,grades:[...this.layers.values()].map(l=>l.grade),cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,atlasCount:this.layers.size,failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,this.counts[id]]))};}
  dispose(){for(const m of this.proxies.keys())this.restore(m);for(const s of this.slots.values())s.mesh.dispose(false,false);this.slots.clear();this.actors.clear();for(const l of this.layers.values()){for(const m of l.materials.values())m.dispose(false,false);l.texture.dispose();}this.layers.clear();}
 }
