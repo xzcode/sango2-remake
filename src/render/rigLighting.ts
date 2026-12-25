@@ -1,9 +1,9 @@
 /** Candidate art grading at atlas creation, never a per-frame pixel pass.
  * Preserve alpha and hue, gently align the median of opaque material pixels.
  * Different armour/faction colours remain recognizably distinct. */
-export type RigGradeProfile='spear-1'|'spear-2'|'sabre-1'|'sabre-2'|'glaive-1'|'glaive-2'|'bow-1'|'bow-2'|'310'|'199';
+export type RigGradeProfile='spear-1'|'spear-2'|'sabre-1'|'sabre-2'|'glaive-1'|'glaive-2'|'bow-1'|'bow-2'|'chain-1'|'chain-2'|'310'|'199';
 export type RigGrade={before:number;after:number;gamma:number;pixels:number;profile:RigGradeProfile};
-const targets:Record<RigGradeProfile,number>={'spear-1':104,'spear-2':104,'sabre-1':96,'sabre-2':96,'glaive-1':100,'glaive-2':102,'bow-1':100,'bow-2':102,'310':108,'199':100};
+const targets:Record<RigGradeProfile,number>={'spear-1':104,'spear-2':104,'sabre-1':96,'sabre-2':96,'glaive-1':100,'glaive-2':102,'bow-1':100,'bow-2':102,'chain-1':99,'chain-2':102,'310':108,'199':100};
 const luma=(r:number,g:number,b:number)=>.2126*r+.7152*g+.0722*b;
 function histogram(p:Uint8ClampedArray){
  const bins=new Uint32Array(256);let n=0;

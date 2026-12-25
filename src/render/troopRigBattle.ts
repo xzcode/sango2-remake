@@ -1,3 +1,5 @@
+import {sampleChainControlPose,blendChainControlPose} from './chainRigPose.ts';
+import {chainRigGeometry} from './chainRigGeometry.ts';
 import {sampleBowControlPose,blendBowControlPose} from './bowRigPose.ts';
 import {bowRigGeometry} from './bowRigGeometry.ts';
 import {rigSide,nativeRigSide,teamAtlas,type RigSide} from './rigTeamColor.ts';
@@ -48,7 +50,7 @@ export async function loadTroopRigs(entities:readonly RenderEntity[]=[]){
  // Keep legacy preview availability stable, but do not allocate new production
  // candidates which cannot occur in this battle. A later battle rebuild can
  // request its own force identities.
- const ids=TROOP_RIG_IDENTITIES.filter(id=>(!id.startsWith('glaive')&&!id.startsWith('bow'))||entities.some(e=>troopRigIdentity(e)===id));
+ const ids=TROOP_RIG_IDENTITIES.filter(id=>(!id.startsWith('glaive')&&!id.startsWith('bow')&&!id.startsWith('chain'))||entities.some(e=>troopRigIdentity(e)===id));
  const settled=await Promise.allSettled(ids.map(id=>{
   let p=resources.get(id);if(!p){p=load(id).catch(e=>{resources.delete(id);throw e;});resources.set(id,p);}return p;
  }));
@@ -97,7 +99,10 @@ export class TroopRigBattle{
   let slot=this.slots.get(key);if(slot)return slot;
   const layer=this.layers.get(id)!,pack=layer.resource.pack,t=bin/bins,style=troopRigStyle(id);
   let chunks;
-  if(id.startsWith('bow')){
+  if(id.startsWith('chain')){
+   const target=sampleChainControlPose(clip,t),control=from?blendChainControlPose(sampleChainControlPose(from.clip,from.bin/from.bins),target,from.mix/from.levels):target;
+   chunks=chainRigGeometry(pack,control,this.lod).chunks;
+  }else if(id.startsWith('bow')){
    const target=sampleBowControlPose(clip,t),control=from?blendBowControlPose(sampleBowControlPose(from.clip,from.bin/from.bins),target,from.mix/from.levels):target;
    chunks=bowRigGeometry(pack,control,this.lod).chunks;
   }else{

@@ -8,7 +8,7 @@ const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-5,JSON.stringify([a,b
 test('glaive infantry explicitly matches the original mask 4 in both factions and tiers',()=>{
  const e={id:'g',kind:'soldier',name:'g',x:0,z:0,side:0,forceMask:4,troopClass:1,visible:true} as const;
  assert.equal(troopRigIdentity(e),'glaive-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'glaive-2');
- assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
+ assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
  assert.equal(troopRigStyle('glaive-2'),'glaive-infantry');assert.ok(troopRigWorldHeight('glaive-2')>troopRigWorldHeight('glaive-1'));
 });
 test('heavy infantry uses its own overhead sweep with constant limb lengths and two rigid grips',()=>{
@@ -74,4 +74,36 @@ test('arrow visual follows recorded endpoints, not damage simulation or permanen
  near(arrowFeedbackPoint(a,b,1).x,b.x);
  const c:CombatVisualCue={id:'a',tick:1,kind:'attack',weapon:'bow',actor:{id:'x',kind:'soldier',x:0,z:0},target:{id:'y',kind:'soldier',x:0,z:0}};
  const h:CombatVisualCue={...c,id:'h',kind:'hit'};assert.equal(clusterFeedback([c,h],1.8).cues.length,2);
+});
+
+import {sampleChainControlPose,blendChainControlPose,chainNodes,CHAIN_LINKS,CHAIN_STEP} from '../src/render/chainRigPose.ts';
+import {chainRigGeometry} from '../src/render/chainRigGeometry.ts';
+test('chain infantry retains two grip targets and constant visual link spacing',()=>{
+ const e={id:'chain',kind:'soldier',name:'chain',x:0,z:0,side:0,forceMask:16,troopClass:1,visible:true} as const;
+ assert.equal(troopRigIdentity(e),'chain-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'chain-2');
+ for(const c of OFFICER_CLIPS)for(let i=0;i<=100;i++){
+  const p=sampleChainControlPose(c,i/100);
+  for(const s of ['near','far']){
+   near(distance(p.body.joints[s+'Shoulder'],p.body.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+   near(distance(p.body.joints[s+'Elbow'],p.body.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+  }
+  if(!p.body.released){near(distance(p.body.joints.nearGrip,p.body.joints.farGrip),110);assert.ok(Math.max(...p.body.gripError)<1e-4);}
+  const nodes=chainNodes([100,450],p.angles,850);assert.equal(nodes.length,CHAIN_LINKS+1);
+  for(let j=1;j<nodes.length;j++)near(distance(nodes[j-1],nodes[j]),CHAIN_STEP);
+ }
+ const a=sampleChainControlPose('attack',.35),b=sampleChainControlPose('attack',.67);
+ const arc=Array.from({length:101},(_,i)=>sampleChainControlPose('attack',i/100).angles.at(-1)!);assert.ok(Math.max(...arc)-Math.min(...arc)>1.4);
+ const blend=blendChainControlPose(sampleChainControlPose('idle',0),a,.5);near(distance(blend.body.joints.nearGrip,blend.body.joints.farGrip),110);
+});
+test('chain pack requires separate ring and head, with stable repeated ring topology',()=>{
+ const names=['head','torso','skirtNear','skirtFar','nearThigh','farThigh','nearShin','farShin','nearFoot','farFoot','nearUpper','farUpper','nearFore','farFore','nearHand','farHand','weapon'];
+ const parts:Attachment[]=names.map((name,order)=>({name,file:'parts/'+name+'.png',bone:name as Attachment['bone'],origin:name==='weapon'?[-132,-25]:[0,-5],size:name==='weapon'?[263,50]:[50,10],order}));
+ parts.push({name:'chainlink',bone:'weapon',origin:[-22,-15],size:[44,30],order:41,file:'parts/chainlink.png'},{name:'hammerhead',bone:'weapon',origin:[-22,-74],size:[188,149],order:42,file:'parts/hammerhead.png'});
+ const pack:TroopRigPack={format:'sango2-troop-rig-candidate',version:1,identity:'chain-1',status:'candidate',attachments:parts};
+ assert.throws(()=>parseTroopRigPack({...pack,attachments:parts.filter(a=>a.name!=='chainlink')}));assert.throws(()=>parseTroopRigPack({...pack,identity:'chain-2'}));parseTroopRigPack(pack);
+ const a=chainRigGeometry(pack,sampleChainControlPose('attack',.35)),b=chainRigGeometry(pack,sampleChainControlPose('attack',.6)),d=chainRigGeometry(pack,sampleChainControlPose('down',1));
+ const ring=(g:typeof a)=>g.chunks.find(c=>c.file==='parts/chainlink.png')!;
+ assert.equal(ring(a).vertices.length,CHAIN_LINKS*16);assert.equal(ring(a).indices.length,CHAIN_LINKS*6);
+ assert.equal(ring(a).vertices.length,ring(b).vertices.length);assert.notDeepEqual(ring(a).vertices,ring(b).vertices);
+ assert.ok(d.contactBottom<=1000.1);assert.ok(d.pose.released);
 });

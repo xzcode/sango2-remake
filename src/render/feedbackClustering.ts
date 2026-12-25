@@ -7,7 +7,7 @@ import {feedbackPriority} from './feedbackBudget.ts';
 export function feedbackCell(cue:CombatVisualCue,cell:number):string|null{
  if(!(cell>0)||feedbackPriority(cue)>=3||cue.kind==='miss')return null;
  const a=cue.actor,t=cue.target;
- if(cue.kind==='attack'&&(!a||cue.weapon==='other'))return null;
+ if(cue.kind==='attack'&&(!a||cue.weapon==='other'||cue.weapon==='chain'))return null;
  const arrow=cue.kind==='attack'&&cue.weapon==='bow';
  const x=arrow?a!.x:cue.kind==='attack'?a!.x*.34+t.x*.66:t.x;
  const z=arrow?a!.z:cue.kind==='attack'?a!.z*.34+t.z*.66:t.z;
