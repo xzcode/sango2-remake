@@ -1,3 +1,5 @@
+import {makeSideSiege,paintSiegeGround} from './sideSiege.ts';
+import {nearestTouchUnit,zoomAnchorPan,type ScreenUnit} from './battlePicking.ts';
 import {BattleQualityController,candidateEnabled,readBattleQuality,QUALITY_STORAGE_KEY,type BattleQuality} from './battleQuality.ts';
 import {drawAsset,drawLayerAsset,hasAsset} from './assetPack.ts';
 import {cameraPreset,orthoHalfHeight,isBattleScene,isBattleView,SIDE_FIELD,sideFieldKey,sideLegacySprite,sideBackdropFit,type BattleView} from './battleView.ts';
@@ -42,7 +44,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private camera:ArcRotateCamera|null=null;
   private mode:RenderMode='hybrid-2.5d';
   private battleCameraView:BattleView='side';
-  private preset(){return cameraPreset(this.snapshot?.scene,this.mode,this.battleCameraView)}
+  private preset(){const p=cameraPreset(this.snapshot?.scene,this.mode,this.battleCameraView);return p.side&&this.snapshot?.terrain==='city'?{...p,targetY:p.targetY+.95}:p}
   setBattleCameraView(view:BattleView){
     if(this.disposed||!isBattleView(view)||view===this.battleCameraView)return;
     this.battleCameraView=view;
@@ -60,7 +62,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private selectedId:string|null=null;
   private selectionRing:Mesh|null=null;
   private drag:{id:number;x:number;y:number}|null=null;
-  private readonly wheel=(e:WheelEvent)=>{if(!this.camera||this.mode==='full-3d'&&e.target===this.canvas)return;e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0018))};
+  private readonly wheel=(e:WheelEvent)=>{if(!this.camera||this.mode==='full-3d'&&e.target===this.canvas)return;e.preventDefault();this.zoomAt(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)};
   private readonly context=(e:MouseEvent)=>e.preventDefault();
   private readonly down=(e:PointerEvent)=>{if(e.button!==2||this.mode==='full-3d'||!this.camera)return;this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);e.preventDefault()};
   private readonly move=(e:PointerEvent)=>{if(!this.drag||this.drag.id!==e.pointerId||!this.camera)return;const d=this.drag;this.pan(e.clientX-d.x,e.clientY-d.y);d.x=e.clientX;d.y=e.clientY};
@@ -80,7 +82,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(e.pointerType!=='touch'||!this.touchIds.has(e.pointerId))return;
     e.preventDefault();e.stopImmediatePropagation();
     const d=this.touch.move(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(d){this.pan(d.dx,d.dy);if(d.scale!==1)this.zoom(d.scale)}
+    if(d){this.pan(d.dx,d.dy);const mid=this.touch.midpoint;if(d.scale!==1&&mid)this.zoomAt(d.scale,mid.x,mid.y)}
   };
   private readonly touchUp=(e:PointerEvent)=>{
     if(e.pointerType!=='touch'||!this.touchIds.has(e.pointerId))return;
@@ -91,10 +93,33 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
     if(end?.tap&&this.scene&&this.snapshot){
       const rect=this.canvas.getBoundingClientRect();
-      const id=end.label??this.pickedEntity(this.scene.pick(end.point.x-rect.left,end.point.y-rect.top));
+      const point={x:(end.point.x-rect.left)*this.canvas.clientWidth/Math.max(1,rect.width),y:(end.point.y-rect.top)*this.canvas.clientHeight/Math.max(1,rect.height)};
+      const exact=end.label??this.pickedEntity(this.scene.pick(point.x,point.y));
+      const id=exact??this.touchTarget(point);
       if(typeof id==='string'&&this.snapshot.entities.some(x=>x.id===id&&x.visible!==false&&x.action!=='dead')){this.onSelect(id);this.selectEntity(id)}
     }
   };
+  private touchTarget(point:{x:number;y:number}){
+    if(!this.scene||!this.camera||this.snapshot?.scene!=='battle')return null;
+    const rw=this.engine.getRenderWidth(),rh=this.engine.getRenderHeight(),w=this.canvas.clientWidth,h=this.canvas.clientHeight;
+    if(!rw||!rh||!w||!h||point.x<0||point.y<0||point.x>w||point.y>h)return null;
+    const units:ScreenUnit[]=[],transform=this.scene.getTransformMatrix(),viewport=this.camera.viewport.toGlobal(rw,rh);
+    for(const m of this.motion.values()){
+      const e=m.entity;if((e.kind!=='general'&&e.kind!=='soldier')||e.visible===false||e.action==='dead')continue;
+      const p=Vector3.Project(new Vector3(m.x,e.kind==='general'?.65:.5,m.z),this.identityMatrix,transform,viewport);
+      const x=p.x*w/rw,y=p.y*h/rh;if(x<0||x>w||y<0||y>h)continue;
+      units.push({id:e.id,kind:e.kind,x,y,depth:p.z});
+    }
+    return nearestTouchUnit(point,units);
+  }
+  private zoomAt(factor:number,clientX:number,clientY:number){
+    const c=this.camera,before=c?.orthoTop??0,rect=this.canvas.getBoundingClientRect();
+    this.zoom(factor);
+    if(!c||c.mode!==Camera.ORTHOGRAPHIC_CAMERA||!rect.width||!rect.height)return;
+    const point={x:(clientX-rect.left)*this.canvas.clientWidth/rect.width,y:(clientY-rect.top)*this.canvas.clientHeight/rect.height};
+    const d=zoomAnchorPan(point,this.canvas.clientWidth,this.canvas.clientHeight,before,c.orthoTop??0);
+    this.pan(d.x,d.y);
+  }
   private clearTouch(){
     const ids=[...this.touchIds];this.touchIds.clear();this.touch.clear();
     for(const id of ids)if(this.canvas.hasPointerCapture(id))try{this.canvas.releasePointerCapture(id)}catch{}
@@ -248,8 +273,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private publishQuality(){
     this.canvas.dataset.battleQuality=JSON.stringify({...this.quality.diagnostics,width:this.engine.getRenderWidth(),height:this.engine.getRenderHeight(),cssWidth:this.canvas.clientWidth,cssHeight:this.canvas.clientHeight});
   }
-  private updateQuality(now:number){
-    if(document.hidden||!this.scene?.isReady()){this.qualityStamp=0;return;}
+  private updateQuality(now:number,ready:boolean){
+    if(document.hidden||!ready){this.qualityStamp=0;return;}
     if(this.qualityStamp&&this.quality.observe(now-this.qualityStamp)){this.resize();this.publishQuality();}
     else if(!this.qualityStamp||Math.floor(now/1000)!==Math.floor(this.qualityStamp/1000))this.publishQuality();
     this.qualityStamp=now;
@@ -265,7 +290,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const host=canvas.parentElement??canvas;host.addEventListener('wheel',this.wheel,{passive:false});host.addEventListener('contextmenu',this.context);
     host.addEventListener('pointerdown',this.touchDown,{capture:true,passive:false});host.addEventListener('pointermove',this.touchMove,{capture:true,passive:false});host.addEventListener('pointerup',this.touchUp,{capture:true,passive:false});host.addEventListener('pointercancel',this.touchUp,{capture:true,passive:false});host.addEventListener('lostpointercapture',this.touchUp,true);
     host.addEventListener('pointerdown',this.down);host.addEventListener('pointermove',this.move);host.addEventListener('pointerup',this.up);host.addEventListener('pointercancel',this.up);
-    this.engine.runRenderLoop(()=>{if(this.scene){this.updateSideBackdrop();this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);if(this.scene.isReady())this.canvas.dataset.ready='true';this.updateQuality(performance.now())}});
+    this.engine.runRenderLoop(()=>{if(this.scene){this.updateSideBackdrop();this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);const ready=this.scene.isReady();if(ready)this.canvas.dataset.ready='true';this.updateQuality(performance.now(),ready)}});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
@@ -436,7 +461,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   /** Independent world-space backdrop planes; no units, UI or source art baked into them. */
   private makeSideBackdrop(scene:Scene){
-    const terrain=this.snapshot?.terrain,farKey=sideFieldKey(terrain,'far'),midKey=sideFieldKey(terrain,'mid');
+    const terrain=this.snapshot?.terrain,requestedFar=sideFieldKey(terrain,'far'),farKey=terrain==='city'&&!hasAsset(requestedFar)&&hasAsset(sideFieldKey('field','far'))?sideFieldKey('field','far'):requestedFar,midKey=sideFieldKey(terrain,'mid');
     const create=(name:string,key:string,height:number,z:number,alpha:boolean)=>{
       const texture=new DynamicTexture(name+'-texture',{width:2048,height:512},scene,false);
       const ctx=texture.getContext() as unknown as CanvasRenderingContext2D;
@@ -462,7 +487,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       mat.diffuseColor=Color3.Black();mat.emissiveColor=Color3.Black();mat.emissiveTexture=tex;mat.opacityTexture=tex;mat.disableLighting=true;mat.backFaceCulling=false;mat.disableDepthWrite=true;
       const haze=MeshBuilder.CreateGround('rear-field-haze',{width:SIDE_FIELD.width,height:3},scene);haze.position.set(0,.018,SIDE_FIELD.rear-1.5);haze.material=mat;haze.isPickable=false;haze.alphaIndex=-190;
     }
-    this.canvas.dataset.fieldLayers=JSON.stringify({far:hasAsset(farKey)?'authored':'neutral-fallback',mid:hasAsset(midKey)?'authored':'missing',ground:hasAsset(sideFieldKey(terrain,'ground.tile'))?'authored-tile':hasAsset(sideFieldKey(terrain,'ground'))?'authored':'legacy-fallback'});
+    this.canvas.dataset.fieldLayers=JSON.stringify({far:hasAsset(farKey)?farKey===requestedFar?'authored':'shared-field-far':'neutral-fallback',mid:hasAsset(midKey)?'authored':'missing',ground:hasAsset(sideFieldKey(terrain,'ground.tile'))?'authored-tile':hasAsset(sideFieldKey(terrain,'ground'))?'authored':terrain==='city'?'procedural-tile':'legacy-fallback'});
   }
   private updateSideBackdrop(){
     const layers=this.sideLayers,c=this.camera;if(!layers||!c||!this.preset().side)return;
@@ -589,12 +614,12 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private rebuild(){
     if(this.disposed||!this.snapshot)return;
     this.canvas.dataset.ready='false';
-    const identity=[this.snapshot.worldId,this.snapshot.scene,this.snapshot.sceneId??'',this.mode,isBattleScene(this.snapshot.scene)?this.battleCameraView:'map'].join('/');
+    const identity=[this.snapshot.worldId,this.snapshot.scene,this.snapshot.sceneId??'',this.snapshot.terrain??'',this.mode,isBattleScene(this.snapshot.scene)?this.battleCameraView:'map'].join('/');
     const prior=this.viewKey===identity&&this.camera?{target:this.camera.target.clone(),alpha:this.camera.alpha,beta:this.camera.beta,radius:this.camera.radius}:null;
     if(!prior){this.clearTouch();this.zoomFactor=1;this.selectedId=null}
     this.viewKey=identity;this.lastLabelTick=0;this.camera?.detachControl();
     this.clearCombatFx();this.clearContactShadows();this.clearSpriteBatch();this.clearSpearRig();this.clearOfficerRig();this.clearTroopRig();this.resetExternal();this.scene?.dispose();this.motion.clear();this.spriteFrames.clear();this.modelFrames.clear();this.skillMaterials.clear();this.planeTemplate=null;this.unitMaterial=null;this.effectMeshes.clear();this.selectionRing=null;
-    const s=this.scene=new Scene(this.engine);this.sideLayers=null;
+    const s=this.scene=new Scene(this.engine);s.skipPointerMovePicking=true;this.sideLayers=null;
     if(this.spriteBatchPreview&&this.mode!=='full-3d'&&this.snapshot.scene.startsWith('battle')&&this.engine.getCaps().instancedArrays)this.spriteBatch=new SpriteBattleBatch(s);
     const preset=this.preset(),full=this.mode==='full-3d';
     s.clearColor=preset.side?new Color4(.66,.70,.69,1):new Color4(.075,.105,.092,1);
@@ -617,8 +642,9 @@ export class BabylonSceneRenderer implements SceneRenderer {
       if(this.fieldDetailsEnabled&&this.snapshot.terrain!=='city'&&hasAsset(sideFieldKey(this.snapshot.terrain,'ground.tile')))makeFieldDetails(s);
     }
     else delete this.canvas.dataset.fieldLayers;
-    const tiled=preset.side&&hasAsset(sideFieldKey(this.snapshot.terrain,'ground.tile'));
-    const textureSize=aligned?SOURCE_MAP_TEXTURE:tiled?{width:1024,height:1024}:{width:1024,height:768};
+    const siegeTile=preset.side&&this.snapshot.terrain==='city'&&!hasAsset(sideFieldKey('city','ground.tile'))&&!hasAsset(sideFieldKey('city','ground'));
+    const tiled=preset.side&&(hasAsset(sideFieldKey(this.snapshot.terrain,'ground.tile'))||siegeTile);
+    const textureSize=aligned?SOURCE_MAP_TEXTURE:siegeTile?{width:512,height:512}:tiled?{width:1024,height:1024}:{width:1024,height:768};
     const terrain=new DynamicTexture('painted-terrain',textureSize,s,tiled,Texture.TRILINEAR_SAMPLINGMODE);
     if(tiled){terrain.wrapU=Texture.WRAP_ADDRESSMODE;terrain.wrapV=Texture.WRAP_ADDRESSMODE;terrain.uScale=dimensions.width/SIDE_FIELD.tileWorldSize;terrain.vScale=dimensions.height/SIDE_FIELD.tileWorldSize;terrain.anisotropicFilteringLevel=4;}
     const terrainContext=terrain.getContext() as unknown as CanvasRenderingContext2D;
@@ -636,12 +662,14 @@ export class BabylonSceneRenderer implements SceneRenderer {
     }else{
       delete this.canvas.dataset.mapRegistrationError;delete this.canvas.dataset.mapProjection;
       const authored=preset.side&&drawLayerAsset(terrainContext,sideFieldKey(this.snapshot.terrain,tiled?'ground.tile':'ground'),textureSize.width,textureSize.height);
-      if(!authored)paintTerrain(terrainContext,textureSize.width,textureSize.height,strategy?'strategy':this.snapshot.terrain==='city'?'city':'field');
+      if(!authored){if(siegeTile)paintSiegeGround(terrainContext,textureSize.width,textureSize.height);else paintTerrain(terrainContext,textureSize.width,textureSize.height,strategy?'strategy':this.snapshot.terrain==='city'?'city':'field');}
     }
     this.canvas.dataset.mapTextureSize=textureSize.width+'x'+textureSize.height;
     terrain.update();
     const terrainMat=new StandardMaterial('terrain-art',s);terrainMat.diffuseTexture=terrain;terrainMat.diffuseColor=Color3.White();terrainMat.emissiveColor=Color3.Black();terrainMat.specularColor=Color3.Black();ground.material=terrainMat;
-    if(battle&&this.snapshot.terrain==='city'){
+    delete this.canvas.dataset.siegeScene;
+    if(battle&&this.snapshot.terrain==='city'&&preset.side){this.canvas.dataset.siegeScene=JSON.stringify(makeSideSiege(s));}
+    else if(battle&&this.snapshot.terrain==='city'){
       const wallMat=this.material(s,'fort-wall',new Color3(.48,.44,.33)),roofMat=this.material(s,'fort-tile',new Color3(.22,.30,.27));
       const wall=MeshBuilder.CreateBox('distant-city-wall',{width:1.1,height:1.75,depth:26},s);wall.position.set(22.7,.875,0);wall.material=wallMat;wall.isPickable=false;
       for(let z=-12;z<=12;z+=3){const b=MeshBuilder.CreateBox('battlement',{width:1.35,height:.42,depth:1.1},s);b.position.set(22.7,1.88,z);b.material=wallMat;b.isPickable=false}

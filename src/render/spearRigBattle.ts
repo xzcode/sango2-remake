@@ -72,7 +72,7 @@ export class SpearRigBattle {
  private stamp=0;private lastGC=0;private count=0;private updates=0;private failed=false;
  private activeSlots=new Set<string>();
  private batched:boolean;
- private lod:1|2=1;
+ private lod:1|2=1;private sortedInstances=0;private updatedInstances=0;
  private matrices=new BillboardMatrices();
  private matrixUploads=0;private boundsRefreshes=0;
  private submitted=0;
@@ -93,10 +93,10 @@ export class SpearRigBattle {
   this.lod=this.batched&&pixels<42?2:1;
   const interval=this.lod===2?50:25;this.stamp=Math.floor(now/interval)*interval;
   this.count=0;this.updates=0;this.submitted=0;this.vertices=0;this.activeSlots.clear();
-  this.matrices.begin(camera??null);this.matrixUploads=0;this.boundsRefreshes=0;
+  this.matrices.begin(camera??null);this.matrixUploads=0;this.boundsRefreshes=0;this.sortedInstances=0;this.updatedInstances=0;
   for(const slot of this.slots.values())slot.entries.length=0;
  }
- get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,boundsRefreshes:this.boundsRefreshes}}
+ get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,boundsRefreshes:this.boundsRefreshes}}
  private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;}this.original.delete(mesh)}
  private stop(){this.failed=true;for(const slot of this.slots.values())slot.template.setEnabled(false);for(const mesh of this.original.keys())this.restore(mesh)}
  detach(id:string,meshes:Mesh[]){this.states.delete(id);for(const mesh of meshes)this.restore(mesh)}
@@ -112,7 +112,7 @@ export class SpearRigBattle {
    const {template,entries}=slot;
    if(!entries.length){slot.writer.clear();continue}
    const result=slot.writer.write(entries,this.matrices,this.scene.activeCamera,slot.stamp);
-   this.matrixUploads+=result.upload;this.boundsRefreshes+=result.bounds;
+   this.matrixUploads+=result.upload;this.sortedInstances+=result.sorted;this.updatedInstances+=result.updated;this.boundsRefreshes+=result.bounds;
    this.submitted++;this.vertices+=template.getTotalVertices();
   }
  }

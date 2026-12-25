@@ -10,6 +10,7 @@ export class TouchGesture{
  private readonly threshold:number;
  constructor(threshold=6){this.threshold=threshold}
  get size(){return this.points.size}
+ get midpoint():Point|null{const g=this.points.size===2?this.geometry():null;return g?{x:g.x,y:g.y}:null;}
  down(id:number,p:Point,label:string|null=null){
   if(this.points.has(id)||this.points.size>=2)return false;
   this.points.set(id,p);
