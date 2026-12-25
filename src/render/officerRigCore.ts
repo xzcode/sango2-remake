@@ -4,17 +4,17 @@
 export type Point=readonly [number,number];
 export const OFFICER_CLIPS=['idle','walk','run','attack','hit','down'] as const;
 export type OfficerClip=typeof OFFICER_CLIPS[number];
-export type OfficerWeaponStyle='spear'|'glaive'|'glaive-infantry'|'sabre'|'sabre-shield'|'spear-shield'|'bow'|'chain'|'knife'|'fist';
-const singleHanded=(style:OfficerWeaponStyle)=>style==='sabre'||style==='sabre-shield'||style==='spear-shield';
+export type OfficerWeaponStyle='spear'|'glaive'|'glaive-infantry'|'sabre'|'sabre-shield'|'spear-shield'|'bow'|'chain'|'knife'|'fist'|'axe-infantry';
+const singleHanded=(style:OfficerWeaponStyle)=>style==='sabre'||style==='sabre-shield'||style==='spear-shield'||style==='axe-infantry';
 export const officerWeaponStyle=(identity:string):OfficerWeaponStyle=>identity==='199'?'glaive':'spear';
 const sabreStyle=(style:OfficerWeaponStyle)=>style==='sabre'||style==='sabre-shield';
 const shieldStyle=(style:OfficerWeaponStyle)=>style==='sabre-shield'||style==='spear-shield';
-const tasselAnchor=(style:OfficerWeaponStyle):Point=>style==='glaive-infantry'?[241,20]:[style==='glaive'?-480:410,0];
+const tasselAnchor=(style:OfficerWeaponStyle):Point=>style==='axe-infantry'?[-109,24]:style==='glaive-infantry'?[241,20]:[style==='glaive'?-480:410,0];
 export type BoneName='torso'|'head'|'plume'|'cape'|'pelvis'|'skirtNear'|'skirtFar'|'nearThigh'|'farThigh'|'nearShin'|'farShin'|'nearFoot'|'farFoot'|'nearUpper'|'farUpper'|'nearFore'|'farFore'|'nearPad'|'farPad'|'weapon'|'nearHand'|'farHand'|'tassel';
 export type Bone={origin:Point;angle:number};
 export type Attachment={name:string;file:string;bone:BoneName;origin:Point;size:Point;flex?:'cape'|'plume'|'skirt'|'tassel';order:number;outline?:Point[]};
 export type OfficerRigPack={format:'sango2-officer-rig-candidate';version:1;identity:string;status:'candidate';attachments:Attachment[]};
-export const TROOP_RIG_IDENTITIES=['sabre-1','sabre-2','spear-2','glaive-1','glaive-2','bow-1','bow-2','chain-1','chain-2','knife-1','knife-2','fist-1','fist-2'] as const;
+export const TROOP_RIG_IDENTITIES=['sabre-1','sabre-2','spear-2','glaive-1','glaive-2','bow-1','bow-2','chain-1','chain-2','knife-1','knife-2','fist-1','fist-2','axe-1','axe-2'] as const;
 export type TroopRigIdentity=typeof TROOP_RIG_IDENTITIES[number];
 export type TroopRigPack={format:'sango2-troop-rig-candidate';version:1;identity:TroopRigIdentity;status:'candidate';attachments:Attachment[]};
 type AttachmentPack={attachments:Attachment[]};
@@ -78,6 +78,11 @@ export function parseTroopRigPack(raw:unknown):TroopRigPack{
   for(const side of ['near','far'])if(!r.attachments.some(a=>a.name===side+'-open-hand'&&a.bone===side+'Hand'))throw Error('missing relaxed hand');
   if(r.identity==='fist-2')for(const side of ['near','far'])if(!r.attachments.some(a=>a.name===side+'-bracer'&&a.bone===side+'Fore'))throw Error('missing padded bracer');
  }
+ if(r.identity.startsWith('axe')){
+  if(!r.attachments.some(a=>a.name==='tassel'&&a.bone==='tassel'))throw Error('missing axe cloth tie');
+  if(r.attachments.some(a=>a.name==='shield'))throw Error('axe candidate is not a shield carrier');
+  if(r.identity==='axe-2'&&!r.attachments.some(a=>a.name==='reinforcement'&&a.bone==='torso'))throw Error('missing leather reinforcement');
+ }
  return r;
 }
 /** Analytic two-bone IK, with constant lengths even when target is out of reach. */
@@ -107,7 +112,7 @@ function projectedWeapon(desired:Point,theta:number,shoulders:readonly Point[],h
  return {center,offsets};
 }
 export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWeaponStyle='spear'):OfficerPose{
- const t=clamp(Number.isFinite(phase)?phase:0,0,1),cycle=clip==='walk'||clip==='run',run=clip==='run',chain=style==='chain',unarmed=style==='fist',heavy=style==='glaive-infantry'||chain;
+ const t=clamp(Number.isFinite(phase)?phase:0,0,1),cycle=clip==='walk'||clip==='run',run=clip==='run',chain=style==='chain',unarmed=style==='fist',axe=style==='axe-infantry',heavy=style==='glaive-infantry'||chain||axe;
  const wave=Math.sin(t*TAU),wind=clip==='attack'?Math.sin(Math.PI*smooth(t/.42))*(1-smooth((t-.30)/.18)):0;
  const thrust=clip==='attack'?smooth((t-.23)/.22)*(1-smooth((t-.62)/.38)):0;
  const hit=clip==='hit'?Math.sin(Math.PI*t):0;
@@ -118,7 +123,7 @@ export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWea
  let rootY=(unarmed?480:heavy?472:455)+(cycle?(run?11:5)*Math.cos(t*TAU*2):2.5*(1-Math.cos(t*TAU)))+thrust*21+hit*11;
  const feet=sideNames.map((_,i)=>{
   if(cycle){const f=walkFoot(t+i*.5,run);return {x:f.x+(i===0?-24:24),y:f.y,pitch:f.pitch};}
-  const side=i===0?-1:1;return {x:side*(145-fall*68)+(i===1?thrust*(unarmed?48:145):0),y:ankleHeight(0)-(i===1?Math.sin(Math.PI*thrust)*22:0),pitch:0};
+  const side=i===0?-1:1;return {x:side*(145-fall*68)+(i===1?thrust*(unarmed?48:axe?76:145):0),y:ankleHeight(0)-(i===1?Math.sin(Math.PI*thrust)*22:0),pitch:0};
  });
  // Lower hips only as required by measured limb reach; never stretch the thigh or shin.
  for(let i=0;i<2;i++){const hx=rootX+(i===0?-38:38),dx=feet[i].x-hx,max=legLengths[0]+legLengths[1]-4;rootY=Math.max(rootY,feet[i].y-Math.sqrt(Math.max(0,max*max-dx*dx)));}
@@ -137,8 +142,8 @@ export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWea
  // Glaive uses an overhead wind-up and downward sweep, not spear thrust.
  const raising=clip==='attack'?smooth(t/.24)*(1-smooth((t-.24)/.20)):0;
  const cutting=clip==='attack'?smooth((t-.24)/.20)*(1-smooth((t-.60)/.40)):0;
- const theta=rad(chain?8-55*raising+27*cutting-hit*10+wave*(cycle?3:.8):heavy?-15-54*raising+39*cutting-hit*10+wave*(cycle?1.5:.45):style==='glaive'?-27-61*raising+55*cutting-hit*10+wave*(cycle?2.3:.6):sabreStyle(style)?12-94*raising+25*cutting-hit*18+wave*(cycle?3:.7):-19+wind*(-12)+thrust*14+hit*(-12)+(cycle?wave*2.6:wave*.65));
- const desired=add(pelvis,chain?[75+75*cutting-35*raising,-63-128*raising-30*cutting]:heavy?[46-55*raising+105*cutting,-42-108*raising-48*cutting]:style==='glaive'?[60-70*raising+150*cutting,-70-140*raising-35*cutting]:sabreStyle(style)?[80-24*raising+170*cutting,70-200*raising-60*cutting]:[62+thrust*202-wind*100+(cycle?(run?28:8):0),-44-thrust*64-wind*24]);
+ const theta=rad(axe?54-112*raising-32*cutting+wave*(cycle?7:1)-hit*18:chain?8-55*raising+27*cutting-hit*10+wave*(cycle?3:.8):heavy?-15-54*raising+39*cutting-hit*10+wave*(cycle?1.5:.45):style==='glaive'?-27-61*raising+55*cutting-hit*10+wave*(cycle?2.3:.6):sabreStyle(style)?12-94*raising+25*cutting-hit*18+wave*(cycle?3:.7):-19+wind*(-12)+thrust*14+hit*(-12)+(cycle?wave*2.6:wave*.65));
+ const desired=add(pelvis,axe?[58-75*raising+150*cutting,75-188*raising-85*cutting]:chain?[75+75*cutting-35*raising,-63-128*raising-30*cutting]:heavy?[46-55*raising+105*cutting,-42-108*raising-48*cutting]:style==='glaive'?[60-70*raising+150*cutting,-70-140*raising-35*cutting]:sabreStyle(style)?[80-24*raising+170*cutting,70-200*raising-60*cutting]:[62+thrust*202-wind*100+(cycle?(run?28:8):0),-44-thrust*64-wind*24]);
  const held=unarmed?{center:pelvis,offsets:[[0,0],[0,0]] as Point[]}:singleHanded(style)?singleWeapon(desired,theta,shoulders[0]):projectedWeapon(desired,theta,shoulders,style==='chain'?55:116);
  set('weapon',held.center,theta);const gripErrors:number[]=[];
  for(let i=0;i<2;i++){
@@ -147,7 +152,7 @@ export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWea
   // Deliberately bounded so limbs never stretch or leave the body.
   const guard=add(neck,i===0?[63+150*thrust-38*wind,110-57*thrust+8*wave-35*hit]:[145-28*thrust+46*wind,54+34*thrust-9*wave-24*hit]);
   const handDirection=rad(i===0?(-26+26*thrust+12*wind):(-42+16*thrust));
-  const heldWrist=unarmed?sub(guard,rot([15,0],handDirection)):singleHanded(style)&&i===1?add(pelvis,shieldStyle(style)?[145+20*thrust,-127+12*wave]:[42-90*wave-30*cutting,-75+36*wave]):add(held.center,held.offsets[i]);
+  const heldWrist=unarmed?sub(guard,rot([15,0],handDirection)):singleHanded(style)&&i===1?add(pelvis,shieldStyle(style)?[145+20*thrust,-127+12*wave]:axe?[25-42*cutting-54*wave*(cycle?1:.1),18-42*raising]:[42-90*wave-30*cutting,-75+36*wave]):add(held.center,held.offsets[i]);
   const relaxed=add(pelvis,[i===0?-112:155,i===0?-15:-90]),w=add(mul(heldWrist,1-release),mul(relaxed,release)),ik=solveOfficerIK(sh,w,...armLengths,1);
   const upper=angle(sub(ik.joint,sh)),fore=angle(sub(ik.end,ik.joint)),handAngle=unarmed?handDirection+(fore-handDirection)*release:singleHanded(style)&&i===1?fore:theta+(fore-theta)*release,grip=add(ik.end,rot([15,0],handAngle));
   joints[s+'Shoulder']=sh;joints[s+'Elbow']=ik.joint;joints[s+'Wrist']=ik.end;joints[s+'Grip']=grip;

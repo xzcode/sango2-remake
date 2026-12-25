@@ -8,7 +8,7 @@ const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-5,JSON.stringify([a,b
 test('glaive infantry explicitly matches the original mask 4 in both factions and tiers',()=>{
  const e={id:'g',kind:'soldier',name:'g',x:0,z:0,side:0,forceMask:4,troopClass:1,visible:true} as const;
  assert.equal(troopRigIdentity(e),'glaive-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'glaive-2');
- assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),'knife-1');assert.equal(troopRigIdentity({...e,forceMask:64}),'fist-1');assert.equal(troopRigIdentity({...e,forceMask:128}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
+ assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),'knife-1');assert.equal(troopRigIdentity({...e,forceMask:64}),'fist-1');assert.equal(troopRigIdentity({...e,forceMask:128}),'axe-1');assert.equal(troopRigIdentity({...e,forceMask:256}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
  assert.equal(troopRigStyle('glaive-2'),'glaive-infantry');assert.ok(troopRigWorldHeight('glaive-2')>troopRigWorldHeight('glaive-1'));
 });
 test('heavy infantry uses its own overhead sweep with constant limb lengths and two rigid grips',()=>{
@@ -179,4 +179,32 @@ test('unarmed pack rejects weapon art and switches to relaxed hands on down pose
  assert.equal(a.relaxed,false);assert.equal(b.relaxed,true);assert.equal(a.chunks.length,b.chunks.length);assert.ok(b.contactBottom<=1000.1);
  const hand=(g:typeof a)=>g.chunks.find(c=>c.file==='parts/near-open-hand.png')!;
  assert.equal(hand(a).vertices[0],hand(a).vertices[4]);assert.notDeepEqual(hand(b).vertices,hand(a).vertices);
+});
+
+test('axe infantry uses independent art identity and a low-held one-hand animation track',()=>{
+ const e={id:'axe',kind:'soldier',name:'axe',x:0,z:0,side:0,forceMask:128,troopClass:1,visible:true} as const;
+ assert.equal(troopRigIdentity(e),'axe-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'axe-2');
+ for(const c of OFFICER_CLIPS)for(let i=0;i<=100;i++){
+  const p=sampleOfficerPose(c,i/100,'axe-infantry');
+  for(const s of ['near','far']){
+   near(distance(p.joints[s+'Shoulder'],p.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+   near(distance(p.joints[s+'Elbow'],p.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+   near(distance(p.joints[s+'Hip'],p.joints[s+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+   near(distance(p.joints[s+'Knee'],p.joints[s+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+  }
+  if(!p.released)near(distance(p.bones.weapon.origin,p.joints.nearGrip),0);
+ }
+ const idle=sampleOfficerPose('idle',0,'axe-infantry'),lift=sampleOfficerPose('attack',.24,'axe-infantry');
+ assert.ok(idle.bones.weapon.angle>.8);assert.ok(lift.bones.weapon.angle<-.8);
+ const mix=blendOfficerPose(idle,lift,.5);near(distance(mix.bones.weapon.origin,mix.joints.nearGrip),0);
+ assert.equal(mix.weaponStyle,'axe-infantry');
+});
+test('axe manifest requires independent tie and two-tier reinforcement',()=>{
+ const names=['head','torso','skirtNear','skirtFar','nearThigh','farThigh','nearShin','farShin','nearFoot','farFoot','nearUpper','farUpper','nearFore','farFore','nearHand','farHand','weapon'];
+ const parts:Attachment[]=names.map((name,order)=>({name,file:'parts/'+name+'.png',bone:name as Attachment['bone'],origin:[0,-5],size:[50,10],order}));
+ parts.push({name:'tassel',bone:'tassel',file:'parts/tassel.png',origin:[0,-8],size:[90,30],order:42,flex:'tassel'});
+ const pack:TroopRigPack={format:'sango2-troop-rig-candidate',version:1,identity:'axe-1',status:'candidate',attachments:parts};
+ parseTroopRigPack(pack);assert.throws(()=>parseTroopRigPack({...pack,identity:'axe-2'}));
+ assert.throws(()=>parseTroopRigPack({...pack,attachments:parts.filter(a=>a.name!=='tassel')}));
+ parseTroopRigPack({...pack,identity:'axe-2',attachments:[...parts,{name:'reinforcement',bone:'torso',file:'parts/reinforcement.png',origin:[0,0],size:[50,10],order:32}]});
 });
