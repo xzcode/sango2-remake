@@ -58,7 +58,7 @@ const cycle=(a:Clip)=>a==='idle'||a==='walk'||a==='run';
 const phase=(a:Clip,now:number,since:number,cohort:number)=>cycle(a)?((now/durations[a]+cohort/4)%1+1)%1:Math.max(0,Math.min(1,(now-since)/durations[a]));
 type ActorState={action:Clip;since:number;previous:Clip;previousSince:number;cohort:number;changed:boolean;attackCue?:string};
 type Slot={template:Mesh;stamp:number;used:number;order:string;entries:{id:string;proxy:Mesh}[];matrix:Float32Array|null;writer:ThinBatchWriter};
-type Original={geometry:Geometry;material:Mesh['material'];scales:[number,number,number];y:number;active:boolean;visible:boolean};
+type Original={geometry:Geometry;material:Mesh['material'];scales:[number,number,number];y:number;active:boolean;visible:boolean;pickable:boolean};
 const clipFor=(e:RenderEntity):Clip=>e.action==='move'?(e.locomotion==='run'?'run':'walk'):e.action==='attack'?'attack':e.action==='pain'?'hit':e.action==='dead'?'down':'idle';
 
 /** Opt-in experimental renderer. Same authored IK/mesh solver; one mutable mesh
@@ -71,7 +71,7 @@ export class SpearRigBattle {
  private grade:RigGrade;
  private atlas:DynamicTexture;
  private stamp=0;private lastGC=0;private count=0;private updates=0;private failed=false;
- private activeSlots=new Set<string>();private evictions=0;private peakSlots=0;
+ private activeSlots=new Set<string>();private evictions=0;private peakSlots=0;private culled=0;
  private batched:boolean;
  private lod:1|2=1;private sortedInstances=0;private updatedInstances=0;
  private matrices=new BillboardMatrices();
@@ -93,12 +93,12 @@ export class SpearRigBattle {
   const pixels=camera?.mode===Camera.ORTHOGRAPHIC_CAMERA?this.scene.getEngine().getRenderHeight()/Math.max(1,(camera.orthoTop??14)-(camera.orthoBottom??-14)):100;
   this.lod=this.batched&&pixels<42?2:1;
   const interval=this.lod===2?50:25;this.stamp=Math.floor(now/interval)*interval;
-  this.count=0;this.updates=0;this.submitted=0;this.vertices=0;this.activeSlots.clear();
+  this.count=0;this.culled=0;this.updates=0;this.submitted=0;this.vertices=0;this.activeSlots.clear();
   this.matrices.begin(camera??null);this.matrixUploads=0;this.boundsRefreshes=0;this.sortedInstances=0;this.updatedInstances=0;
   for(const slot of this.slots.values())slot.entries.length=0;
  }
- get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,slots:this.activeSlots.size,cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,boundsRefreshes:this.boundsRefreshes}}
- private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;}this.original.delete(mesh)}
+ get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,culled:this.culled,submittedActors:this.count-this.culled,slots:this.activeSlots.size,cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,boundsRefreshes:this.boundsRefreshes}}
+ private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;mesh.isPickable=old.pickable&&mesh.isEnabled();}this.original.delete(mesh)}
  private stop(){this.failed=true;for(const slot of this.slots.values())slot.template.setEnabled(false);for(const mesh of this.original.keys())this.restore(mesh)}
  detach(id:string,meshes:Mesh[]){this.states.delete(id);for(const mesh of meshes)this.restore(mesh)}
  private materialFor(action:Clip){
@@ -126,7 +126,7 @@ export class SpearRigBattle {
    for(const mesh of this.original.keys())if(mesh.isDisposed())this.original.delete(mesh);
  }
  eligible(e:RenderEntity){return !this.failed&&e.kind==='soldier'&&e.forceMask===2&&e.side===0&&e.troopClass!==2&&e.visible!==false}
- apply(e:RenderEntity,meshes:Mesh[],facing:1|-1,now:number):boolean{
+ apply(e:RenderEntity,meshes:Mesh[],facing:1|-1,now:number,submit=true):boolean{
   // Only the friendly, ordinary spear variant has the correct palette/attachments.
   if(!this.eligible(e)){this.detach(e.id,meshes);return false}
   try{
@@ -134,6 +134,14 @@ export class SpearRigBattle {
    if(!a){a={action:target,since:epoch,previous:target,previousSince:epoch,cohort,changed:false,attackCue:e.attackCue};this.states.set(e.id,a)}
    if(a.action!==target||target==='attack'&&e.attackCue!==undefined&&e.attackCue!==a.attackCue){a.previous=a.action;a.previousSince=a.since;a.action=target;a.since=epoch;a.changed=true}
    if(e.attackCue!==undefined)a.attackCue=e.attackCue;
+   if(!submit&&this.batched){
+    this.count++;this.culled++;
+    for(const mesh of meshes){
+     if(!this.original.has(mesh)){if(!mesh.geometry)throw Error('missing fallback geometry');this.original.set(mesh,{geometry:mesh.geometry,material:mesh.material,scales:[mesh.scaling.x,mesh.scaling.y,mesh.scaling.z],y:mesh.position.y,active:mesh.alwaysSelectAsActiveMesh,visible:mesh.isVisible,pickable:mesh.isPickable});}
+     mesh.isVisible=false;mesh.alwaysSelectAsActiveMesh=false;mesh.isPickable=false;
+    }
+    return true;
+   }
    const sampleTime=this.stamp,p=phase(target,sampleTime,a.since,cohort);
    const fade=target==='down'?60:target==='attack'||target==='hit'?50:120;
    const u=Math.max(0,Math.min(1,(sampleTime-a.since)/fade)),mix=a.changed&&u<1&&a.previous!=='down';
@@ -167,10 +175,10 @@ export class SpearRigBattle {
    }
    slot.used=now;this.activeSlots.add(key);this.count++;
    for(const mesh of meshes){
-    if(!this.original.has(mesh)){if(!mesh.geometry)throw Error('missing fallback geometry');this.original.set(mesh,{geometry:mesh.geometry,material:mesh.material,scales:[mesh.scaling.x,mesh.scaling.y,mesh.scaling.z],y:mesh.position.y,active:mesh.alwaysSelectAsActiveMesh,visible:mesh.isVisible});}
+    if(!this.original.has(mesh)){if(!mesh.geometry)throw Error('missing fallback geometry');this.original.set(mesh,{geometry:mesh.geometry,material:mesh.material,scales:[mesh.scaling.x,mesh.scaling.y,mesh.scaling.z],y:mesh.position.y,active:mesh.alwaysSelectAsActiveMesh,visible:mesh.isVisible,pickable:mesh.isPickable});}
     mesh.scaling.setAll(1);mesh.position.y=.04;
     if(this.batched){
-     mesh.isVisible=false;mesh.alwaysSelectAsActiveMesh=false;slot.entries.push({id:e.id,proxy:mesh});
+     mesh.isVisible=false;mesh.alwaysSelectAsActiveMesh=false;mesh.isPickable=false;slot.entries.push({id:e.id,proxy:mesh});
     }else{
      const geometry=slot.template.geometry!;if(mesh.geometry!==geometry){geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);}
      mesh.material=this.material;mesh.alwaysSelectAsActiveMesh=true;

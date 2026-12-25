@@ -1,3 +1,4 @@
+import {feedbackPriority} from './feedbackBudget.ts';
 import type {RenderSnapshot,CombatVisualCue} from './contracts.ts';
 /** A battle tick is the delivery watermark. Restore, repeated snapshots and
  * camera rebuilds cannot replay old hits. On accelerated simulation, show only
@@ -13,7 +14,6 @@ export class CombatFeedback{
   const seen=new Set<string>(),cues=(s.combatCues??[]).filter(c=>{
    if(c.tick<start||c.tick>tick||seen.has(c.id))return false;seen.add(c.id);return true;
   });
-  const priority=(c:CombatVisualCue)=>c.kind==='hit'||c.kind==='skill-hit'?2:c.kind==='attack'?1:0;
-  return cues.sort((a,b)=>priority(b)-priority(a)||b.tick-a.tick).slice(0,64);
+  return cues.sort((a,b)=>feedbackPriority(b)-feedbackPriority(a)||b.tick-a.tick).slice(0,64);
  }
 }

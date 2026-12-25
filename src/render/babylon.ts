@@ -1,3 +1,4 @@
+import {soldierInView,type OrthoView} from './battleVisibility.ts';
 import {FrameDiagnostics} from './frameDiagnostics.ts';
 import {makeSideSiege,paintSiegeGround} from './sideSiege.ts';
 import {nearestTouchUnit,zoomAnchorPan,type ScreenUnit} from './battlePicking.ts';
@@ -266,6 +267,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private readonly quality=new BattleQualityController(readBattleQuality(new URLSearchParams(location.search),(()=>{try{return localStorage.getItem(QUALITY_STORAGE_KEY)}catch{return null}})()));
   private readonly touchDevice=()=>window.matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
   private qualityStamp=0;
+  private readonly cullSoldiers=new URLSearchParams(location.search).get('battleCull')!=='0';
   private readonly perfEnabled=new URLSearchParams(location.search).get('battlePerf')==='1';
   private readonly perf=new FrameDiagnostics();private perfLast=0;private perfPublish=0;
   setBattleQuality(value:BattleQuality){
@@ -359,13 +361,13 @@ export class BabylonSceneRenderer implements SceneRenderer {
     if(!mesh){mesh=makeUnitPose(this.scene,e,poseFor(action,frame,1));this.modelFrames.set(key,mesh)}
     return mesh;
   }
-  private updatePose(m:Motion,now:number){
+  private updatePose(m:Motion,now:number,submit=true){
     const e=m.entity;const external=this.externalActors.get(e.id);if(external){this.externalState(external,e,m);return}
     if(e.kind==='army'||e.kind==='city')return;
     if(this.officerRig?.apply(e,m.meshes,m.x,m.z,m.facing,now)){m.frameKey='';return;}
     if(this.troopRig?.eligible(e))for(const mesh of m.meshes)this.spriteBatch?.release(mesh);
-    if(this.troopRig?.apply(e,m.meshes,m.x,m.z,m.facing)){m.frameKey='';return;}
-    if(this.spearRig){if(this.spearRig.eligible(e))for(const mesh of m.meshes)this.spriteBatch?.release(mesh);if(this.spearRig.apply(e,m.meshes,m.facing,now)){m.frameKey='';return}}
+    if(this.troopRig?.apply(e,m.meshes,m.x,m.z,m.facing,submit)){m.frameKey='';return;}
+    if(this.spearRig){if(this.spearRig.eligible(e))for(const mesh of m.meshes)this.spriteBatch?.release(mesh);if(this.spearRig.apply(e,m.meshes,m.facing,now,submit)){m.frameKey='';return}}
     if(e.visible===false)return;
     const action=e.action??'idle',frame=animationFrame(action,now-m.actionSince,m.phase),full=this.mode==='full-3d';
     const key=unitVisualKey(e)+':'+action+':'+frame+':'+m.facing;
@@ -383,13 +385,15 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private animateArmies(){
     const fraction=Math.min(1,this.engine.getDeltaTime()/85),now=performance.now();
     this.officerRig?.begin();this.troopRig?.begin(now);this.spearRig?.begin(now);this.spriteBatch?.begin();this.contactShadows?.begin();
+    const c=this.camera,view:OrthoView|null=this.snapshot?.scene==='battle'&&this.preset().side&&c?.mode===Camera.ORTHOGRAPHIC_CAMERA&&this.cullSoldiers?{left:c.orthoLeft??-Infinity,right:c.orthoRight??Infinity,bottom:c.orthoBottom??-Infinity,top:c.orthoTop??Infinity,matrix:c.getViewMatrix().m}:null;
     for(const m of this.motion.values()){
       const dx=(m.tx-m.x)*fraction,dz=(m.tz-m.z)*fraction;
       if(Math.abs(dx)+Math.abs(dz)>=0.00001){
         m.x+=dx;m.z+=dz;
         for(const mesh of m.meshes){mesh.position.x+=dx;mesh.position.z+=dz}
       }
-      this.updatePose(m,now);
+      const submit=m.entity.kind!=='soldier'||m.entity.id===this.selectedId||soldierInView(view,m.x,m.z);
+      this.updatePose(m,now,submit);
       this.contactShadows?.collect(contactShadowProfile(m.entity,m.x,m.z));
       if(this.spriteBatch&&!this.spearRig?.eligible(m.entity)&&!this.troopRig?.eligible(m.entity))for(const mesh of m.meshes)this.spriteBatch.collect(m.entity,mesh,now);
     }

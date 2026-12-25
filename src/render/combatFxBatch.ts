@@ -1,3 +1,4 @@
+import {feedbackPriority,feedbackSlot,FEEDBACK_LIMIT} from './feedbackBudget.ts';
 import type {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
@@ -11,13 +12,13 @@ import type {CombatVisualCue} from './contracts.ts';
 
 type Kind='blade'|'spear'|'hit'|'skill';
 type Visual=Exclude<Kind,'skill'>|`skill-${ImpactMotif}`;
-type Particle={mesh:Mesh;kind:Kind;visual:Visual;born:number;duration:number;x:number;y:number;z:number;size:number;facing:1|-1;clock:FxClock};
-export const COMBAT_FX_LIMIT=40;
+type Particle={mesh:Mesh;kind:Kind;visual:Visual;born:number;duration:number;x:number;y:number;z:number;size:number;facing:1|-1;clock:FxClock;priority:number};
+export const COMBAT_FX_LIMIT=FEEDBACK_LIMIT;
 const duration:Record<Kind,number>={blade:180,spear:165,hit:240,skill:320};
 /** Bounded, short-lived visual cues. This does not simulate damage or collision. */
 export class CombatFxBatch{
  private materials=new Map<Visual,StandardMaterial>();private textures:DynamicTexture[]=[];
- private particles:Particle[]=[];private spawned=0;private dropped=0;private totalMisses=0;private completed=0;private timeouts=0;private evicted=0;
+ private particles:Particle[]=[];private spawned=0;private dropped=0;private totalMisses=0;private completed=0;private timeouts=0;private evicted=0;private criticalDropped=0;private criticalSpawned=0;
  private presented:Record<Kind,number>={blade:0,spear:0,hit:0,skill:0};
  private counts:Record<Kind,number>={blade:0,spear:0,hit:0,skill:0};
  constructor(private scene:Scene){}
@@ -52,17 +53,17 @@ export class CombatFxBatch{
    const kind:Kind=cue.kind==='attack'?(cue.weapon==='blade'?'blade':'spear'):cue.kind==='skill-hit'?'skill':'hit';
    const motif=kind==='skill'?skillImpactMotif(cue):null,visual:Visual=motif?'skill-'+motif as Visual:kind as Visual;
    const isAttack=cue.kind==='attack',facing:1|-1=actor&&actor.x>t.x?-1:1;
-   let particle=this.particles.find(p=>!p.mesh.isEnabled());
-   if(!particle&&this.particles.length<COMBAT_FX_LIMIT){
+   const priority=feedbackPriority(cue),index=feedbackSlot(this.particles.map(p=>({active:p.mesh.isEnabled(),priority:p.priority,presented:p.clock.draws>0,born:p.born})),priority);
+   if(index<0){this.dropped++;if(priority>=3)this.criticalDropped++;continue;}
+   let particle=this.particles[index];
+   if(!particle){
     const mesh=MeshBuilder.CreatePlane('combat-feedback-particle',{size:1},this.scene);mesh.isPickable=false;mesh.billboardMode=Mesh.BILLBOARDMODE_ALL;mesh.alphaIndex=100;mesh.setEnabled(false);
-    particle={mesh,kind,visual,born:now,duration:duration[kind],x:0,y:0,z:0,size:1,facing,clock:new FxClock()};
+    particle={mesh,kind,visual,born:now,duration:duration[kind],x:0,y:0,z:0,size:1,facing,clock:new FxClock(),priority};
     const p=particle;mesh.onAfterRenderObservable.add(()=>{if(!p.clock.draws)this.presented[p.kind]++;p.clock.draw(performance.now());});this.particles.push(particle);
-   }
-   // Never evict a confirmed hit in favour of a decorative slash.
-   if(!particle&&kind!=='blade'&&kind!=='spear'){particle=this.particles.find(p=>(p.kind==='blade'||p.kind==='spear')&&p.clock.draws>0);if(particle)this.evicted++;}
-   if(!particle){this.dropped++;continue;}
+   }else if(particle.mesh.isEnabled())this.evicted++;
+   if(priority>=3)this.criticalSpawned++;
    const x=isAttack?(actor!.x*.34+t.x*.66):t.x,z=isAttack?(actor!.z*.34+t.z*.66):t.z;
-   Object.assign(particle,{kind,visual,born:now,duration:kind==='skill'?460:duration[kind],x,y:kind==='skill'?1.35:t.kind==='general'?.73:.56,z,size:isAttack?(actor!.kind==='general'?1.3:.86):kind==='skill'?2.3:t.kind==='general'?1.12:.86,facing});
+   Object.assign(particle,{kind,visual,priority,born:now,duration:kind==='skill'?460:duration[kind],x,y:kind==='skill'?1.35:t.kind==='general'?.73:.56,z,size:isAttack?(actor!.kind==='general'?1.3:.86):kind==='skill'?2.3:t.kind==='general'?1.12:.86,facing});
    particle.clock.reset(now);particle.mesh.material=this.material(visual);if(motif)this.motifs[motif]=(this.motifs[motif]??0)+1;particle.mesh.position.set(x,particle.y,z-.22);particle.mesh.scaling.set(particle.size*facing,particle.size,1);particle.mesh.visibility=1;particle.mesh.setEnabled(true);this.spawned++;this.counts[kind]++;
   }
  }
@@ -73,6 +74,6 @@ export class CombatFxBatch{
    p.mesh.position.y=p.y+.12*u;
   }
  }
- get diagnostics(){return {pool:this.particles.length,active:this.particles.filter(p=>p.mesh.isEnabled()).length,spawned:this.spawned,dropped:this.dropped,misses:this.totalMisses,kinds:{...this.counts},presented:{...this.presented},completed:this.completed,timeouts:this.timeouts,evicted:this.evicted,skillMotifs:{...this.motifs},textures:this.textures.length};}
+ get diagnostics(){return {pool:this.particles.length,active:this.particles.filter(p=>p.mesh.isEnabled()).length,spawned:this.spawned,dropped:this.dropped,criticalDropped:this.criticalDropped,criticalSpawned:this.criticalSpawned,misses:this.totalMisses,kinds:{...this.counts},presented:{...this.presented},completed:this.completed,timeouts:this.timeouts,evicted:this.evicted,skillMotifs:{...this.motifs},textures:this.textures.length};}
  dispose(){for(const p of this.particles)p.mesh.dispose(false,false);for(const m of this.materials.values())m.dispose(false,false);for(const t of this.textures)t.dispose();this.particles=[];this.materials.clear();this.textures=[];}
 }

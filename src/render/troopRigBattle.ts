@@ -57,7 +57,7 @@ type Layer={resource:Resource;texture:DynamicTexture;materials:Map<string,Standa
 export class TroopRigBattle{
  private layers=new Map<TroopRigIdentity,Layer>();private actors=new Map<string,Actor>();
  private proxies=new Map<Mesh,Proxy>();private slots=new Map<string,Slot>();private failed=new Set<TroopRigIdentity>();private seen=new Set<Mesh>();
- private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private sortedInstances=0;private updatedInstances=0;private evictions=0;private peakSlots=0;private lastGC=0;private readonly palette=new TransitionPalette();private counts:Record<TroopRigIdentity,number>={'sabre-1':0,'sabre-2':0,'spear-2':0};
+ private matrices=new BillboardMatrices();private now=0;private lod=2;private count=0;private draws=0;private vertices=0;private uploads=0;private creates=0;private sortedInstances=0;private updatedInstances=0;private evictions=0;private peakSlots=0;private lastGC=0;private culled=0;private readonly palette=new TransitionPalette();private counts:Record<TroopRigIdentity,number>={'sabre-1':0,'sabre-2':0,'spear-2':0};
  constructor(private scene:Scene,items:Resource[]){
   for(const resource of items){
    const id=resource.pack.identity,texture=new DynamicTexture('troop-'+id+'-atlas',{width:1024,height:1024},scene,false);
@@ -66,7 +66,7 @@ export class TroopRigBattle{
   }
  }
  eligible(e:RenderEntity){const id=troopRigIdentity(e);return id!==null&&this.layers.has(id)&&!this.failed.has(id);}
- begin(now:number){this.now=now;this.seen.clear();this.count=this.draws=this.vertices=this.uploads=this.creates=this.sortedInstances=this.updatedInstances=0;this.counts['sabre-1']=this.counts['sabre-2']=this.counts['spear-2']=0;this.matrices.begin(this.scene.activeCamera);
+ begin(now:number){this.now=now;this.seen.clear();this.count=this.draws=this.vertices=this.uploads=this.creates=this.sortedInstances=this.updatedInstances=this.culled=0;this.counts['sabre-1']=this.counts['sabre-2']=this.counts['spear-2']=0;this.matrices.begin(this.scene.activeCamera);
   const c=this.scene.activeCamera,pixels=c?.mode===Camera.ORTHOGRAPHIC_CAMERA?this.scene.getEngine().getRenderHeight()/Math.max(1,(c.orthoTop??14)-(c.orthoBottom??-14)):100;
   this.lod=pixels>=42?1:2;this.palette.begin(this.lod===1);for(const s of this.slots.values())s.entries.length=0;
  }
@@ -92,7 +92,7 @@ export class TroopRigBattle{
   mesh.isPickable=clip!=='down';mesh.thinInstanceEnablePicking=clip!=='down';mesh.alwaysSelectAsActiveMesh=true;mesh.setEnabled(false);
   slot={mesh,writer:new ThinBatchWriter(mesh),entries:[],last:this.now,vertices:p.length/3};this.slots.set(key,slot);this.creates++;return slot;
  }
- apply(e:RenderEntity,meshes:Mesh[],x:number,z:number,facing:1|-1){
+ apply(e:RenderEntity,meshes:Mesh[],x:number,z:number,facing:1|-1,submit=true){
   const id=troopRigIdentity(e);if(!id||!this.eligible(e)){this.detach(e.id,meshes);return false;}
   if(!this.scene.getEngine().getCaps().instancedArrays)return false;
   try{
@@ -101,8 +101,8 @@ export class TroopRigBattle{
    const distance=Math.hypot(x-a.x,z-a.z);
    a.motion.update(clip,now,distance,troopRigWorldHeight(id),e.attackCue);
    a.x=x;a.z=z;a.last=now;
-   const slot=this.slot(id,a.motion.spec(this.lod===1),facing);slot.last=now;this.count++;this.counts[id]++;
-   for(const m of meshes){if(!this.proxies.has(m))this.proxies.set(m,{scales:[m.scaling.x,m.scaling.y,m.scaling.z],y:m.position.y,visible:m.isVisible,pickable:m.isPickable});this.proxies.get(m)!.pickable=e.action!=='dead';m.scaling.setAll(1);m.position.y=.035;m.isVisible=false;m.isPickable=false;this.seen.add(m);slot.entries.push({id:e.id,proxy:m});}
+   const slot=submit?this.slot(id,a.motion.spec(this.lod===1),facing):null;if(slot)slot.last=now;else this.culled++;this.count++;this.counts[id]++;
+   for(const m of meshes){if(!this.proxies.has(m))this.proxies.set(m,{scales:[m.scaling.x,m.scaling.y,m.scaling.z],y:m.position.y,visible:m.isVisible,pickable:m.isPickable});this.proxies.get(m)!.pickable=e.action!=='dead';m.scaling.setAll(1);m.position.y=.035;m.isVisible=false;m.isPickable=false;this.seen.add(m);slot?.entries.push({id:e.id,proxy:m});}
    return true;
   }catch(error){this.failed.add(id);this.detach(e.id,meshes);console.warn('Troop rig fallback',error);return false;}
  }
@@ -124,6 +124,6 @@ export class TroopRigBattle{
   // On a failed batch, restore every affected proxy immediately.
   if(this.failed.size)for(const s of this.slots.values())if(s.entries.some(e=>{const a=this.actors.get(e.id);return a&&this.failed.has(a.id);})) {s.writer.clear();for(const e of s.entries)this.restore(e.proxy);}
  }
- get diagnostics(){return {status:'candidate',actors:this.count,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,meshCreates:this.creates,blendedActors:this.palette.diagnostics.actors,transitionBatches:this.palette.diagnostics.batches,transitionFallbacks:0,transitionCoalesced:this.palette.diagnostics.coalesced,transitionBudgetOverflow:this.palette.diagnostics.budgetOverflow,grades:[...this.layers.values()].map(l=>l.grade),cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,atlasCount:this.layers.size,failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,this.counts[id]]))};}
+ get diagnostics(){return {status:'candidate',actors:this.count,culled:this.culled,submittedActors:this.count-this.culled,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,meshCreates:this.creates,blendedActors:this.palette.diagnostics.actors,transitionBatches:this.palette.diagnostics.batches,transitionFallbacks:0,transitionCoalesced:this.palette.diagnostics.coalesced,transitionBudgetOverflow:this.palette.diagnostics.budgetOverflow,grades:[...this.layers.values()].map(l=>l.grade),cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,atlasCount:this.layers.size,failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,this.counts[id]]))};}
  dispose(){for(const m of this.proxies.keys())this.restore(m);for(const s of this.slots.values())s.mesh.dispose(false,false);this.slots.clear();this.actors.clear();for(const l of this.layers.values()){for(const m of l.materials.values())m.dispose(false,false);l.texture.dispose();}this.layers.clear();}
 }
