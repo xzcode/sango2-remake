@@ -1,3 +1,4 @@
+import {isBattleQuality,QUALITY_STORAGE_KEY,type BattleQuality} from '../render/battleQuality.ts';
 import {mountCharacterWorkshop} from './characterWorkshop.ts';
 import type {ScenarioSource} from '../domain/campaign.ts';
 import {clearModelPack,importModelPack,loadModelPack,modelPackInfo,modelPackFiles,modelKeys,MODEL_MANIFEST,type ModelValidator} from '../render/modelPack.ts';
@@ -15,9 +16,10 @@ const SOUND_LABELS:Record<SoundKey,string>={
 function packageSection(prefix:string,title:string,help:string,accept:string,reset:string){
  return '<section class="media-pack-section"><div class="pack-heading"><h3>'+title+'</h3><span id="'+prefix+'-badge" class="pack-badge">内置</span></div><p class="muted">'+help+'</p><label for="'+prefix+'-folder">素材目录</label><input type="file" id="'+prefix+'-folder" webkitdirectory multiple><label for="'+prefix+'-files">或多选同目录文件（平铺包）</label><input type="file" id="'+prefix+'-files" multiple accept="'+accept+'"><p id="'+prefix+'-status" role="status">使用内置原创程序素材</p><p class="muted" id="'+prefix+'-installed">尚未安装到本机</p><details id="'+prefix+'-details" hidden><summary>已替换资源</summary><div id="'+prefix+'-keys" class="pack-keys"></div></details><div class="actions"><button id="'+prefix+'-install" disabled>安装到本机</button><button id="'+prefix+'-reset">'+reset+'</button></div></section>';
 }
-export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,changed:()=>void,pause:()=>void,validateModel:ModelValidator=async()=>{throw Error('WebGL 不可用')},getSources:()=>{scenarios:readonly ScenarioSource[];fingerprint:string|null}=()=>({scenarios:[],fingerprint:null})){
+export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,changed:()=>void,pause:()=>void,validateModel:ModelValidator=async()=>{throw Error('WebGL 不可用')},getSources:()=>{scenarios:readonly ScenarioSource[];fingerprint:string|null}=()=>({scenarios:[],fingerprint:null}),quality?:{get:()=>BattleQuality;set:(value:BattleQuality)=>void}){
  const dialog=document.createElement('dialog');dialog.id='presentation-settings';dialog.className='presentation-settings';
  dialog.innerHTML='<div class="settings-heading"><div><small>表现层 · 本机设置</small><h2>游戏设置</h2></div><button id="settings-close" aria-label="关闭设置">关闭</button></div><section><h3>声音</h3><label class="sound-toggle"><input id="audio-enabled" type="checkbox"> 启用音乐与音效</label><p id="audio-status" role="status"></p><label for="audio-master">总音量 <output id="audio-master-value"></output></label><input id="audio-master" type="range" min="0" max="100" step="1"><label for="audio-music">背景音乐 <output id="audio-music-value"></output></label><input id="audio-music" type="range" min="0" max="100" step="1"><label for="audio-effects">战斗及界面音效 <output id="audio-effects-value"></output></label><input id="audio-effects" type="range" min="0" max="100" step="1"><button id="audio-test">试听确认音效</button></section>'
+  +(quality?'<section><h3>战场画质</h3><label for="battle-quality">渲染清晰度</label><select id="battle-quality"><option value="auto">自动（触屏设备按负载调整）</option><option value="full">清晰（原尺寸）</option><option value="balanced">流畅（80%渲染分辨率）</option></select><p class="muted">只调整战场画布与骨骼细节级别，不改变兵力、指挥、战斗速度或存档。</p></section>':'')
   +packageSection('art-pack','本地美术包','选择含 '+PACK_MANIFEST+' 和授权或原创位图的目录。导入可立即预览，安装后下次打开自动恢复。','.json,.png,.jpg,.jpeg,.webp','恢复内置素材')
   +'<div id="character-workshop-host"></div>'
   +packageSection('model-pack','本地 3D 模型包','选择含 '+MODEL_MANIFEST+' 的自包含 GLB 2.0 模型目录，完整3D模式生效。外部士兵同屏上限64，超出使用内置模型。','.json,.glb','恢复内置模型')
@@ -26,9 +28,11 @@ export function mountPresentationSettings(parent:HTMLElement,audio:GameAudio,cha
  parent.append(dialog);
  const el=<T extends HTMLElement=HTMLElement>(id:string)=>dialog.querySelector<T>('#'+id)!;
  const enabled=el<HTMLInputElement>('audio-enabled'),status=el('audio-status'),test=el<HTMLButtonElement>('audio-test');
+ const qualitySelect=quality?el<HTMLSelectElement>('battle-quality'):null;
+ if(qualitySelect&&quality){qualitySelect.value=quality.get();qualitySelect.onchange=()=>{const value=qualitySelect.value;if(!isBattleQuality(value))return;quality.set(value);try{localStorage.setItem(QUALITY_STORAGE_KEY,value)}catch{}};}
  let currentState:AudioState='off';
  const sync=()=>{
-  enabled.checked=audio.preferences.enabled;
+  enabled.checked=audio.preferences.enabled;if(qualitySelect&&quality)qualitySelect.value=quality.get();
   for(const name of ['master','music','effects'] as const){const v=Math.round(audio.preferences[name]*100);el<HTMLInputElement>('audio-'+name).value=String(v);el('audio-'+name+'-value').textContent=v+'%'}
   status.textContent=LABELS[currentState];test.disabled=!audio.preferences.enabled;el<HTMLButtonElement>('sound-preview').disabled=!audio.preferences.enabled;
  };

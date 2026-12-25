@@ -1,3 +1,4 @@
+import {BattleQualityController,candidateEnabled,readBattleQuality,QUALITY_STORAGE_KEY,type BattleQuality} from './battleQuality.ts';
 import {drawAsset,drawLayerAsset,hasAsset} from './assetPack.ts';
 import {cameraPreset,orthoHalfHeight,isBattleScene,isBattleView,SIDE_FIELD,sideFieldKey,sideLegacySprite,sideBackdropFit,type BattleView} from './battleView.ts';
 import {SOURCE_MAP,SOURCE_MAP_GROUND,SOURCE_MAP_TEXTURE,sourceMapUV} from './sourceMap.ts';
@@ -109,13 +110,13 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private readonly combatFeedback=new CombatFeedback();
   private combatFx:CombatFxBatch|null=null;
-  private readonly combatFxPreview=new URLSearchParams(location.search).get('battleFx')==='1';
+  private readonly combatFxPreview=candidateEnabled(new URLSearchParams(location.search),'battleFx');
   private clearCombatFx(){this.combatFx?.dispose();this.combatFx=null;delete this.canvas.dataset.combatFxStats;}
   private spearRig:SpearRigBattle|null=null;
   private officerRig:OfficerRigBattle|null=null;
   private officerEpoch=0;
-  private readonly officerPreview=new URLSearchParams(location.search).get('officerRig')==='1';
-  private readonly enemyOfficerPreview=new URLSearchParams(location.search).get('enemyRig')==='1';
+  private readonly officerPreview=candidateEnabled(new URLSearchParams(location.search),'officerRig');
+  private readonly enemyOfficerPreview=candidateEnabled(new URLSearchParams(location.search),'enemyRig');
   private clearOfficerRig(){this.officerEpoch++;this.officerRig?.dispose();this.officerRig=null;delete this.canvas.dataset.officerRig;delete this.canvas.dataset.officerRigStats;delete this.canvas.dataset.officerRigAvailability;}
   private queueOfficerRig(scene:Scene){
     // The candidate is authored for the side-view camera only. Other view modes
@@ -132,7 +133,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
   }
   private troopRig:TroopRigBattle|null=null;
   private troopEpoch=0;
-  private readonly troopPreview=new URLSearchParams(location.search).get('troopRig')==='1';
+  private readonly troopPreview=candidateEnabled(new URLSearchParams(location.search),'troopRig');
   private clearTroopRig(){this.troopEpoch++;this.troopRig?.dispose();this.troopRig=null;delete this.canvas.dataset.troopRig;delete this.canvas.dataset.troopRigStats;delete this.canvas.dataset.troopRigAvailability;}
   private queueTroopRig(scene:Scene){
     if(!this.troopPreview||!this.preset().side||!this.engine.getCaps().instancedArrays)return;
@@ -146,10 +147,10 @@ export class BabylonSceneRenderer implements SceneRenderer {
   private contactShadows:ContactShadowBatch|null=null;
   private readonly fieldDetailsEnabled=new URLSearchParams(location.search).get('fieldDetails')!=='0';
   private clearContactShadows(){this.contactShadows?.dispose();this.contactShadows=null;delete this.canvas.dataset.contactShadowStats;}
-  private readonly spriteBatchPreview=new URLSearchParams(location.search).get('spriteBatch')==='1';
+  private readonly spriteBatchPreview=candidateEnabled(new URLSearchParams(location.search),'spriteBatch');
   private clearSpriteBatch(){this.spriteBatch?.dispose();this.spriteBatch=null;delete this.canvas.dataset.spriteBatchStats;}
   private spearEpoch=0;
-  private readonly spearPreview=new URLSearchParams(location.search).get('spearRig')==='1';
+  private readonly spearPreview=candidateEnabled(new URLSearchParams(location.search),'spearRig');
   private readonly spearBatch=new URLSearchParams(location.search).get('spearBatch')!=='0';
   private pickedEntity(info?:{pickedMesh?:{metadata?:{entityId?:string;spearRigEntityIds?:string[]}}|null;thinInstanceIndex?:number}|null){
    const data=info?.pickedMesh?.metadata,index=info?.thinInstanceIndex??-1;
@@ -236,6 +237,23 @@ export class BabylonSceneRenderer implements SceneRenderer {
       if(soldiers)this.externalSoldiers--;
     });
   }
+  private readonly quality=new BattleQualityController(readBattleQuality(new URLSearchParams(location.search),(()=>{try{return localStorage.getItem(QUALITY_STORAGE_KEY)}catch{return null}})()));
+  private readonly touchDevice=()=>window.matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+  private qualityStamp=0;
+  setBattleQuality(value:BattleQuality){
+    this.quality.configure(value,isBattleScene(this.snapshot?.scene),this.touchDevice());
+    this.resize();this.publishQuality();
+  }
+  getBattleQuality(){return this.quality.diagnostics.mode;}
+  private publishQuality(){
+    this.canvas.dataset.battleQuality=JSON.stringify({...this.quality.diagnostics,width:this.engine.getRenderWidth(),height:this.engine.getRenderHeight(),cssWidth:this.canvas.clientWidth,cssHeight:this.canvas.clientHeight});
+  }
+  private updateQuality(now:number){
+    if(document.hidden||!this.scene?.isReady()){this.qualityStamp=0;return;}
+    if(this.qualityStamp&&this.quality.observe(now-this.qualityStamp)){this.resize();this.publishQuality();}
+    else if(!this.qualityStamp||Math.floor(now/1000)!==Math.floor(this.qualityStamp/1000))this.publishQuality();
+    this.qualityStamp=now;
+  }
   private disposed=false;
   private readonly observer:ResizeObserver;
   constructor(private readonly canvas:HTMLCanvasElement,private readonly onSelect:(id:string)=>void){
@@ -247,7 +265,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const host=canvas.parentElement??canvas;host.addEventListener('wheel',this.wheel,{passive:false});host.addEventListener('contextmenu',this.context);
     host.addEventListener('pointerdown',this.touchDown,{capture:true,passive:false});host.addEventListener('pointermove',this.touchMove,{capture:true,passive:false});host.addEventListener('pointerup',this.touchUp,{capture:true,passive:false});host.addEventListener('pointercancel',this.touchUp,{capture:true,passive:false});host.addEventListener('lostpointercapture',this.touchUp,true);
     host.addEventListener('pointerdown',this.down);host.addEventListener('pointermove',this.move);host.addEventListener('pointerup',this.up);host.addEventListener('pointercancel',this.up);
-    this.engine.runRenderLoop(()=>{if(this.scene){this.updateSideBackdrop();this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);if(this.scene.isReady())this.canvas.dataset.ready='true'}});
+    this.engine.runRenderLoop(()=>{if(this.scene){this.updateSideBackdrop();this.animateArmies();this.updateSelection();this.animateEffects();this.scene.render();this.updateLabels();this.canvas.dataset.models=String(this.externalActors.size);this.canvas.dataset.modelPending=String(this.externalPending.size);this.canvas.dataset.modelFailures=String(this.externalFailures.size);if(this.scene.isReady())this.canvas.dataset.ready='true';this.updateQuality(performance.now())}});
   }
   setMode(mode:RenderMode){
     if(this.disposed||mode===this.mode)return;
@@ -258,6 +276,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
     const next=JSON.stringify([snapshot.worldId,snapshot.scene,snapshot.sceneId,snapshot.terrain,snapshot.mapProjection,snapshot.scene==='battle'?[]:snapshot.entities.map(e=>e.kind==='army'?{...e,x:0,z:0}:e),snapshot.routes]);
     const cues=this.combatFeedback.accept(snapshot);
     this.snapshot=snapshot;
+    this.quality.configure(this.quality.diagnostics.mode,isBattleScene(snapshot.scene),this.touchDevice());
     if(next===this.key&&this.scene){
       for(const e of snapshot.entities){
         let m=this.motion.get(e.id);
@@ -271,7 +290,7 @@ export class BabylonSceneRenderer implements SceneRenderer {
       }
       return;
     }
-    this.key=next;this.rebuild();
+    this.key=next;this.quality.resetSamples();this.qualityStamp=0;this.rebuild();
   }
   private updateAction(m:Motion,e:RenderEntity){
     if(m.entity.action!==e.action||m.entity.visible!==e.visible||e.action==='attack'&&e.attackCue!==undefined&&m.entity.attackCue!==e.attackCue){m.actionSince=performance.now();m.frameKey=''}
@@ -347,7 +366,8 @@ export class BabylonSceneRenderer implements SceneRenderer {
   reloadAssets(){if(!this.disposed&&this.snapshot)this.rebuild()}
   resize(){
     if(this.disposed)return;
-    this.engine.resize();
+    const scale=this.quality.scale;if(this.engine.getHardwareScalingLevel()!==scale)this.engine.setHardwareScalingLevel(scale);
+    this.engine.resize();this.publishQuality();
     if(this.camera&&this.camera.mode===Camera.ORTHOGRAPHIC_CAMERA){
       const aspect=Math.max(0.01,this.engine.getRenderWidth()/Math.max(1,this.engine.getRenderHeight()));
       const h=orthoHalfHeight(this.snapshot?.scene,this.mode,this.battleCameraView,aspect,this.zoomFactor);

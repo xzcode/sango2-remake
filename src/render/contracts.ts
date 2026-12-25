@@ -1,3 +1,4 @@
+import type {BattleQuality} from './battleQuality.ts';
 import type {BattleView} from './battleView.ts';
 import type {ModelResource} from './modelPack.ts';
 import type {OfficerArt} from './visualProfiles.ts';
@@ -46,6 +47,8 @@ export interface RenderSnapshot {
 }
 export interface SceneRenderer {
   setMode(mode:RenderMode):void;
+  setBattleQuality?(quality:BattleQuality):void;
+  getBattleQuality?():BattleQuality;
   setBattleCameraView?(view:BattleView):void;
   setSnapshot(snapshot:RenderSnapshot):void;
   resize():void;
