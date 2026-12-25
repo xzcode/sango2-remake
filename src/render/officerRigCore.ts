@@ -4,7 +4,7 @@
 export type Point=readonly [number,number];
 export const OFFICER_CLIPS=['idle','walk','run','attack','hit','down'] as const;
 export type OfficerClip=typeof OFFICER_CLIPS[number];
-export type OfficerWeaponStyle='spear'|'glaive'|'glaive-infantry'|'sabre'|'sabre-shield'|'spear-shield';
+export type OfficerWeaponStyle='spear'|'glaive'|'glaive-infantry'|'sabre'|'sabre-shield'|'spear-shield'|'bow';
 const singleHanded=(style:OfficerWeaponStyle)=>style==='sabre'||style==='sabre-shield'||style==='spear-shield';
 export const officerWeaponStyle=(identity:string):OfficerWeaponStyle=>identity==='199'?'glaive':'spear';
 const sabreStyle=(style:OfficerWeaponStyle)=>style==='sabre'||style==='sabre-shield';
@@ -14,7 +14,7 @@ export type BoneName='torso'|'head'|'plume'|'cape'|'pelvis'|'skirtNear'|'skirtFa
 export type Bone={origin:Point;angle:number};
 export type Attachment={name:string;file:string;bone:BoneName;origin:Point;size:Point;flex?:'cape'|'plume'|'skirt'|'tassel';order:number;outline?:Point[]};
 export type OfficerRigPack={format:'sango2-officer-rig-candidate';version:1;identity:string;status:'candidate';attachments:Attachment[]};
-export const TROOP_RIG_IDENTITIES=['sabre-1','sabre-2','spear-2','glaive-1','glaive-2'] as const;
+export const TROOP_RIG_IDENTITIES=['sabre-1','sabre-2','spear-2','glaive-1','glaive-2','bow-1','bow-2'] as const;
 export type TroopRigIdentity=typeof TROOP_RIG_IDENTITIES[number];
 export type TroopRigPack={format:'sango2-troop-rig-candidate';version:1;identity:TroopRigIdentity;status:'candidate';attachments:Attachment[]};
 type AttachmentPack={attachments:Attachment[]};
@@ -54,6 +54,12 @@ export function parseTroopRigPack(raw:unknown):TroopRigPack{
   if(!r.attachments.some(a=>a.name==='tassel'&&a.bone==='tassel'))throw Error('missing glaive tassel');
   if(r.attachments.some(a=>a.name==='shield'))throw Error('two-handed glaive cannot use a shield');
   if(r.identity==='glaive-2'&&!r.attachments.some(a=>a.name==='reinforcement'&&a.bone==='torso'))throw Error('missing heavy reinforcement');
+ }
+ if(r.identity.startsWith('bow')){
+  for(const [name,bone] of [['quiver','torso'],['bowstring','weapon'],['arrow','weapon']] as const)
+   if(!r.attachments.some(a=>a.name===name&&a.bone===bone))throw Error('missing bow '+name);
+  if(r.attachments.some(a=>a.name==='shield'))throw Error('bow requires both hands');
+  if(r.identity==='bow-2'&&!r.attachments.some(a=>a.name==='reinforcement'&&a.bone==='farFore'))throw Error('missing reinforced bow guard');
  }
  return r;
 }

@@ -29,7 +29,7 @@ export interface RenderEntity {
 export interface RenderRoute {readonly from:string;readonly to:string;readonly points?:readonly {readonly x:number;readonly z:number}[]}
 export interface RenderEffect {readonly id:string;readonly kind:'cast'|'heal'|'summon'|'projectile'|'freeze'|'area'|'sweep'|'trap'|'strike'|'volley'|'burst'|'combo'|'orbit'|'charge'|'hazard'|'duel';readonly x:number;readonly z:number;readonly side:0|1;readonly facing?:1|-1;readonly family?:number;readonly sequence?:number}
 export type CombatVisualPoint=Readonly<{id:string;x:number;z:number;kind:'general'|'soldier'}>;
-export type CombatVisualCue=Readonly<{id:string;tick:number;kind:'attack'|'hit'|'miss'|'skill-hit';actor?:CombatVisualPoint;target:CombatVisualPoint;weapon:'spear'|'blade'|'other';damage?:number;lethal?:boolean;skill?:Readonly<{sequence:number;family:number}>}>;
+export type CombatVisualCue=Readonly<{id:string;tick:number;kind:'attack'|'hit'|'miss'|'skill-hit';actor?:CombatVisualPoint;target:CombatVisualPoint;weapon:'spear'|'blade'|'bow'|'other';damage?:number;lethal?:boolean;skill?:Readonly<{sequence:number;family:number}>}>;
 export interface RenderSnapshot {
   readonly worldId:string;
   readonly revision:number;

@@ -1,3 +1,5 @@
+import {sampleBowControlPose,blendBowControlPose} from './bowRigPose.ts';
+import {bowRigGeometry} from './bowRigGeometry.ts';
 import {rigSide,nativeRigSide,teamAtlas,type RigSide} from './rigTeamColor.ts';
 import {inactiveEvictions} from './rigCache.ts';
 import {rigDepthMaterial} from './rigDepth.ts';
@@ -46,7 +48,7 @@ export async function loadTroopRigs(entities:readonly RenderEntity[]=[]){
  // Keep legacy preview availability stable, but do not allocate new production
  // candidates which cannot occur in this battle. A later battle rebuild can
  // request its own force identities.
- const ids=TROOP_RIG_IDENTITIES.filter(id=>!id.startsWith('glaive')||entities.some(e=>troopRigIdentity(e)===id));
+ const ids=TROOP_RIG_IDENTITIES.filter(id=>(!id.startsWith('glaive')&&!id.startsWith('bow'))||entities.some(e=>troopRigIdentity(e)===id));
  const settled=await Promise.allSettled(ids.map(id=>{
   let p=resources.get(id);if(!p){p=load(id).catch(e=>{resources.delete(id);throw e;});resources.set(id,p);}return p;
  }));
@@ -94,9 +96,16 @@ export class TroopRigBattle{
   const chosen=this.palette.choose(id,spec,facing),{clip,bin,bins,from}=chosen,key=transitionKey(id,chosen,facing,this.lod)+':side'+side;
   let slot=this.slots.get(key);if(slot)return slot;
   const layer=this.layers.get(id)!,pack=layer.resource.pack,t=bin/bins,style=troopRigStyle(id);
-  const target=sampleOfficerPose(clip,t,style);
-  const pose=groundOfficerPose(pack,from?blendOfficerPose(sampleOfficerPose(from.clip,from.bin/from.bins,style),target,from.mix/from.levels):target);
-  const chunks=officerGeometry(pack,pose,this.lod),p:number[]=[],u:number[]=[],indices:number[]=[],normal:number[]=[],unit=troopRigWorldHeight(id)/1000;
+  let chunks;
+  if(id.startsWith('bow')){
+   const target=sampleBowControlPose(clip,t),control=from?blendBowControlPose(sampleBowControlPose(from.clip,from.bin/from.bins),target,from.mix/from.levels):target;
+   chunks=bowRigGeometry(pack,control,this.lod).chunks;
+  }else{
+   const target=sampleOfficerPose(clip,t,style);
+   const pose=groundOfficerPose(pack,from?blendOfficerPose(sampleOfficerPose(from.clip,from.bin/from.bins,style),target,from.mix/from.levels):target);
+   chunks=officerGeometry(pack,pose,this.lod);
+  }
+  const p:number[]=[],u:number[]=[],indices:number[]=[],normal:number[]=[],unit=troopRigWorldHeight(id)/1000;
   for(const c of chunks){const tile=layer.resource.tiles.get(c.file);if(!tile)throw Error('atlas tile absent');const base=p.length/3;
    for(let i=0;i<c.vertices.length;i+=4){p.push(c.vertices[i]*unit*facing,(1000-c.vertices[i+1])*unit,0);normal.push(0,0,-1);u.push((tile.x+.5+c.vertices[i+2]*(tile.w-1))/1024,1-(tile.y+.5+c.vertices[i+3]*(tile.h-1))/1024);}
    for(const j of c.indices)indices.push(base+j);
