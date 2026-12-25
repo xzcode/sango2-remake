@@ -8,7 +8,7 @@ const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-5,JSON.stringify([a,b
 test('glaive infantry explicitly matches the original mask 4 in both factions and tiers',()=>{
  const e={id:'g',kind:'soldier',name:'g',x:0,z:0,side:0,forceMask:4,troopClass:1,visible:true} as const;
  assert.equal(troopRigIdentity(e),'glaive-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'glaive-2');
- assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
+ assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),'knife-1');assert.equal(troopRigIdentity({...e,forceMask:64}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
  assert.equal(troopRigStyle('glaive-2'),'glaive-infantry');assert.ok(troopRigWorldHeight('glaive-2')>troopRigWorldHeight('glaive-1'));
 });
 test('heavy infantry uses its own overhead sweep with constant limb lengths and two rigid grips',()=>{
@@ -106,4 +106,44 @@ test('chain pack requires separate ring and head, with stable repeated ring topo
  assert.equal(ring(a).vertices.length,CHAIN_LINKS*16);assert.equal(ring(a).indices.length,CHAIN_LINKS*6);
  assert.equal(ring(a).vertices.length,ring(b).vertices.length);assert.notDeepEqual(ring(a).vertices,ring(b).vertices);
  assert.ok(d.contactBottom<=1000.1);assert.ok(d.pose.released);
+});
+
+import {sampleKnifeControlPose,blendKnifeControlPose} from '../src/render/knifeRigPose.ts';
+import {knifeRigGeometry} from '../src/render/knifeRigGeometry.ts';
+import {knifeFeedbackPoint} from '../src/render/knifeFeedback.ts';
+test('knife infantry holds one visual attachment and opens its hand after release',()=>{
+ const e={id:'knife',kind:'soldier',name:'knife',x:0,z:0,side:0,forceMask:32,troopClass:1,visible:true} as const;
+ assert.equal(troopRigIdentity(e),'knife-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'knife-2');
+ for(const c of OFFICER_CLIPS)for(let i=0;i<=100;i++){
+  const p=sampleKnifeControlPose(c,i/100);
+  for(const s of ['near','far']){
+   near(distance(p.body.joints[s+'Shoulder'],p.body.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+   near(distance(p.body.joints[s+'Elbow'],p.body.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+  }
+  if(p.held)near(distance(p.body.bones.weapon.origin,p.body.joints.nearGrip),0);
+  assert.equal(p.held,!p.open);
+ }
+ assert.ok(sampleKnifeControlPose('attack',.3).held);
+ assert.ok(sampleKnifeControlPose('attack',.6).open);
+ assert.ok(sampleKnifeControlPose('attack',.95).held);
+ const p=blendKnifeControlPose(sampleKnifeControlPose('idle',0),sampleKnifeControlPose('attack',.35),.5);
+ near(distance(p.body.bones.weapon.origin,p.body.joints.nearGrip),0);
+});
+test('knife pack swaps hand silhouettes without changing topology; flight stays between recorded endpoints',()=>{
+ const names=['head','torso','skirtNear','skirtFar','nearThigh','farThigh','nearShin','farShin','nearFoot','farFoot','nearUpper','farUpper','nearFore','farFore','nearHand','farHand','weapon'];
+ const parts:Attachment[]=names.map((name,order)=>({name,file:'parts/'+(name==='nearHand'?'near-hand':name)+'.png',bone:name as Attachment['bone'],origin:[0,-5],size:[50,10],order}));
+ parts.push({name:'knife-pouch',bone:'pelvis',origin:[0,-5],size:[50,30],order:22,file:'parts/knife-pouch.png'},{name:'open-hand',bone:'nearHand',origin:[0,-10],size:[80,20],order:43,file:'parts/open-hand.png'});
+ const pack:TroopRigPack={format:'sango2-troop-rig-candidate',version:1,identity:'knife-1',status:'candidate',attachments:parts};
+ assert.throws(()=>parseTroopRigPack({...pack,attachments:parts.filter(a=>a.name!=='open-hand')}));assert.throws(()=>parseTroopRigPack({...pack,identity:'knife-2'}));parseTroopRigPack(pack);
+ const a=knifeRigGeometry(pack,sampleKnifeControlPose('attack',.35)),b=knifeRigGeometry(pack,sampleKnifeControlPose('attack',.6));
+ const get=(g:typeof a,name:string)=>g.chunks.find(c=>c.file==='parts/'+name+'.png')!;
+ assert.equal(a.chunks.length,b.chunks.length);
+ assert.equal(get(a,'weapon').vertices.length,get(b,'weapon').vertices.length);
+ assert.notEqual(get(a,'weapon').vertices[0],get(a,'weapon').vertices[4]);
+ assert.equal(get(b,'weapon').vertices[0],get(b,'weapon').vertices[4]);
+ assert.equal(get(a,'open-hand').vertices[0],get(a,'open-hand').vertices[4]);
+ assert.notEqual(get(b,'open-hand').vertices[0],get(b,'open-hand').vertices[4]);
+ const start={x:2,z:1},end={x:2.56,z:1};
+ assert.equal(knifeFeedbackPoint(start,end,0).x,start.x);assert.equal(knifeFeedbackPoint(start,end,1).x,end.x);
+ assert.ok(knifeFeedbackPoint(start,end,.5).x<end.x);
 });

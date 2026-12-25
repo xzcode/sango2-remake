@@ -4,7 +4,7 @@
 export type Point=readonly [number,number];
 export const OFFICER_CLIPS=['idle','walk','run','attack','hit','down'] as const;
 export type OfficerClip=typeof OFFICER_CLIPS[number];
-export type OfficerWeaponStyle='spear'|'glaive'|'glaive-infantry'|'sabre'|'sabre-shield'|'spear-shield'|'bow'|'chain';
+export type OfficerWeaponStyle='spear'|'glaive'|'glaive-infantry'|'sabre'|'sabre-shield'|'spear-shield'|'bow'|'chain'|'knife';
 const singleHanded=(style:OfficerWeaponStyle)=>style==='sabre'||style==='sabre-shield'||style==='spear-shield';
 export const officerWeaponStyle=(identity:string):OfficerWeaponStyle=>identity==='199'?'glaive':'spear';
 const sabreStyle=(style:OfficerWeaponStyle)=>style==='sabre'||style==='sabre-shield';
@@ -14,7 +14,7 @@ export type BoneName='torso'|'head'|'plume'|'cape'|'pelvis'|'skirtNear'|'skirtFa
 export type Bone={origin:Point;angle:number};
 export type Attachment={name:string;file:string;bone:BoneName;origin:Point;size:Point;flex?:'cape'|'plume'|'skirt'|'tassel';order:number;outline?:Point[]};
 export type OfficerRigPack={format:'sango2-officer-rig-candidate';version:1;identity:string;status:'candidate';attachments:Attachment[]};
-export const TROOP_RIG_IDENTITIES=['sabre-1','sabre-2','spear-2','glaive-1','glaive-2','bow-1','bow-2','chain-1','chain-2'] as const;
+export const TROOP_RIG_IDENTITIES=['sabre-1','sabre-2','spear-2','glaive-1','glaive-2','bow-1','bow-2','chain-1','chain-2','knife-1','knife-2'] as const;
 export type TroopRigIdentity=typeof TROOP_RIG_IDENTITIES[number];
 export type TroopRigPack={format:'sango2-troop-rig-candidate';version:1;identity:TroopRigIdentity;status:'candidate';attachments:Attachment[]};
 type AttachmentPack={attachments:Attachment[]};
@@ -65,6 +65,12 @@ export function parseTroopRigPack(raw:unknown):TroopRigPack{
   for(const name of ['chainlink','hammerhead'])if(!r.attachments.some(a=>a.name===name&&a.bone==='weapon'))throw Error('missing chain '+name);
   if(r.attachments.some(a=>a.name==='shield'))throw Error('chain candidate needs both hands');
   if(r.identity==='chain-2'&&!r.attachments.some(a=>a.name==='reinforcement'&&a.bone==='nearUpper'))throw Error('missing chain shoulder reinforcement');
+ }
+ if(r.identity.startsWith('knife')){
+  for(const [name,bone] of [['knife-pouch','pelvis'],['open-hand','nearHand']] as const)
+   if(!r.attachments.some(a=>a.name===name&&a.bone===bone))throw Error('missing knife '+name);
+  if(r.attachments.some(a=>a.name==='shield'))throw Error('knife candidate has a free hand');
+  if(r.identity==='knife-2'&&!r.attachments.some(a=>a.name==='reinforcement'&&a.bone==='torso'))throw Error('missing knife reinforcement');
  }
  return r;
 }

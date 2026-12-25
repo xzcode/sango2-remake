@@ -8,7 +8,8 @@ export function troopRigIdentity(e:RenderEntity):TroopRigIdentity|null{
  if((e.side===0||e.side===1)&&e.forceMask===4&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'glaive-2':'glaive-1';
  if((e.side===0||e.side===1)&&e.forceMask===8&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'bow-2':'bow-1';
  if((e.side===0||e.side===1)&&e.forceMask===16&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'chain-2':'chain-1';
+ if((e.side===0||e.side===1)&&e.forceMask===32&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'knife-2':'knife-1';
  return null;
 }
-export function troopRigStyle(id:TroopRigIdentity):OfficerWeaponStyle{return id.startsWith('chain')?'chain':id.startsWith('bow')?'bow':id.startsWith('glaive')?'glaive-infantry':id==='spear-2'?'spear-shield':id==='sabre-2'?'sabre-shield':'sabre';}
-export const troopRigWorldHeight=(id:TroopRigIdentity)=>id.startsWith('chain')?(id.endsWith('-2')?1.055:1.02):id.startsWith('bow')?(id.endsWith('-2')?.99:.96):id.startsWith('glaive')?(id.endsWith('-2')?1.07:1.035):id.endsWith('-2')?1.015:.977;
+export function troopRigStyle(id:TroopRigIdentity):OfficerWeaponStyle{return id.startsWith('knife')?'knife':id.startsWith('chain')?'chain':id.startsWith('bow')?'bow':id.startsWith('glaive')?'glaive-infantry':id==='spear-2'?'spear-shield':id==='sabre-2'?'sabre-shield':'sabre';}
+export const troopRigWorldHeight=(id:TroopRigIdentity)=>id.startsWith('knife')?(id.endsWith('-2')?.99:.965):id.startsWith('chain')?(id.endsWith('-2')?1.055:1.02):id.startsWith('bow')?(id.endsWith('-2')?.99:.96):id.startsWith('glaive')?(id.endsWith('-2')?1.07:1.035):id.endsWith('-2')?1.015:.977;

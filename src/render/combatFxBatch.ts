@@ -1,3 +1,4 @@
+import {knifeFeedbackPoint} from './knifeFeedback.ts';
 import {arrowFeedbackPoint} from './arrowFeedback.ts';
 import {clusterFeedback,distantFeedbackCell,feedbackCell} from './feedbackClustering.ts';
 import {feedbackPriority,feedbackSlot,FEEDBACK_LIMIT} from './feedbackBudget.ts';
@@ -12,17 +13,17 @@ import {paintSkillImpact,skillImpactMotif,type ImpactMotif} from './skillImpactA
 import {FxClock} from './fxClock.ts';
 import type {CombatVisualCue} from './contracts.ts';
 
-type Kind='blade'|'spear'|'arrow'|'hit'|'skill';
+type Kind='blade'|'spear'|'arrow'|'knife'|'hit'|'skill';
 type Visual=Exclude<Kind,'skill'>|`skill-${ImpactMotif}`;
 type Particle={mesh:Mesh;kind:Kind;visual:Visual;born:number;duration:number;x:number;y:number;z:number;endX:number;endZ:number;size:number;facing:1|-1;clock:FxClock;priority:number;cell:string|null;distant:boolean};
 export const COMBAT_FX_LIMIT=FEEDBACK_LIMIT;
-const duration:Record<Kind,number>={blade:180,spear:165,arrow:420,hit:240,skill:320};
+const duration:Record<Kind,number>={blade:180,spear:165,arrow:420,knife:180,hit:240,skill:320};
 /** Bounded, short-lived visual cues. This does not simulate damage or collision. */
 export class CombatFxBatch{
  private materials=new Map<Visual,StandardMaterial>();private textures:DynamicTexture[]=[];
  private particles:Particle[]=[];private spawned=0;private dropped=0;private totalMisses=0;private completed=0;private timeouts=0;private evicted=0;private criticalDropped=0;private criticalSpawned=0;private coalesced=0;private activeCoalesced=0;
- private presented:Record<Kind,number>={blade:0,spear:0,arrow:0,hit:0,skill:0};
- private counts:Record<Kind,number>={blade:0,spear:0,arrow:0,hit:0,skill:0};
+ private presented:Record<Kind,number>={blade:0,spear:0,arrow:0,knife:0,hit:0,skill:0};
+ private counts:Record<Kind,number>={blade:0,spear:0,arrow:0,knife:0,hit:0,skill:0};
  constructor(private scene:Scene){}
  private motifs:Partial<Record<ImpactMotif,number>>={};
  private material(kind:Visual){
@@ -35,6 +36,10 @@ export class CombatFxBatch{
    const g=c.createLinearGradient(12,8,112,105);g.addColorStop(0,'rgba(242,222,164,0)');g.addColorStop(.4,'rgba(255,244,209,.88)');g.addColorStop(1,'rgba(227,180,97,0)');
    c.strokeStyle=g;c.lineWidth=13;c.beginPath();c.moveTo(36,12);c.quadraticCurveTo(115,26,102,87);c.quadraticCurveTo(87,116,36,109);c.stroke();
    c.strokeStyle='rgba(255,250,229,.76)';c.lineWidth=2.5;c.beginPath();c.moveTo(52,20);c.quadraticCurveTo(112,47,98,84);c.stroke();
+  }else if(kind==='knife'){
+   c.fillStyle='#806451';c.fillRect(18,60,33,8);c.fillStyle='#b8a383';c.fillRect(45,56,7,16);
+   c.fillStyle='#d6d7d3';c.beginPath();c.moveTo(50,54);c.lineTo(76,55);c.lineTo(115,64);c.lineTo(76,73);c.lineTo(50,74);c.closePath();c.fill();
+   c.strokeStyle='#f5ede0';c.lineWidth=2;c.beginPath();c.moveTo(53,63);c.lineTo(112,64);c.stroke();
   }else if(kind==='arrow'){
    c.strokeStyle='#d8c399';c.lineWidth=5;c.beginPath();c.moveTo(12,64);c.lineTo(110,64);c.stroke();
    c.fillStyle='#e2ddc8';c.beginPath();c.moveTo(122,64);c.lineTo(106,57);c.lineTo(106,71);c.closePath();c.fill();
@@ -58,7 +63,7 @@ export class CombatFxBatch{
    if(cue.kind==='miss'){this.totalMisses++;continue;}
    const actor=cue.actor,t=cue.target;
    if(cue.kind==='attack'&&(!actor||cue.weapon==='other'||cue.weapon==='chain'))continue;
-   const kind:Kind=cue.kind==='attack'?(cue.weapon==='bow'?'arrow':cue.weapon==='blade'?'blade':'spear'):cue.kind==='skill-hit'?'skill':'hit';
+   const kind:Kind=cue.kind==='attack'?(cue.weapon==='knife'?'knife':cue.weapon==='bow'?'arrow':cue.weapon==='blade'?'blade':'spear'):cue.kind==='skill-hit'?'skill':'hit';
    const motif=kind==='skill'?skillImpactMotif(cue):null,visual:Visual=motif?'skill-'+motif as Visual:kind as Visual;
    const isAttack=cue.kind==='attack',facing:1|-1=actor&&actor.x>t.x?-1:1;
    const priority=feedbackPriority(cue),key=feedbackCell(cue,cell),distant=key!==null;
@@ -74,16 +79,18 @@ export class CombatFxBatch{
     const p=particle;mesh.onAfterRenderObservable.add(()=>{if(!p.clock.draws)this.presented[p.kind]++;p.clock.draw(performance.now());});this.particles.push(particle);
    }else if(particle.mesh.isEnabled())this.evicted++;
    if(priority>=3)this.criticalSpawned++;
-   const x=kind==='arrow'?actor!.x+facing*.28:isAttack?(actor!.x*.34+t.x*.66):t.x,z=kind==='arrow'?actor!.z:isAttack?(actor!.z*.34+t.z*.66):t.z;
-   Object.assign(particle,{kind,visual,priority,cell:key,distant,born:now,duration:kind==='skill'?460:duration[kind],x,endX:t.x,endZ:t.z,y:kind==='skill'?1.35:t.kind==='general'?.73:.56,z,size:kind==='arrow'?.76:isAttack?(actor!.kind==='general'?1.3:.86):kind==='skill'?2.3:t.kind==='general'?1.12:.86,facing});
+   const projectile=kind==='arrow'||kind==='knife';
+   const x=kind==='knife'?actor!.x:kind==='arrow'?actor!.x+facing*.28:isAttack?(actor!.x*.34+t.x*.66):t.x,z=projectile?actor!.z:isAttack?(actor!.z*.34+t.z*.66):t.z;
+   Object.assign(particle,{kind,visual,priority,cell:key,distant,born:now,duration:kind==='skill'?460:duration[kind],x,endX:t.x,endZ:t.z,y:kind==='skill'?1.35:t.kind==='general'?.73:.56,z,size:kind==='knife'?.38:kind==='arrow'?.76:isAttack?(actor!.kind==='general'?1.3:.86):kind==='skill'?2.3:t.kind==='general'?1.12:.86,facing});
    particle.clock.reset(now);particle.mesh.material=this.material(visual);if(motif)this.motifs[motif]=(this.motifs[motif]??0)+1;particle.mesh.position.set(x,particle.y,z-.22);particle.mesh.scaling.set(particle.size*facing,particle.size,1);particle.mesh.visibility=1;particle.mesh.setEnabled(true);this.spawned++;this.counts[kind]++;
   }
  }
  update(now:number){
   for(const p of this.particles){if(!p.mesh.isEnabled())continue;const clock=p.clock.advance(now,p.duration,p.distant?2:4,p.distant?80:40);if(clock.done){p.mesh.setEnabled(false);if(clock.timedOut)this.timeouts++;else this.completed++;continue;}
    const u=clock.progress,s=p.size*(.9+.45*u);
-   if(p.kind==='arrow'){
-    const pos=arrowFeedbackPoint({x:p.x,z:p.z},{x:p.endX,z:p.endZ},u);
+   if(p.kind==='arrow'||p.kind==='knife'){
+    const point=p.kind==='knife'?knifeFeedbackPoint:arrowFeedbackPoint;
+    const pos=point({x:p.x,z:p.z},{x:p.endX,z:p.endZ},u);
     p.mesh.position.set(pos.x,pos.y,pos.z-.22);p.mesh.scaling.set(p.size*p.facing,p.size,1);
     p.mesh.visibility=Math.min(1,(1-u)*5);
     continue;
