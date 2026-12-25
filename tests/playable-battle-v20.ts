@@ -16,7 +16,9 @@ const status=(message:string)=>{$('sample-status').textContent=message;};
 const params=new URLSearchParams(location.search);
 for(const key of ['spearRig','spearBatch','spriteBatch','officerRig','enemyRig','troopRig','battleFx'])if(!params.has(key))params.set(key,'1');
 history.replaceState(null,'',location.pathname+'?'+params);
-let fixture=makeOfficerBattle(30,true,true),snapshot:RenderSnapshot|null=null;
+const force=(key:string,def:1|2):1|2=>params.get(key)==='1'?1:params.get(key)==='2'?2:def;
+const forces=[force('sampleFriendly',2),force('sampleEnemy',1)] as const;
+let fixture=makeOfficerBattle(30,true,true,forces),snapshot:RenderSnapshot|null=null;
 let loaded=false,generation=0;
 const renderer=new BabylonSceneRenderer(canvas,id=>{renderer.selectEntity(id);panel.selectUnit(id);});
 const hud=mountSceneHud($('hud'));
@@ -50,7 +52,7 @@ function showReceipt(){
 }
 function restart(){
  if(!loaded)return;
- panel.pause();generation++;fixture=makeOfficerBattle(Number($<HTMLSelectElement>('count').value)===200?200:30,true,true);
+ panel.pause();generation++;fixture=makeOfficerBattle(Number($<HTMLSelectElement>('count').value)===200?200:30,true,true,forces);
  // The same fixture IDs are used on restart. Reset the renderer through a fresh
  // scene identity before sending the new battle so no old action clocks survive.
  renderer.setSnapshot({worldId:'sample-reset-'+generation,scene:'strategy',revision:0,entities:[],routes:[]});

@@ -1,3 +1,4 @@
+import {rigSide,nativeRigSide,teamAtlas,type RigSide} from './rigTeamColor.ts';
 import {inactiveEvictions} from './rigCache.ts';
 import {rigDepthMaterial} from './rigDepth.ts';
 import type {Scene} from '@babylonjs/core/scene';
@@ -50,7 +51,7 @@ export async function loadTroopRigs(){
 type Actor={motion:TroopMotion;x:number;z:number;last:number;id:TroopRigIdentity};
 type Proxy={scales:[number,number,number];y:number;visible:boolean;pickable:boolean};
 type Slot={mesh:Mesh;writer:ThinBatchWriter;entries:BatchEntry[];last:number;vertices:number};
-type Layer={resource:Resource;texture:DynamicTexture;materials:Map<string,StandardMaterial>;grade:RigGrade};
+type Layer={resource:Resource;texture:DynamicTexture;materials:Map<string,StandardMaterial>;grade:RigGrade;source:HTMLCanvasElement;alternate?:DynamicTexture;changed:number};
 
 /** Candidate troop rigs use phase-shared *skeletal* meshes, not sprite frames.
  * A bounded LOD pose grid keeps hundreds of units from making unique meshes. */
@@ -62,7 +63,7 @@ export class TroopRigBattle{
   for(const resource of items){
    const id=resource.pack.identity,texture=new DynamicTexture('troop-'+id+'-atlas',{width:1024,height:1024},scene,false);
    const ctx=texture.getContext() as unknown as CanvasRenderingContext2D;ctx.drawImage(resource.atlas,0,0);const grade=gradeRigAtlas(ctx,id);texture.hasAlpha=true;texture.update();
-   this.layers.set(id,{resource,texture,materials:new Map(),grade});
+   this.layers.set(id,{resource,texture,materials:new Map(),grade,source:ctx.canvas,changed:0});
   }
  }
  eligible(e:RenderEntity){const id=troopRigIdentity(e);return id!==null&&this.layers.has(id)&&!this.failed.has(id);}
@@ -70,14 +71,23 @@ export class TroopRigBattle{
   const c=this.scene.activeCamera,pixels=c?.mode===Camera.ORTHOGRAPHIC_CAMERA?this.scene.getEngine().getRenderHeight()/Math.max(1,(c.orthoTop??14)-(c.orthoBottom??-14)):100;
   this.lod=pixels>=42?1:2;this.palette.begin(this.lod===1);for(const s of this.slots.values())s.entries.length=0;
  }
- private material(layer:Layer,clip:OfficerClip){
-  const key=clip==='down'?'down':clip==='hit'?'hit':'normal';
-  let m=layer.materials.get(key);if(!m){m=new StandardMaterial('troop-'+layer.resource.pack.identity+'-'+key,this.scene);m.diffuseTexture=layer.texture;m.emissiveTexture=layer.texture;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.alpha=clip==='down'?.68:clip==='hit'?.84:1;rigDepthMaterial(m,m.alpha===1);layer.materials.set(key,m);}return m;
+ private material(layer:Layer,clip:OfficerClip,side:RigSide){
+  const native=nativeRigSide(layer.resource.pack.identity.startsWith('sabre')?1:2);
+  let atlas=layer.texture;
+  if(side!==native){
+   if(!layer.alternate){const alt=teamAtlas(layer.source,layer.resource.tiles,side);layer.changed=alt.changed;
+    layer.alternate=new DynamicTexture('troop-'+layer.resource.pack.identity+'-side-'+side+'-atlas',{width:1024,height:1024},this.scene,false);
+    layer.alternate.getContext().drawImage(alt.canvas,0,0);layer.alternate.hasAlpha=true;layer.alternate.update();}
+   atlas=layer.alternate;
+  }
+
+  const action=clip==='down'?'down':clip==='hit'?'hit':'normal',key=side+':'+action;
+  let m=layer.materials.get(key);if(!m){m=new StandardMaterial('troop-'+layer.resource.pack.identity+'-'+(side===native?action:'side-'+side+'-'+action),this.scene);m.diffuseTexture=atlas;m.emissiveTexture=atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.disableDepthWrite=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.alpha=clip==='down'?.68:clip==='hit'?.84:1;rigDepthMaterial(m,m.alpha===1);layer.materials.set(key,m);}return m;
  }
  private restore(m:Mesh){const o=this.proxies.get(m);if(!o)return;if(!m.isDisposed()){m.scaling.set(...o.scales);m.position.y=o.y;m.isVisible=o.visible;m.isPickable=o.pickable&&m.isEnabled();}this.proxies.delete(m);}
  detach(id:string,meshes:Mesh[]){this.actors.delete(id);for(const m of meshes)this.restore(m);}
- private slot(id:TroopRigIdentity,spec:TroopPoseSpec,facing:1|-1){
-  const chosen=this.palette.choose(id,spec,facing),{clip,bin,bins,from}=chosen,key=transitionKey(id,chosen,facing,this.lod);
+ private slot(id:TroopRigIdentity,spec:TroopPoseSpec,facing:1|-1,side:RigSide){
+  const chosen=this.palette.choose(id,spec,facing),{clip,bin,bins,from}=chosen,key=transitionKey(id,chosen,facing,this.lod)+':side'+side;
   let slot=this.slots.get(key);if(slot)return slot;
   const layer=this.layers.get(id)!,pack=layer.resource.pack,t=bin/bins,style=troopRigStyle(id);
   const target=sampleOfficerPose(clip,t,style);
@@ -88,7 +98,7 @@ export class TroopRigBattle{
    for(const j of c.indices)indices.push(base+j);
   }
   if(!p.length||p.some(n=>!Number.isFinite(n)))throw Error('invalid troop geometry');
-  const mesh=new Mesh('troop-rig-slot:'+key,this.scene),data=new VertexData();data.positions=p;data.normals=normal;data.uvs=u;data.indices=indices;data.applyToMesh(mesh,false);mesh.material=this.material(layer,clip);
+  const mesh=new Mesh('troop-rig-slot:'+key,this.scene),data=new VertexData();data.positions=p;data.normals=normal;data.uvs=u;data.indices=indices;data.applyToMesh(mesh,false);mesh.material=this.material(layer,clip,side);
   mesh.isPickable=clip!=='down';mesh.thinInstanceEnablePicking=clip!=='down';mesh.alwaysSelectAsActiveMesh=true;mesh.setEnabled(false);
   slot={mesh,writer:new ThinBatchWriter(mesh),entries:[],last:this.now,vertices:p.length/3};this.slots.set(key,slot);this.creates++;return slot;
  }
@@ -101,7 +111,7 @@ export class TroopRigBattle{
    const distance=Math.hypot(x-a.x,z-a.z);
    a.motion.update(clip,now,distance,troopRigWorldHeight(id),e.attackCue);
    a.x=x;a.z=z;a.last=now;
-   const slot=submit?this.slot(id,a.motion.spec(this.lod===1),facing):null;if(slot)slot.last=now;else this.culled++;this.count++;this.counts[id]++;
+   const slot=submit?this.slot(id,a.motion.spec(this.lod===1),facing,rigSide(e)):null;if(slot)slot.last=now;else this.culled++;this.count++;this.counts[id]++;
    for(const m of meshes){if(!this.proxies.has(m))this.proxies.set(m,{scales:[m.scaling.x,m.scaling.y,m.scaling.z],y:m.position.y,visible:m.isVisible,pickable:m.isPickable});this.proxies.get(m)!.pickable=e.action!=='dead';m.scaling.setAll(1);m.position.y=.035;m.isVisible=false;m.isPickable=false;this.seen.add(m);slot?.entries.push({id:e.id,proxy:m});}
    return true;
   }catch(error){this.failed.add(id);this.detach(e.id,meshes);console.warn('Troop rig fallback',error);return false;}
@@ -124,6 +134,6 @@ export class TroopRigBattle{
   // On a failed batch, restore every affected proxy immediately.
   if(this.failed.size)for(const s of this.slots.values())if(s.entries.some(e=>{const a=this.actors.get(e.id);return a&&this.failed.has(a.id);})) {s.writer.clear();for(const e of s.entries)this.restore(e.proxy);}
  }
- get diagnostics(){return {status:'candidate',actors:this.count,culled:this.culled,submittedActors:this.count-this.culled,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,meshCreates:this.creates,blendedActors:this.palette.diagnostics.actors,transitionBatches:this.palette.diagnostics.batches,transitionFallbacks:0,transitionCoalesced:this.palette.diagnostics.coalesced,transitionBudgetOverflow:this.palette.diagnostics.budgetOverflow,grades:[...this.layers.values()].map(l=>l.grade),cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,atlasCount:this.layers.size,failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,this.counts[id]]))};}
- dispose(){for(const m of this.proxies.keys())this.restore(m);for(const s of this.slots.values())s.mesh.dispose(false,false);this.slots.clear();this.actors.clear();for(const l of this.layers.values()){for(const m of l.materials.values())m.dispose(false,false);l.texture.dispose();}this.layers.clear();}
+ get diagnostics(){return {status:'candidate',actors:this.count,culled:this.culled,submittedActors:this.count-this.culled,drawBatches:this.draws,activeVertices:this.vertices,matrixUploads:this.uploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,meshCreates:this.creates,blendedActors:this.palette.diagnostics.actors,transitionBatches:this.palette.diagnostics.batches,transitionFallbacks:0,transitionCoalesced:this.palette.diagnostics.coalesced,transitionBudgetOverflow:this.palette.diagnostics.budgetOverflow,grades:[...this.layers.values()].map(l=>l.grade),cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,atlasCount:[...this.layers.values()].reduce((n,l)=>n+1+Number(!!l.alternate),0),teamPalettes:[...this.layers.values()].map(l=>({id:l.resource.pack.identity,alternate:!!l.alternate,changed:l.changed})),failed:[...this.failed],variants:Object.fromEntries([...this.layers.keys()].map(id=>[id,this.counts[id]]))};}
+ dispose(){for(const m of this.proxies.keys())this.restore(m);for(const s of this.slots.values())s.mesh.dispose(false,false);this.slots.clear();this.actors.clear();for(const l of this.layers.values()){for(const m of l.materials.values())m.dispose(false,false);l.texture.dispose();l.alternate?.dispose();}this.layers.clear();}
 }

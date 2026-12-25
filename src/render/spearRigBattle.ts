@@ -1,3 +1,4 @@
+import {rigSide,teamAtlas,type RigSide} from './rigTeamColor.ts';
 import {inactiveEvictions} from './rigCache.ts';
 import {rigDepthMaterial} from './rigDepth.ts';
 import {Scene} from '@babylonjs/core/scene';
@@ -69,7 +70,7 @@ export class SpearRigBattle {
  private original=new Map<Mesh,Original>();
  private material:StandardMaterial;
  private grade:RigGrade;
- private atlas:DynamicTexture;
+ private atlas:DynamicTexture;private alternate:DynamicTexture|null=null;private teamChanged=0;
  private stamp=0;private lastGC=0;private count=0;private updates=0;private failed=false;
  private activeSlots=new Set<string>();private evictions=0;private peakSlots=0;private culled=0;
  private batched:boolean;
@@ -78,15 +79,15 @@ export class SpearRigBattle {
  private matrixUploads=0;private boundsRefreshes=0;
  private submitted=0;
  private vertices=0;
- private actionMaterials=new Map<Clip,StandardMaterial>();
+ private actionMaterials=new Map<string,StandardMaterial>();
  constructor(private scene:Scene,private rig:RigResource,enableBatch=true){
   this.batched=enableBatch&&!!scene.getEngine().getCaps().instancedArrays;
   this.atlas=new DynamicTexture('spear-v15-shared-atlas',{width:rig.atlas.width,height:rig.atlas.height},scene,false);
   const c=this.atlas.getContext() as unknown as CanvasRenderingContext2D;c.drawImage(rig.atlas,0,0);this.grade=gradeRigAtlas(c,'spear-1');this.atlas.hasAlpha=true;this.atlas.update();
   this.material=this.makeMaterial('spear-v15-skeletal',1);
  }
- private makeMaterial(name:string,alpha:number){
-  const m=new StandardMaterial(name,this.scene);m.diffuseTexture=this.atlas;m.emissiveTexture=this.atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.disableDepthWrite=true;m.alpha=alpha;rigDepthMaterial(m,alpha===1);return m;
+ private makeMaterial(name:string,alpha:number,atlas=this.atlas){
+  const m=new StandardMaterial(name,this.scene);m.diffuseTexture=atlas;m.emissiveTexture=atlas;m.diffuseColor=Color3.Black();m.emissiveColor=Color3.Black();m.specularColor=Color3.Black();m.disableLighting=true;m.backFaceCulling=false;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=Material.MATERIAL_ALPHABLEND;m.disableDepthWrite=true;m.alpha=alpha;rigDepthMaterial(m,alpha===1);return m;
  }
  begin(now:number){
   const camera=this.scene.activeCamera;
@@ -97,13 +98,24 @@ export class SpearRigBattle {
   this.matrices.begin(camera??null);this.matrixUploads=0;this.boundsRefreshes=0;this.sortedInstances=0;this.updatedInstances=0;
   for(const slot of this.slots.values())slot.entries.length=0;
  }
- get diagnostics(){return {grade:this.grade,status:this.failed?'failed':'ready',actors:this.count,culled:this.culled,submittedActors:this.count-this.culled,slots:this.activeSlots.size,cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,boundsRefreshes:this.boundsRefreshes}}
+ get diagnostics(){return {grade:this.grade,atlasCount:1+Number(!!this.alternate),teamChanged:this.teamChanged,status:this.failed?'failed':'ready',actors:this.count,culled:this.culled,submittedActors:this.count-this.culled,slots:this.activeSlots.size,cachedSlots:this.slots.size,peakSlots:this.peakSlots,evictions:this.evictions,updates:this.updates,batched:this.batched,lod:this.lod,drawBatches:this.submitted,activeVertices:this.vertices,matrixComputes:this.matrices.computed,matrixUploads:this.matrixUploads,sortedInstances:this.sortedInstances,updatedInstances:this.updatedInstances,boundsRefreshes:this.boundsRefreshes}}
  private restore(mesh:Mesh){const old=this.original.get(mesh);if(!old)return;if(!mesh.isDisposed()){old.geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);mesh.material=old.material;mesh.scaling.set(...old.scales);mesh.position.y=old.y;mesh.alwaysSelectAsActiveMesh=old.active;mesh.isVisible=old.visible;mesh.isPickable=old.pickable&&mesh.isEnabled();}this.original.delete(mesh)}
  private stop(){this.failed=true;for(const slot of this.slots.values())slot.template.setEnabled(false);for(const mesh of this.original.keys())this.restore(mesh)}
  detach(id:string,meshes:Mesh[]){this.states.delete(id);for(const mesh of meshes)this.restore(mesh)}
- private materialFor(action:Clip){
-   if(action!=='hit'&&action!=='down')return this.material;
-   let m=this.actionMaterials.get(action);if(!m){m=this.makeMaterial('spear-v15-skeletal-'+action,action==='down'?.68:.84);this.actionMaterials.set(action,m)}return m;
+ private materialFor(action:Clip,side:RigSide){
+   if(side===0&&action!=='hit'&&action!=='down')return this.material;
+   let atlas=this.atlas;
+   if(side===1){
+    if(!this.alternate){
+     const alt=teamAtlas((this.atlas.getContext() as unknown as CanvasRenderingContext2D).canvas,this.rig.tiles,1);this.teamChanged=alt.changed;
+     this.alternate=new DynamicTexture('spear-v15-side-1-atlas',{width:this.rig.atlas.width,height:this.rig.atlas.height},this.scene,false);
+     this.alternate.getContext().drawImage(alt.canvas,0,0);this.alternate.hasAlpha=true;this.alternate.update();
+    }
+    atlas=this.alternate;
+   }
+   const state=action==='hit'||action==='down'?action:'normal',key=side+':'+state;
+   let m=this.actionMaterials.get(key);if(!m){m=this.makeMaterial('spear-v15-skeletal-'+(side===0?state:'side-1-'+state),action==='down'?.68:action==='hit'?.84:1,atlas);this.actionMaterials.set(key,m)}
+   return m;
  }
  // Source meshes render only their active thin instances. Keep original per-unit
  // meshes as hidden transform/identity proxies, so gameplay and selection IDs stay intact.
@@ -125,7 +137,7 @@ export class SpearRigBattle {
    for(const [key,slot] of inactiveEvictions([...this.slots],([key,slot])=>({last:slot.used,active:this.activeSlots.has(key)}),now,1500,limit)){slot.template.dispose(false,false);this.slots.delete(key);this.evictions++;}
    for(const mesh of this.original.keys())if(mesh.isDisposed())this.original.delete(mesh);
  }
- eligible(e:RenderEntity){return !this.failed&&e.kind==='soldier'&&e.forceMask===2&&e.side===0&&e.troopClass!==2&&e.visible!==false}
+ eligible(e:RenderEntity){return !this.failed&&e.kind==='soldier'&&e.forceMask===2&&(e.side===0||e.side===1)&&e.troopClass===1&&e.visible!==false}
  apply(e:RenderEntity,meshes:Mesh[],facing:1|-1,now:number,submit=true):boolean{
   // Only the friendly, ordinary spear variant has the correct palette/attachments.
   if(!this.eligible(e)){this.detach(e.id,meshes);return false}
@@ -146,7 +158,8 @@ export class SpearRigBattle {
    const fade=target==='down'?60:target==='attack'||target==='hit'?50:120;
    const u=Math.max(0,Math.min(1,(sampleTime-a.since)/fade)),mix=a.changed&&u<1&&a.previous!=='down';
    const terminal=this.batched&&!cycle(target)&&p>=1&&!mix;
-   const key=[target,terminal?0:cohort,facing,cycle(target)?0:terminal?'end':a.since,mix?a.previous:'',mix?a.previousSince:0,mix?a.since:0,this.lod].join(':');
+   const side=rigSide(e);
+   const key=[target,side,terminal?0:cohort,facing,cycle(target)?0:terminal?'end':a.since,mix?a.previous:'',mix?a.previousSince:0,mix?a.since:0,this.lod].join(':');
    const poseStamp=terminal?-1:this.stamp;
    let slot=this.slots.get(key);
    if(!slot||slot.stamp!==poseStamp){
@@ -168,7 +181,7 @@ export class SpearRigBattle {
      }
      if(!positions.length||positions.some(v=>!Number.isFinite(v)))throw Error('invalid bone mesh');
      const order=chunks.map(x=>x.file).join('|');
-     if(!slot){const template=new Mesh('spear-rig-slot:'+key,this.scene);template.setEnabled(false);template.isPickable=false;const v=new VertexData();v.positions=positions;v.uvs=uvs;v.indices=indices;v.normals=normals;v.applyToMesh(template,true);if(this.batched){template.material=this.materialFor(target);template.thinInstanceEnablePicking=target!=='down';template.isPickable=target!=='down';template.alwaysSelectAsActiveMesh=true;}
+     if(!slot){const template=new Mesh('spear-rig-slot:'+key,this.scene);template.setEnabled(false);template.isPickable=false;const v=new VertexData();v.positions=positions;v.uvs=uvs;v.indices=indices;v.normals=normals;v.applyToMesh(template,true);if(this.batched){template.material=this.materialFor(target,side);template.thinInstanceEnablePicking=target!=='down';template.isPickable=target!=='down';template.alwaysSelectAsActiveMesh=true;}
        slot={template,stamp:poseStamp,used:now,order,entries:[],matrix:null,writer:new ThinBatchWriter(template)};this.slots.set(key,slot)}
      else {slot.template.updateVerticesData(VertexBuffer.PositionKind,positions,!this.batched,false);if(order!==slot.order){slot.template.updateVerticesData(VertexBuffer.UVKind,uvs);slot.template.setIndices(indices);slot.order=order}slot.stamp=poseStamp}
      this.updates++;
@@ -181,11 +194,11 @@ export class SpearRigBattle {
      mesh.isVisible=false;mesh.alwaysSelectAsActiveMesh=false;mesh.isPickable=false;slot.entries.push({id:e.id,proxy:mesh});
     }else{
      const geometry=slot.template.geometry!;if(mesh.geometry!==geometry){geometry.applyToMesh(mesh);mesh._createGlobalSubMesh(true);}
-     mesh.material=this.material;mesh.alwaysSelectAsActiveMesh=true;
+     mesh.material=this.materialFor(target,side);mesh.alwaysSelectAsActiveMesh=true;
     }
    }
    return true;
   }catch(error){console.warn('Spear rig fallback',error);this.stop();return false}
  }
- dispose(){for(const mesh of this.original.keys())this.restore(mesh);this.states.clear();for(const slot of this.slots.values())slot.template.dispose(false,false);this.slots.clear();for(const m of this.actionMaterials.values())m.dispose(false,false);this.actionMaterials.clear();this.material.dispose(false,false);this.atlas.dispose()}
+ dispose(){for(const mesh of this.original.keys())this.restore(mesh);this.states.clear();for(const slot of this.slots.values())slot.template.dispose(false,false);this.slots.clear();for(const m of this.actionMaterials.values())m.dispose(false,false);this.actionMaterials.clear();this.material.dispose(false,false);this.atlas.dispose();this.alternate?.dispose()}
 }

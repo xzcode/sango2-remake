@@ -89,10 +89,11 @@ test('glaive and single-hand sabre candidate trajectories preserve limb lengths 
 
 import {parseTroopRigPack} from '../src/render/officerRigCore.ts';
 import {troopRigIdentity,troopRigStyle,troopRigWorldHeight} from '../src/render/troopRigProfile.ts';
-test('troop candidates are explicit side/force/class matches and require independent second-tier shield attachments',()=>{
+test('troop candidates are explicit force/class matches across both sides and require independent second-tier shield attachments',()=>{
  const base={id:'s',kind:'soldier',name:'soldier',x:0,z:0,side:1,visible:true,forceMask:1,troopClass:1} as const;
  assert.equal(troopRigIdentity(base),'sabre-1');assert.equal(troopRigIdentity({...base,troopClass:2}),'sabre-2');assert.equal(troopRigIdentity({...base,side:0,forceMask:2,troopClass:2}),'spear-2');
- for(const e of [{...base,side:0 as const},{...base,kind:'general' as const},{...base,visible:false},{...base,forceMask:2},{...base,troopClass:0 as const}])assert.equal(troopRigIdentity(e),null);
+ assert.equal(troopRigIdentity({...base,side:0 as const}),'sabre-1');assert.equal(troopRigIdentity({...base,side:1 as const,forceMask:2,troopClass:2}),'spear-2');
+ for(const e of [{...base,kind:'general' as const},{...base,visible:false},{...base,forceMask:2},{...base,troopClass:0 as const}])assert.equal(troopRigIdentity(e),null);
  const troop={...pack,format:'sango2-troop-rig-candidate',identity:'sabre-1',attachments:pack.attachments.filter(a=>!['cape','plume','tassel'].includes(a.bone))};
  assert.equal(parseTroopRigPack(troop).identity,'sabre-1');
  assert.throws(()=>parseTroopRigPack({...troop,identity:'sabre-2'}));

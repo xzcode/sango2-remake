@@ -3,8 +3,8 @@ import type {TroopRigIdentity,OfficerWeaponStyle} from './officerRigCore.ts';
 /** Explicit palette and troop class match. Never replace unrelated units. */
 export function troopRigIdentity(e:RenderEntity):TroopRigIdentity|null{
  if(e.kind!=='soldier'||e.visible===false)return null;
- if(e.side===1&&e.forceMask===1&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'sabre-2':'sabre-1';
- if(e.side===0&&e.forceMask===2&&e.troopClass===2)return 'spear-2';
+ if((e.side===0||e.side===1)&&e.forceMask===1&&(e.troopClass===1||e.troopClass===2))return e.troopClass===2?'sabre-2':'sabre-1';
+ if((e.side===0||e.side===1)&&e.forceMask===2&&e.troopClass===2)return 'spear-2';
  return null;
 }
 export function troopRigStyle(id:TroopRigIdentity):OfficerWeaponStyle{return id==='spear-2'?'spear-shield':id==='sabre-2'?'sabre-shield':'sabre';}
