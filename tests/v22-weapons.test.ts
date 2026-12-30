@@ -8,7 +8,7 @@ const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-5,JSON.stringify([a,b
 test('glaive infantry explicitly matches the original mask 4 in both factions and tiers',()=>{
  const e={id:'g',kind:'soldier',name:'g',x:0,z:0,side:0,forceMask:4,troopClass:1,visible:true} as const;
  assert.equal(troopRigIdentity(e),'glaive-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'glaive-2');
- assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),'knife-1');assert.equal(troopRigIdentity({...e,forceMask:64}),'fist-1');assert.equal(troopRigIdentity({...e,forceMask:128}),'axe-1');assert.equal(troopRigIdentity({...e,forceMask:256}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
+ assert.equal(troopRigIdentity({...e,forceMask:8}),'bow-1');assert.equal(troopRigIdentity({...e,forceMask:16}),'chain-1');assert.equal(troopRigIdentity({...e,forceMask:32}),'knife-1');assert.equal(troopRigIdentity({...e,forceMask:64}),'fist-1');assert.equal(troopRigIdentity({...e,forceMask:128}),'axe-1');assert.equal(troopRigIdentity({...e,forceMask:256}),'hammer-1');assert.equal(troopRigIdentity({...e,forceMask:512}),null);assert.equal(troopRigIdentity({...e,visible:false}),null);
  assert.equal(troopRigStyle('glaive-2'),'glaive-infantry');assert.ok(troopRigWorldHeight('glaive-2')>troopRigWorldHeight('glaive-1'));
 });
 test('heavy infantry uses its own overhead sweep with constant limb lengths and two rigid grips',()=>{
@@ -207,4 +207,34 @@ test('axe manifest requires independent tie and two-tier reinforcement',()=>{
  parseTroopRigPack(pack);assert.throws(()=>parseTroopRigPack({...pack,identity:'axe-2'}));
  assert.throws(()=>parseTroopRigPack({...pack,attachments:parts.filter(a=>a.name!=='tassel')}));
  parseTroopRigPack({...pack,identity:'axe-2',attachments:[...parts,{name:'reinforcement',bone:'torso',file:'parts/reinforcement.png',origin:[0,0],size:[50,10],order:32}]});
+});
+
+test('rigid hammer infantry has two fixed grips and an independent compact heavy animation',()=>{
+ const e={id:'hammer',kind:'soldier',name:'hammer',x:0,z:0,side:0,forceMask:256,troopClass:1,visible:true} as const;
+ assert.equal(troopRigIdentity(e),'hammer-1');assert.equal(troopRigIdentity({...e,side:1,troopClass:2}),'hammer-2');
+ for(const c of OFFICER_CLIPS)for(let i=0;i<=100;i++){
+  const p=sampleOfficerPose(c,i/100,'hammer-infantry');
+  for(const s of ['near','far']){
+   near(distance(p.joints[s+'Shoulder'],p.joints[s+'Elbow']),OFFICER_RIG_DIMENSIONS.upper);
+   near(distance(p.joints[s+'Elbow'],p.joints[s+'Wrist']),OFFICER_RIG_DIMENSIONS.fore);
+   near(distance(p.joints[s+'Hip'],p.joints[s+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+   near(distance(p.joints[s+'Knee'],p.joints[s+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+  }
+  if(!p.released){near(distance(p.joints.nearGrip,p.joints.farGrip),160);assert.ok(Math.max(...p.gripError)<1e-4);}
+ }
+ const idle=sampleOfficerPose('idle',0,'hammer-infantry'),lift=sampleOfficerPose('attack',.24,'hammer-infantry'),impact=sampleOfficerPose('attack',.44,'hammer-infantry');
+ assert.ok(lift.bones.weapon.angle<-1);assert.ok(impact.bones.weapon.angle>.2);
+ assert.notEqual(lift.bones.weapon.angle,sampleOfficerPose('attack',.24,'chain').bones.weapon.angle);
+ const blend=blendOfficerPose(idle,lift,.5);near(distance(blend.joints.nearGrip,blend.joints.farGrip),160);
+});
+test('rigid hammer pack keeps head and handle on one bone and requires two reinforced guards at tier two',()=>{
+ const names=['head','torso','skirtNear','skirtFar','nearThigh','farThigh','nearShin','farShin','nearFoot','farFoot','nearUpper','farUpper','nearFore','farFore','nearHand','farHand','weapon'];
+ const parts:Attachment[]=names.map((name,order)=>({name,file:'parts/'+name+'.png',bone:name as Attachment['bone'],origin:[0,-5],size:[50,10],order}));
+ parts.push({name:'hammerhead',bone:'weapon',file:'parts/hammerhead.png',origin:[220,-60],size:[120,120],order:41},{name:'tassel',bone:'tassel',file:'parts/tassel.png',origin:[0,-5],size:[85,20],order:42,flex:'tassel'});
+ const pack:TroopRigPack={format:'sango2-troop-rig-candidate',version:1,identity:'hammer-1',status:'candidate',attachments:parts};
+ parseTroopRigPack(pack);assert.throws(()=>parseTroopRigPack({...pack,identity:'hammer-2'}));
+ assert.throws(()=>parseTroopRigPack({...pack,attachments:parts.filter(a=>a.name!=='hammerhead')}));
+ assert.throws(()=>parseTroopRigPack({...pack,attachments:[...parts,{name:'chainlink',bone:'weapon',file:'parts/chainlink.png',origin:[0,0],size:[10,10],order:46}]}));
+ const extras:Attachment[]=[{name:'near-reinforcement',bone:'nearFore',file:'parts/near-reinforcement.png',origin:[0,0],size:[50,10],order:36},{name:'far-reinforcement',bone:'farFore',file:'parts/far-reinforcement.png',origin:[0,0],size:[50,10],order:23}];
+ parseTroopRigPack({...pack,identity:'hammer-2',attachments:[...parts,...extras]});
 });

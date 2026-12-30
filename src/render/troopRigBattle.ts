@@ -53,7 +53,7 @@ export async function loadTroopRigs(entities:readonly RenderEntity[]=[]){
  // Keep legacy preview availability stable, but do not allocate new production
  // candidates which cannot occur in this battle. A later battle rebuild can
  // request its own force identities.
- const ids=TROOP_RIG_IDENTITIES.filter(id=>(!id.startsWith('glaive')&&!id.startsWith('bow')&&!id.startsWith('chain')&&!id.startsWith('knife')&&!id.startsWith('fist')&&!id.startsWith('axe'))||entities.some(e=>troopRigIdentity(e)===id));
+ const ids=TROOP_RIG_IDENTITIES.filter(id=>(!id.startsWith('glaive')&&!id.startsWith('bow')&&!id.startsWith('chain')&&!id.startsWith('knife')&&!id.startsWith('fist')&&!id.startsWith('axe')&&!id.startsWith('hammer'))||entities.some(e=>troopRigIdentity(e)===id));
  const settled=await Promise.allSettled(ids.map(id=>{
   let p=resources.get(id);if(!p){p=load(id).catch(e=>{resources.delete(id);throw e;});resources.set(id,p);}return p;
  }));
