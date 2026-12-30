@@ -161,7 +161,7 @@ export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWea
   // Deliberately bounded so limbs never stretch or leave the body.
   const guard=add(neck,i===0?[63+150*thrust-38*wind,110-57*thrust+8*wave-35*hit]:[145-28*thrust+46*wind,54+34*thrust-9*wave-24*hit]);
   const handDirection=rad(i===0?(-26+26*thrust+12*wind):(-42+16*thrust));
-  const heldWrist=unarmed?sub(guard,rot([15,0],handDirection)):singleHanded(style)&&i===1?add(pelvis,shieldStyle(style)?[145+20*thrust,-127+12*wave]:axe?[25-42*cutting-54*wave*(cycle?1:.1),18-42*raising]:[42-90*wave-30*cutting,-75+36*wave]):add(held.center,held.offsets[i]);
+  const heldWrist=unarmed?sub(guard,rot([15,0],handDirection)):singleHanded(style)&&i===1?add(pelvis,shieldStyle(style)?[145+20*thrust,-127+12*wave]:axe?[169-27*cutting-47*wave*(cycle?1:.1),6-48*raising]:[42-90*wave-30*cutting,-75+36*wave]):add(held.center,held.offsets[i]);
   const relaxed=add(pelvis,[i===0?-112:155,i===0?-15:-90]),w=add(mul(heldWrist,1-release),mul(relaxed,release)),ik=solveOfficerIK(sh,w,...armLengths,1);
   const upper=angle(sub(ik.joint,sh)),fore=angle(sub(ik.end,ik.joint)),handAngle=unarmed?handDirection+(fore-handDirection)*release:singleHanded(style)&&i===1?fore:theta+(fore-theta)*release,grip=add(ik.end,rot([15,0],handAngle));
   joints[s+'Shoulder']=sh;joints[s+'Elbow']=ik.joint;joints[s+'Wrist']=ik.end;joints[s+'Grip']=grip;
