@@ -238,3 +238,22 @@ test('rigid hammer pack keeps head and handle on one bone and requires two reinf
  const extras:Attachment[]=[{name:'near-reinforcement',bone:'nearFore',file:'parts/near-reinforcement.png',origin:[0,0],size:[50,10],order:36},{name:'far-reinforcement',bone:'farFore',file:'parts/far-reinforcement.png',origin:[0,0],size:[50,10],order:23}];
  parseTroopRigPack({...pack,identity:'hammer-2',attachments:[...parts,...extras]});
 });
+
+test('unarmed knockdown extends the legs, relaxes wrists and tilts the head without stretching bones',()=>{
+ const start=sampleOfficerPose('down',0,'fist'),end=sampleOfficerPose('down',1,'fist');
+ assert.equal(end.released,true);
+ for(const side of ['near','far']){
+  const hip=end.joints[side+'Hip'],knee=end.joints[side+'Knee'],ankle=end.joints[side+'Ankle'];
+  const distance=(a:readonly number[],b:readonly number[])=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  assert.ok(Math.abs(distance(hip,knee)-270)<1e-6);
+  assert.ok(Math.abs(distance(knee,ankle)-250)<1e-6);
+  assert.ok(distance(hip,ankle)>500);
+  const shoulder=end.joints[side+'Shoulder'],elbow=end.joints[side+'Elbow'],wrist=end.joints[side+'Wrist'];
+  assert.ok(Math.abs(distance(shoulder,elbow)-155)<1e-6);
+  assert.ok(Math.abs(distance(elbow,wrist)-145)<1e-6);
+ }
+ assert.ok(Math.abs(end.bones.nearFoot.angle)<1e-6);
+ assert.ok(Math.abs(end.bones.farFoot.angle)<1e-6);
+ assert.ok(end.bones.head.angle>end.bones.torso.angle);
+ assert.equal(start.released,false);
+});

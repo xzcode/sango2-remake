@@ -132,11 +132,15 @@ export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWea
  let rootY=(hammer?482:unarmed?480:heavy?472:455)+(cycle?(run?11:5)*Math.cos(t*TAU*2):2.5*(1-Math.cos(t*TAU)))+thrust*21+hit*11;
  const feet=sideNames.map((_,i)=>{
   if(cycle){const f=walkFoot(t+i*.5,run);return {x:f.x+(i===0?-24:24),y:f.y,pitch:f.pitch};}
-  const side=i===0?-1:1;return {x:side*(145-fall*68)+(i===1?thrust*(unarmed?48:hammer?54:axe?76:145):0),y:ankleHeight(0)-(i===1?Math.sin(Math.PI*thrust)*22:0),pitch:0};
+  const side=i===0?-1:1;
+  // A disarmed/unarmed body settles with legs extended, rather than rotating
+  // the standing crouch into a suspended, knee-supported corpse.
+  if(unarmed&&clip==='down')return {x:side*145*(1-fall)+(i===0?-55:24)*fall,y:ankleHeight(0)+(985-ankleHeight(0))*fall,pitch:rad(-88)*fall};
+  return {x:side*(145-fall*68)+(i===1?thrust*(unarmed?48:hammer?54:axe?76:145):0),y:ankleHeight(0)-(i===1?Math.sin(Math.PI*thrust)*22:0),pitch:0};
  });
  // Lower hips only as required by measured limb reach; never stretch the thigh or shin.
  for(let i=0;i<2;i++){const hx=rootX+(i===0?-38:38),dx=feet[i].x-hx,max=legLengths[0]+legLengths[1]-4;rootY=Math.max(rootY,feet[i].y-Math.sqrt(Math.max(0,max*max-dx*dx)));}
- const pelvis:Point=[rootX,rootY],torsoAngle=-Math.PI/2+lean,neck=add(pelvis,rot([285,0],torsoAngle)),headAngle=-Math.PI/2+lean*.28;
+ const pelvis:Point=[rootX,rootY],torsoAngle=-Math.PI/2+lean,neck=add(pelvis,rot([285,0],torsoAngle)),headAngle=-Math.PI/2+lean*.28+(unarmed?rad(22)*fall:0);
  const joints:Record<string,Point>={pelvis,neck,head: add(neck,rot([155,0],headAngle))};
  const bones={} as Record<BoneName,Bone>;
  const set=(name:BoneName,origin:Point,a:number)=>{bones[name]={origin,angle:a};};
@@ -162,7 +166,7 @@ export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWea
   const guard=add(neck,i===0?[63+150*thrust-38*wind,110-57*thrust+8*wave-35*hit]:[145-28*thrust+46*wind,54+34*thrust-9*wave-24*hit]);
   const handDirection=rad(i===0?(-26+26*thrust+12*wind):(-42+16*thrust));
   const heldWrist=unarmed?sub(guard,rot([15,0],handDirection)):singleHanded(style)&&i===1?add(pelvis,shieldStyle(style)?[145+20*thrust,-127+12*wave]:axe?[169-27*cutting-47*wave*(cycle?1:.1),6-48*raising]:[42-90*wave-30*cutting,-75+36*wave]):add(held.center,held.offsets[i]);
-  const relaxed=add(pelvis,[i===0?-112:155,i===0?-15:-90]),w=add(mul(heldWrist,1-release),mul(relaxed,release)),ik=solveOfficerIK(sh,w,...armLengths,1);
+  const relaxed=add(pelvis,unarmed?(i===0?[-65,30]:[22,5]):[i===0?-112:155,i===0?-15:-90]),w=add(mul(heldWrist,1-release),mul(relaxed,release)),ik=solveOfficerIK(sh,w,...armLengths,1);
   const upper=angle(sub(ik.joint,sh)),fore=angle(sub(ik.end,ik.joint)),handAngle=unarmed?handDirection+(fore-handDirection)*release:singleHanded(style)&&i===1?fore:theta+(fore-theta)*release,grip=add(ik.end,rot([15,0],handAngle));
   joints[s+'Shoulder']=sh;joints[s+'Elbow']=ik.joint;joints[s+'Wrist']=ik.end;joints[s+'Grip']=grip;
   set((s+'Upper') as BoneName,sh,upper);set((s+'Fore') as BoneName,ik.joint,fore);set((s+'Pad') as BoneName,sh,upper*.35+Math.PI/2*.65);set((s+'Hand') as BoneName,grip,handAngle);
