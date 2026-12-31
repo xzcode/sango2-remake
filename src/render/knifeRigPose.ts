@@ -32,14 +32,14 @@ function setArm(body:OfficerPose,side:'near'|'far',offset:Point,handAngle:number
  return grip;
 }
 export function sampleKnifeControlPose(clip:OfficerClip,phase:number):KnifeControlPose{
- const t=clamp(Number.isFinite(phase)?phase:0),body=sampleOfficerPose(clip==='attack'?'idle':clip,t,'sabre');
+ const t=clamp(Number.isFinite(phase)?phase:0),body=sampleOfficerPose(clip==='attack'?'idle':clip,t,'knife');
  body.clip=clip;body.phase=t;
  if(clip==='down')return {body,held:!body.released,open:body.released,released:body.released};
  const wave=Math.sin(t*Math.PI*2),cycle=clip==='walk'||clip==='run';
  const hit=clip==='hit'?Math.sin(Math.PI*t):0;
  const k=clip==='attack'?sampleKeys(t):{offset:[124+(cycle?wave*27:wave*3)-24*hit,158-32*hit+(cycle?Math.cos(t*Math.PI*2)*12:0)] as Point,angle:rad(9+wave*(cycle?8:1)-12*hit)};
  const grip=setArm(body,'near',k.offset,k.angle);
- setArm(body,'far',[20+(cycle?-wave*63:0),150-44*hit],rad(95));
+ setArm(body,'far',[60+(cycle?-wave*48:0),192-44*hit],rad(95));
  body.bones.weapon={origin:grip,angle:k.angle};body.gripError=[0,0];
  const released=clip==='attack'&&t>=.48&&t<.84;
  return {body,held:!released,open:released,released};

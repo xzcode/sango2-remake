@@ -257,3 +257,31 @@ test('unarmed knockdown extends the legs, relaxes wrists and tilts the head with
  assert.ok(end.bones.head.angle>end.bones.torso.angle);
  assert.equal(start.released,false);
 });
+
+test('knife infantry settles its light knockdown without bending bone lengths or dropping a held blade early',()=>{
+ const start=sampleKnifeControlPose('down',0),end=sampleKnifeControlPose('down',1);
+ assert.ok(start.held);assert.ok(end.released&&end.open);
+ for(const side of ['near','far']){
+  const j=end.body.joints;
+  near(distance(j[side+'Hip'],j[side+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+  near(distance(j[side+'Knee'],j[side+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+  assert.ok(distance(j[side+'Hip'],j[side+'Ankle'])>500);
+ }
+ near(end.body.bones.nearFoot.angle,0);
+ near(end.body.bones.farFoot.angle,0);
+ assert.ok(end.body.bones.head.angle>end.body.bones.torso.angle);
+});
+test('invisible alternate knife hand cannot determine ground contact',()=>{
+ const parts:Attachment[]=[
+  {name:'torso',file:'parts/torso.png',bone:'torso',origin:[0,-40],size:[180,80],order:1},
+  {name:'near-hand',file:'parts/near-hand.png',bone:'nearHand',origin:[0,-10],size:[60,40],order:2},
+  {name:'open-hand',file:'parts/open-hand.png',bone:'nearHand',origin:[0,-10],size:[60,40],order:3},
+  {name:'weapon',file:'parts/weapon.png',bone:'weapon',origin:[0,-10],size:[100,20],order:4}
+ ];
+ const pack:TroopRigPack={format:'sango2-troop-rig-candidate',version:1,identity:'knife-1',status:'candidate',attachments:parts};
+ const control=sampleKnifeControlPose('down',1),a=knifeRigGeometry(pack,control);
+ const changed={...pack,attachments:parts.map(x=>x.name==='near-hand'?{...x,origin:[-800,-800] as const,size:[1800,1800] as const}:x)};
+ const b=knifeRigGeometry(changed,control);
+ assert.deepEqual(a.pose.joints,b.pose.joints);
+ near(a.contactBottom,b.contactBottom);
+});
