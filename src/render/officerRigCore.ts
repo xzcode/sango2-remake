@@ -121,7 +121,7 @@ function projectedWeapon(desired:Point,theta:number,shoulders:readonly Point[],h
  return {center,offsets};
 }
 export function sampleOfficerPose(clip:OfficerClip,phase:number,style:OfficerWeaponStyle='spear'):OfficerPose{
- const t=clamp(Number.isFinite(phase)?phase:0,0,1),cycle=clip==='walk'||clip==='run',run=clip==='run',chain=style==='chain',unarmed=style==='fist',lightFall=unarmed||style==='knife',axe=style==='axe-infantry',hammer=style==='hammer-infantry',heavy=style==='glaive-infantry'||chain||axe||hammer;
+ const t=clamp(Number.isFinite(phase)?phase:0,0,1),cycle=clip==='walk'||clip==='run',run=clip==='run',chain=style==='chain',unarmed=style==='fist',lightFall=unarmed||style==='knife'||chain,axe=style==='axe-infantry',hammer=style==='hammer-infantry',heavy=style==='glaive-infantry'||chain||axe||hammer;
  const wave=Math.sin(t*TAU),wind=clip==='attack'?Math.sin(Math.PI*smooth(t/.42))*(1-smooth((t-.30)/.18)):0;
  const thrust=clip==='attack'?smooth((t-.23)/.22)*(1-smooth((t-.62)/.38)):0;
  const hit=clip==='hit'?Math.sin(Math.PI*t):0;

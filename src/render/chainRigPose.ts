@@ -17,7 +17,7 @@ export function sampleChainControlPose(clip:OfficerClip,phase:number):ChainContr
  const angles=Array.from({length:CHAIN_LINKS},(_,i)=>{
   const q=(i+.5)/CHAIN_LINKS;
   if(clip==='attack')return artAngle(clamp(t-.12*q*Math.sin(Math.PI*t)))+rad(21*(q-.5)*Math.sin(Math.PI*t));
-  if(clip==='walk'||clip==='run')return rad(78+(clip==='run'?16:9)*wave+18*(q-.5));
+  if(clip==='walk'||clip==='run')return rad((clip==='run'?49:61)+(clip==='run'?11:7)*wave+12*(q-.5));
   if(clip==='hit')return rad(93+38*Math.sin(Math.PI*t)*(1-q*.45));
   if(clip==='down'){
    const settle=smooth((t-.35)/.65),rest=rad(i<4?-28:i<8?8:12);

@@ -285,3 +285,22 @@ test('invisible alternate knife hand cannot determine ground contact',()=>{
  assert.deepEqual(a.pose.joints,b.pose.joints);
  near(a.contactBottom,b.contactBottom);
 });
+
+test('chain infantry keeps a distinct forward carrying silhouette and settles the released body',()=>{
+ for(const clip of ['walk','run'] as const)for(let i=0;i<=100;i++){
+  const p=sampleChainControlPose(clip,i/100);
+  const nodes=chainNodes([0,400],p.angles,950);
+  assert.ok(nodes.at(-1)![0]>100);
+  for(let j=1;j<nodes.length;j++)near(distance(nodes[j-1],nodes[j]),CHAIN_STEP);
+ }
+ const end=sampleChainControlPose('down',1).body;
+ assert.ok(end.released);
+ for(const side of ['near','far']){
+  const j=end.joints;
+  near(distance(j[side+'Hip'],j[side+'Knee']),OFFICER_RIG_DIMENSIONS.thigh);
+  near(distance(j[side+'Knee'],j[side+'Ankle']),OFFICER_RIG_DIMENSIONS.shin);
+  assert.ok(distance(j[side+'Hip'],j[side+'Ankle'])>500);
+ }
+ near(end.bones.nearFoot.angle,0);near(end.bones.farFoot.angle,0);
+ assert.ok(end.bones.head.angle>end.bones.torso.angle);
+});
